@@ -197,10 +197,12 @@
 :where(.estudio) .top,:where(.estudio) .frame{width:auto;padding-inline:0}
 :where(.estudio) .top{padding-block:0 12px}
 :where(.estudio) h1,:where(.estudio) h2,:where(.estudio) h3{font-family:var(--tit)}
-:where(.estudio) .hero h1,:where(.estudio) h2{font-weight:600}
+.estudio .hero h1{font-family:var(--tit)}:where(.estudio) .hero h1,:where(.estudio) h2{font-weight:600}
 :where(.estudio) .hero{margin-block:0 16px;border-radius:12px}
 :where(.estudio) .bottom{display:none}
-.estudio header nav{display:none}             /* os separadores do mundo fazem este papel */
+.estudio>header{display:none}                 /* a barra e os separadores do mundo fazem este papel */
 :where(.estudio) .lesson{min-height:40px}
 :where(.estudio) progress{min-height:0}
 .estudio-aviso{margin:0 0 14px}
+/* no telemóvel o cabeçalho de cada instrumento encolhe: o nome já está na barra */
+@media(max-width:700px){:where(.estudio) .hero{grid-template-columns:minmax(0,1fr);gap:8px;padding:14px 16px;margin-block:0 14px}:where(.estudio) .hero h1{font-size:1.8rem;margin:.1rem 0 .2rem}:where(.estudio) .hero p:not(.eyebrow){margin:.15rem 0}:where(.estudio) .progress{border:0;padding:0}.estudio .progress .eyebrow,.estudio #storage-note{display:none}}

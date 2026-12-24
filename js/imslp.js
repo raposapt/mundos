@@ -27,20 +27,23 @@ const EN = {nocturno: 'nocturne', noturno: 'nocturne', nocturnos: 'nocturnes', v
 const NOTA = {do: 'C', re: 'D', mi: 'E', fa: 'F', sol: 'G', la: 'A', si: 'B'};
 I.ingles = q => sem(q).replace(/\b(do|re|mi|fa|sol|la|si)(?:[ -](sustenido|bemol))?[ -](maior|menor)\b/g, (_, n, a, m) => NOTA[n] + (a ? a === 'bemol' ? '-flat' : '-sharp' : '') + (m === 'maior' ? ' major' : ' minor')).replace(/n\.? ?[ºo°]/g, 'No.').split(/\s+/).map(w => EN[w] ?? w).filter(Boolean).join(' ');
 const mem = new Map();
-const busca = async q => {
-  const s = encodeURIComponent(q), [a, b] = await pede([`query&list=search&srwhat=title&srnamespace=0%7C14&srlimit=20&srprop=size&srsearch=${s}`, `query&list=search&srwhat=text&srnamespace=0&srlimit=50&srprop=size&srsearch=${s}`]);
-  return [...(a?.query?.search || []), ...(b?.query?.search || [])].map(x => String(x?.title || ''));
+/* com um instrumento escolhido, vêm primeiro as páginas onde ele aparece */
+const PALAVRA = {guitarra: 'guitar', piano: 'piano', violino: 'violin', violoncelo: 'cello', flauta: 'flute', acordeao: 'accordion'};
+const busca = async (q, i) => {
+  const s = encodeURIComponent(q), t = w => `query&list=search&srwhat=text&srnamespace=0&srlimit=50&srprop=size&srsearch=${w}`, w = PALAVRA[i] && !sem(q).includes(PALAVRA[i]) ? PALAVRA[i] : '';
+  const r = await pede([...(w ? [t(s + '%20' + w)] : []), `query&list=search&srwhat=title&srnamespace=0%7C14&srlimit=20&srprop=size&srsearch=${s}`, t(s)]);
+  return r.flatMap(x => x?.query?.search || []).map(x => String(x?.title || ''));
 };
-const chaveQ = q => sem(q).replace(/\s+/g, ' ').trim();
-I.tem = q => mem.has(chaveQ(q));
-I.procura = async q => {
-  const k = chaveQ(q); if (mem.has(k)) return mem.get(k);
-  let l = await busca(q); const obras = () => { const v = new Set(); return l.map(n => /^[A-Z]\w+:/.test(n) ? null : I.parte(n)).filter(x => { if (!x) return false; const c = sem(x.nome); return v.has(c) ? false : v.add(c); }); };
-  const en = I.ingles(q); if (obras().length < 3 && en && sem(en) !== k) try { l = [...l, ...await busca(en)]; } catch { /* fica o que já havia */ }
+const chaveQ = (q, i) => sem(q).replace(/\s+/g, ' ').trim() + '|' + (PALAVRA[i] ? i : '');
+I.tem = (q, i) => mem.has(chaveQ(q, i));
+I.procura = async (q, i) => {
+  const ch = chaveQ(q, i), k = ch.slice(0, ch.lastIndexOf('|')); if (mem.has(ch)) return mem.get(ch);
+  let l = await busca(q, i); const obras = () => { const v = new Set(); return l.map(n => /^[A-Z]\w+:/.test(n) ? null : I.parte(n)).filter(x => { if (!x) return false; const c = sem(x.nome); return v.has(c) ? false : v.add(c); }); };
+  const en = I.ingles(q); if (obras().length < 3 && en && sem(en) !== k) try { l = [...l, ...await busca(en, i)]; } catch { /* fica o que já havia */ }
   const w = [k, sem(en)].map(x => x.split(/[\s-]+/).filter(Boolean)), peso = x => { const s = sem(x.nome); return w.some(l => l.length && l.every(y => s.includes(y))) ? 0 : 1; };
   const r = {obras: obras().map((x, i) => [peso(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]),
     autores: [...new Set(l.filter(n => /^Category:(?!For |Scores )[^,()]+, [^()]+$/.test(n)))].slice(0, 4).map(n => ({nome: n, t: pessoa(n.slice(9))}))};
-  mem.set(k, r); return r;
+  mem.set(ch, r); return r;
 };
 
 /* ---------- uma obra: as edições que há, por secções ---------- */

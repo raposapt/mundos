@@ -84,11 +84,12 @@ function abreMundo(el, m, v, id) {
   if (c && c.dataset.m === m.id) { corpo = $('.m-corpo', c); $$('.m-seps a', c).forEach(a => a.setAttribute('aria-current', a.dataset.v === v ? 'page' : 'false')); }
   else {
     const todos = M.todos(), i = todos.findIndex(x => x.id === m.id), viz = n => todos[(i + n + todos.length) % todos.length];
-    el.innerHTML = `<section class="mundo" data-m="${m.id}" style="${M.cores(m)}"><header class="m-topo"><div class="m-tit"><h1>${esc(m.nome)}</h1><p>${esc(m.sub)}</p></div><svg class="m-cena" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="m-viz"><a class="ic" href="#${viz(-1).id}" aria-label="Mundo anterior: ${esc(viz(-1).nome)}" title="${esc(viz(-1).nome)}">${ic('esq')}</a><a class="ic" href="#${viz(1).id}" aria-label="Mundo seguinte: ${esc(viz(1).nome)}" title="${esc(viz(1).nome)}">${ic('dir')}</a></div>
+    el.innerHTML = `<section class="mundo" data-m="${m.id}" style="${M.cores(m)}"><header class="m-topo"><div class="m-tit"><h1>${esc(m.nome)}</h1><p>${esc(m.sub)}</p></div><svg class="m-cena" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="m-viz"><a class="ic" href="#${viz(-1).id}" aria-label="Mundo anterior: ${esc(viz(-1).nome)}" title="${esc(viz(-1).nome)}">${ic('esq')}</a><a class="ic" href="#${viz(1).id}" aria-label="Mundo seguinte: ${esc(viz(1).nome)}" title="${esc(viz(1).nome)}">${ic('dir')}</a></div>${M.barras[m.id] ? '<div class="m-barra" role="group"></div>' : ''}
     <nav class="m-seps" aria-label="Partes de ${esc(m.nome)}">${m.seps.map(([k, n]) => `<a href="#${m.id}-${k}" data-v="${k}" aria-current="${k === v ? 'page' : 'false'}">${n}</a>`).join('')}</nav></header><div class="m-corpo"></div></section>`;
     M.pintaCena($('.m-cena', el), m.meu ? 'meu' : m.id); corpo = $('.m-corpo', el);
   }
   $('.m-seps a[aria-current=page]', el)?.scrollIntoView({block: 'nearest', inline: 'center'});
+  M.barras[m.id]?.($('.m-barra', el), v, id);
   corpo.innerHTML = '';
   try { (m.meu ? (M.le('itens/' + m.chave, {}).spec ? M.meuMundoSpec : meuMundo) : M.vistas[m.id])(corpo, v, id, m); } catch (x) { console.error(x); corpo.innerHTML = '<p class="nota">Esta parte falhou ao abrir. Recarrega a página; os teus dados estão guardados.</p>'; }
 }

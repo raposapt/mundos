@@ -48,6 +48,11 @@ com um pedal ou com o dedo, corta as margens brancas, lembra-se da página onde 
 metrónomo, e toca as gravações da mesma pasta mais devagar e em repetição A–B. Os livros têm
 índice, e podes juntar-lhe páginas.
 
+Nos Instrumentos, os seis (guitarra, piano, violino, violoncelo, flauta e acordeão) estão sempre
+à vista no topo, em todos os separadores, e a escolha vale para todos. Cada um mostra o que há
+livre para ele mesmo sem ficheiros teus: a Mutopia por compositor, com estudos por onde começar na
+guitarra, e o IMSLP.
+
 Escreve-se uma vez na caixa de procura e aparece o que há em cada sítio, para escolheres onde
 abrir:
 

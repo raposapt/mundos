@@ -25,7 +25,9 @@ artigos) e a IA dentro da página.
    minuto o site está em `https://<a-tua-conta>.github.io/mundos/`.
 3. Vai a <https://console.cloud.google.com/>, cria um projecto e, em **APIs e serviços →
    Credenciais**, cria um **ID de cliente OAuth** do tipo *Aplicação Web*. Em **Origens
-   JavaScript autorizadas** põe exactamente o endereço do passo 2, sem barra no fim.
+   JavaScript autorizadas** põe só o domínio, sem caminho nem barra no fim —
+   `https://<a-tua-conta>.github.io`, e não o endereço completo do site. Uma origem é o
+   protocolo mais o domínio; com `/mundos/` ao fim, a Google recusa.
 4. No ecrã de consentimento, escolhe **Externo**, preenche nome e email, e acrescenta os
    âmbitos `drive.appdata` e `userinfo.email`. Enquanto a aplicação não for verificada pela
    Google, aparece um ecrã de aviso e há um tecto de 100 pessoas — para uso pessoal chega.

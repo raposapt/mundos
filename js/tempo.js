@@ -24,7 +24,7 @@ const diaEm = (t, z) => fmt(z, {year: 'numeric', month: '2-digit', day: '2-digit
 /* ---------- dados ---------- */
 let dados = null, pede = null, falhou = false;
 try { const x = JSON.parse(localStorage.getItem(K)); if (x?.aqui === AQUI) dados = x; } catch {}
-const busca = async (u, q) => { const r = await fetch(`${u}?latitude=${CIDADES.map(c => c.lat)}&longitude=${CIDADES.map(c => c.lon)}&${q}&timezone=auto&timeformat=unixtime`); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); return Array.isArray(j) ? j : [j]; };
+const busca = async (u, q) => { const r = await fetch(`${u}?latitude=${CIDADES.map(c => c.lat)}&longitude=${CIDADES.map(c => c.lon)}&${q}&timezone=auto&timeformat=unixtime`, {signal: AbortSignal.timeout?.(12000)}); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); return Array.isArray(j) ? j : [j]; };
 async function carrega() {
   const [tempo, ar] = await Promise.all([
     busca('https://api.open-meteo.com/v1/forecast', 'current=temperature_2m,weather_code,is_day,uv_index&hourly=temperature_2m,weather_code,is_day,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&forecast_days=6'),
@@ -79,7 +79,7 @@ M.tempo = el => {
     /* uma aguarela de cada vez, a começar pela que está à vista, para o painel não prender */
     const f = ++fila, l = [...bts].sort((a, b) => (b.dataset.c === cid) - (a.dataset.c === cid)), passo = () => { const b = l.shift(); if (!b || f !== fila || !vivo) return; desenha(b); setTimeout(passo, 16); }; setTimeout(passo, 30);
   };
-  const ve2 = () => { if (document.visibilityState === 'visible' && (!dados || Date.now() - dados.em > VALE)) actualiza().then(pinta); else pinta(); };
+  const ve2 = () => { pinta(); if (document.visibilityState === 'visible' && (!dados || Date.now() - dados.em > VALE)) actualiza().then(pinta); };
   /* o deslize escolhe a cidade; um toque no nome leva lá e fica com essa, mesmo que a tira já não possa andar mais */
   let ts, preso = 0; r.addEventListener('scroll', () => { clearTimeout(ts); ts = setTimeout(() => { if (Date.now() < preso || !r.clientWidth) return; const x = r.scrollLeft + bts[0].offsetLeft; sel([...bts].sort((a, b) => Math.abs(a.offsetLeft - x) - Math.abs(b.offsetLeft - x))[0].dataset.c); }, 90); }, {passive: true});
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ir) { preso = Date.now() + 900; sel(b.dataset.ir); vai(b.dataset.ir, true); } else if (b.dataset.c) detalhe(CIDADES.find(c => c.id === b.dataset.c)); else { b.disabled = true; actualiza().then(pinta); } };

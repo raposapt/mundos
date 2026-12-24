@@ -5,7 +5,11 @@ const M = window.M, TESTE = !!window.MUNDOS_TESTE;
 if (window.claude?.use || !(location.protocol === 'https:' || TESTE && location.hostname === 'localhost')) return;
 const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l);
 const a = document.createElement('link'); a.rel = 'apple-touch-icon'; a.href = 'icones/180.png'; document.head.appendChild(a);
-navigator.serviceWorker?.register('sw.js').catch(e => console.warn('sem rede não abre', e));
+if (navigator.serviceWorker) {
+  const havia = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(e => console.warn('sem rede não abre', e));
+  /* saiu uma versão nova enquanto a página estava aberta: diz-se, e recarrega quem quiser */
+  if (havia) navigator.serviceWorker.addEventListener('controllerchange', () => M.avisa('Há uma versão nova do Mundos.', 'Recarregar', () => location.reload()), {once: true});
+}
 let pedido = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido = e; M.avisaInstala?.(); }); addEventListener('appinstalled', () => { pedido = null; M.avisa('Instalado. Procura «Mundos» nas tuas aplicações.'); });
 const posta = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone, maca = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 M.instala = {pinta(el) {

@@ -7,8 +7,10 @@ const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest
 const a = document.createElement('link'); a.rel = 'apple-touch-icon'; a.href = 'icones/180.png'; document.head.appendChild(a);
 if (navigator.serviceWorker) {
   const havia = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(e => console.warn('sem rede não abre', e));
-  /* saiu uma versão nova enquanto a página estava aberta: diz-se, e recarrega quem quiser */
-  if (havia) navigator.serviceWorker.addEventListener('controllerchange', () => M.avisa('Há uma versão nova do Mundos.', 'Recarregar', () => location.reload()), {once: true});
+  /* saiu uma versão nova enquanto a página estava aberta: diz-se, e recarrega quem quiser. Se a página já abriu com ela, não há nada a dizer. */
+  const minha = fetch('sw.js', {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').then(t => (t.match(/mundos-[0-9a-f]+/) || [''])[0], () => '');
+  const pronto = c => !c || c.state === 'activated' ? 0 : new Promise(ok => c.addEventListener('statechange', () => c.state === 'activated' && ok()));      /* só então a cópia antiga já foi apagada */
+  if (havia) navigator.serviceWorker.addEventListener('controllerchange', async () => { const v = await minha; await pronto(navigator.serviceWorker.controller); if (v && (await caches.keys()).includes(v)) return; M.avisa('Há uma versão nova do Mundos.', 'Recarregar', () => location.reload()); });
 }
 let pedido = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido = e; M.avisaInstala?.(); }); addEventListener('appinstalled', () => { pedido = null; M.avisa('Instalado. Procura «Mundos» nas tuas aplicações.'); });
 const posta = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone, maca = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;

@@ -45,13 +45,13 @@ function encaixa() {
 function janela(m, luz, agora) { const p = M.pos(m.id), s = p?.t || m.sub;
   return `<a class="janela${luz.has(m.id) ? ' acesa' : ''}${agora === m.id ? ' agora' : ''}" href="#${m.id}" data-m="${m.id}" style="${M.cores(m)}"><span class="vidro"><svg preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></span><span class="placa"><b>${esc(m.nome)}</b><small>${esc(s)}</small></span></a>`; }
 function painel(el) {
-  el.innerHTML = `<div class="parede"><section class="porta" aria-label="Agenda de hoje"></section><section class="fachada" aria-label="Todos os mundos"><header class="cornija"><h1 class="oculto">Todos os mundos</h1><p data-luz></p></header><div class="janelas"></div></section></div>`;
+  el.innerHTML = `<div class="parede"><section class="porta" aria-label="Agenda de hoje"></section><section class="fachada" aria-label="Todos os mundos"><header class="cornija"><h1 class="oculto">Todos os mundos</h1><p data-luz></p></header><section class="tempo" aria-label="Tempo nas tuas cidades"></section><div class="janelas"></div></section></div>`;
   const pt = $('.porta', el), js = $('.janelas', el);
   const pinta = () => { const y = $('.p-lista', pt)?.scrollTop || 0; pt.innerHTML = porta(); const l = $('.p-lista', pt); l.scrollTop = y; };
   const vidros = () => { const luz = A.acesos(), ag = A.agora().actual?.m; js.innerHTML = M.todos().map(m => janela(m, luz, ag)).join('') + `<button class="janela nova" data-novo-mundo><span class="vidro"><svg preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></span><span class="placa"><b>Novo mundo</b><small>O que te faltar</small></span></button>`;
     $$('.janela', js).forEach(j => M.pintaCena($('svg', j), j.dataset.m ? (j.dataset.m[0] === 'x' ? 'meu' : j.dataset.m) : 'novo')); luzes(); };
   const luzes = () => { const luz = A.acesos(), ag = A.agora().actual?.m; $$('.janela[data-m]', js).forEach(j => { j.classList.toggle('acesa', luz.has(j.dataset.m)); j.classList.toggle('agora', ag === j.dataset.m); }); $('[data-luz]', el).textContent = luz.size ? `Hoje já acendeste ${luz.size} ${luz.size > 1 ? 'janelas' : 'janela'}` : 'Entra num mundo e a janela dele acende-se'; };
-  pinta(); vidros();
+  pinta(); vidros(); M.tempo($('.tempo', el)); { const {v, id} = M.parte(); if (v === 'tempo') M.tempoAbre(id); }
   const saltoAgora = () => { const l = $('.p-lista', pt), i = $$('li', l).find(x => !x.classList.contains('feito') && !x.classList.contains('passou')); if (i) l.scrollTop = Math.max(0, i.offsetTop - l.offsetTop - 60); }; saltoAgora();
   A.ouve = [pinta]; const rel = setInterval(() => { if (!pt.contains(document.activeElement) || document.activeElement === document.body) pinta(); luzes(); }, 20000); M.aoSair(() => { clearInterval(rel); A.ouve = []; });
   M.quando('dias/', () => { pinta(); luzes(); }); M.quando('estado/', p => { pinta(); if (/posicoes/.test(p)) vidros(); else luzes(); }); M.quando('itens/mundo', vidros);

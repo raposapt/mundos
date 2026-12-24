@@ -62,6 +62,13 @@ metrónomo, e toca as gravações da mesma pasta mais devagar e em repetição A
 Este repositório não tem partituras nenhumas, nem deve ter. As de cada pessoa ficam na pasta,
 no aparelho ou na Drive dela.
 
+## Tempo
+
+No painel, uma tira de cidades que se desliza com o dedo: temperatura em graus Celsius, índice UV e
+qualidade do ar, cada uma com a luz da hora que lá é. Tocar num cartão abre as próximas horas, os
+próximos dias e os poluentes. As cidades estão no princípio de `js/tempo.js`. Os dados vêm do
+[Open-Meteo](https://open-meteo.com/) (CC BY 4.0; ar: CAMS), sem conta nem chave.
+
 ## Instalar e usar sem rede
 
 No telemóvel, no tablet e no computador, o site instala-se como aplicação (*Definições →

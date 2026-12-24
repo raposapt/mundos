@@ -45,7 +45,11 @@ segurança paga para ires além de um grupo pequeno — num *fork* teu, só para
 O separador **Partituras**, em Instrumentos e em Voz e coro, abre PDF, gravações e imagens
 dentro da própria página, com o cabeçalho do Mundos sempre à vista: vira páginas com o teclado,
 com um pedal ou com o dedo, corta as margens brancas, lembra-se da página onde ficaste, tem
-metrónomo, e toca as gravações da mesma pasta mais devagar e em repetição A–B.
+metrónomo, e toca as gravações da mesma pasta mais devagar e em repetição A–B. Os livros têm
+índice, e podes juntar-lhe páginas.
+
+Escreve-se uma vez na caixa de procura e aparece o que há em cada sítio, para escolheres onde
+abrir:
 
 - **As tuas.** No Chrome ou no Edge do computador, *Ligar a pasta do computador* lê uma pasta
   tua sem copiar nada. Em qualquer aparelho, junta ficheiros com o botão, largando-os na página,
@@ -54,10 +58,11 @@ metrónomo, e toca as gravações da mesma pasta mais devagar e em repetição A
 - **Mutopia.** A procura inclui o índice do [Mutopia Project](https://www.mutopiaproject.org/),
   com cerca de 2100 peças em domínio público ou Creative Commons, que abrem logo no leitor. A
   licença e quem fez a edição aparecem no fundo de cada uma.
-- **IMSLP.** Abre numa moldura dentro da página. O IMSLP pode pedir para mostrares que és uma
-  pessoa; essa verificação tens de a passar tu.
-- **FluteTunes.** Abre à parte: as condições de uso desse site não deixam mostrá-lo dentro de
-  outro.
+- **IMSLP.** As obras e as edições aparecem na própria página, pedidas à interface pública do
+  IMSLP (`api.php`) numa moldura isolada, sem acesso ao que está guardado aqui. O PDF descarrega-se
+  na página do IMSLP, com os avisos deles, e depois junta-se às tuas.
+- **FluteTunes, MuseScore e outros.** Abrem à parte. As condições de uso da FluteTunes não deixam
+  mostrá-la dentro de outro site.
 
 Este repositório não tem partituras nenhumas, nem deve ter. As de cada pessoa ficam na pasta,
 no aparelho ou na Drive dela.

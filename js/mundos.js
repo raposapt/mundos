@@ -33,7 +33,7 @@ const L = {
   instrumentos: [['IMSLP', 'https://imslp.org/'], ['Flute Tunes', 'https://www.flutetunes.com/'], ['musictheory.net', 'https://www.musictheory.net/exercises']],
   coro: [['WhatsApp', 'https://web.whatsapp.com/'], ['CPDL (partituras corais)', 'https://www.cpdl.org/'], ['Requiem no IMSLP', 'https://imslp.org/wiki/Requiem_in_D_minor%2C_K.626_(Mozart%2C_Wolfgang_Amadeus)']],
   leitura: [['Audible', 'https://www.audible.com/'], ['LibriVox (domínio público)', 'https://librivox.org/'], ['Kindle', 'https://read.amazon.com/'], ['Projecto Gutenberg', 'https://www.gutenberg.org/']],
-  conversa: [['Claude', 'https://claude.ai/new'], ['ChatGPT (o teu dot)', 'https://chatgpt.com/']]
+  conversa: [['Claude', 'https://claude.ai/new'], ['ChatGPT', 'https://chatgpt.com/']]
 };
 M.ligacoes = m => [...(M.le('estado/ligacoes', {})[m] || []), ...(L[m] || []).map(([n, u]) => ({n, u, geral: true}))].filter(l => !(M.le('estado/ligacoes', {})['-' + m] || []).includes(l.u));
 /* desenha as ligações de um mundo, com botão para juntar e tirar */

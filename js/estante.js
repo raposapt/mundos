@@ -83,6 +83,14 @@ E.escreve = l => { /* só escreve o que mudou */
   for (let i = 0; i < n; i++) { const p = l.slice(i * FAT, (i + 1) * FAT); if (JSON.stringify(antes[i]?.l) !== JSON.stringify(p)) M.poe(LX + i, {l: p}); }
   for (let i = n; i < antes.length; i++) M.tira(LX + i);
 };
+/* índice dos livros: {id: [[título, página], …]}; o que está lá dentro também se procura */
+const IX = 'estado/estante-indices';
+E.indice = id => M.le(IX, {})[id] || [];
+E.poeIndice = (id, l) => M.junta(IX, {[id]: l});
+let ixK = null, ixL = null;
+const todosIx = () => { const d = M.le(IX), l = E.lista(); if (ixK && ixK[0] === d && ixK[1] === l) return ixL; ixK = [d, l]; ixL = []; for (const x of l) for (const [t, p] of (d || {})[x.id] || []) ixL.push({it: x, t, p, s: sem(`${t} ${x.a} ${x.t} ${x.i}`), st: sem(t)}); return ixL; };
+/* pelo menos uma das palavras tem de estar no título da peça, senão aparecia o livro inteiro */
+E.dentro = q => { const p = sem(q).split(/\s+/).filter(Boolean); const no = x => p.every(y => x.st.includes(y)) ? 0 : 1; return p.length ? todosIx().filter(x => p.every(y => x.s.includes(y)) && p.some(y => x.st.includes(y))).sort((a, b) => no(a) - no(b)) : []; };
 /* página onde ficaste, estrela, escondido, batimentos */
 E.meu = id => M.le('estado/estante', {})[id] || {};
 E.poeMeu = (id, o) => M.junta('estado/estante', {[id]: {...E.meu(id), ...o}});
@@ -149,21 +157,38 @@ E.quantosAqui = () => aqui.size;
 
 /* ---------- a nuvem da própria pessoa ----------
    Dentro do Claude: os ficheiros deste artefacto. Cada partitura é um ficheiro ('c'), ou vive dentro de um volume ('v': [volume, princípio, tamanho]):
-   os volumes são PDF com as partituras anexadas sem compressão, para se ir buscar só o bocado certo. No site: a Drive da pessoa ('d'). */
+   os volumes são PDF com as partituras e gravações anexadas sem compressão, para se ir buscar só o bocado certo. No site: a Drive da pessoa ('d'). */
 const NV = 'estado/estante-nuvem', VL = 'estado/estante-volumes'; let nuvemP = null, ultimoVol = null;
-const bocado = async ([v, a, n]) => {
+/* lê a resposta a contar, para se ver quanto falta */
+const lePara = async (r, passo, total) => {
+  const t = total || +r.headers.get('content-length') || 0; if (!passo || !t || !r.body?.getReader) return r.blob();
+  const l = r.body.getReader(), p = []; let n = 0; for (;;) { const {done, value} = await l.read(); if (done) break; p.push(value); n += value.length; passo(Math.min(1, n / t)); }
+  return new Blob(p, {type: r.headers.get('content-type') || ''});
+};
+/* os ficheiros do artefacto só aceitam PDF, imagens e vídeo: o resto segue anexado a um PDF de uma folha, e lê-se só esse bocado */
+const embrulha = (b, nome) => {
+  const t = new TextEncoder(), p = [], pos = []; let n = 0; const poe = x => { p.push(x); n += typeof x === 'string' ? t.encode(x).length : x.size; }, obj = (k, x) => { pos[k] = n; poe(`${k} 0 obj\n${x}\nendobj\n`); };
+  poe('%PDF-1.7\n'); obj(1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(ficheiro) 4 0 R] >> >> >>'); obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>'); obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 298] >>');
+  obj(4, `<< /Type /Filespec /F (ficheiro) /UF <FEFF${Array.from({length: nome.length}, (_, i) => nome.charCodeAt(i).toString(16).toUpperCase().padStart(4, '0')).join('')}> /EF << /F 5 0 R >> >>`);
+  pos[5] = n; poe(`5 0 obj\n<< /Type /EmbeddedFile /Length ${b.size} >>\nstream\n`); const ini = n; poe(b); poe('\nendstream\nendobj\n');
+  const x = n; poe(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(k => String(pos[k]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+  return [new Blob(p, {type: 'application/pdf'}), ini];
+};
+E.embrulha = embrulha;
+const bocado = async ([v, a, n], passo) => {
   const id = (M.le(VL, {}).v || [])[v]; if (!id) throw {code: 'longe', pt: 'Este volume já não está guardado.'};
   if (ultimoVol?.v === v) return ultimoVol.b.slice(a, a + n);
   const r = await fetch('/_blob/' + id, {headers: {Range: `bytes=${a}-${a + n - 1}`}}); if (!r.ok) throw {code: 'http', http: r.status};
-  const b = await r.blob(); if (r.status === 206 && b.size === n) return b;
+  const b = await lePara(r, passo, r.status === 206 ? n : 0); if (r.status === 206 && b.size === n) return b;
   if (b.size < a + n) throw {code: 'http', pt: 'O ficheiro veio incompleto. Tenta outra vez.'};
   ultimoVol = {v, b}; return b.slice(a, a + n);
 };
 E.nuvem = () => nuvemP = nuvemP || (async () => {
   if (!CLAUDE) return M.nuvem?.ficheiros?.() || null;
-  const a = await M.usa('assets'), n = {nome: 'no teu Mundos do Claude', chave: 'c', max: 32 * 1048576, aceita: k => k === 'pdf' || k === 'imagem' || k === 'video',
-    baixa: async ref => { if (Array.isArray(ref)) return bocado(ref); const r = await fetch('/_blob/' + ref); if (!r.ok) throw {code: 'http', http: r.status}; return r.blob(); }};
-  if (a) { n.sobe = async b => (await a.upload(b)).id; n.apaga = id => a.delete(id); n.uso = async () => (await a.list()).usage; } return n;
+  const a = await M.usa('assets'), n = {nome: 'no teu Mundos do Claude', chave: 'c', max: 31 * 1048576, aceita: () => true,
+    baixa: async (ref, passo) => { if (Array.isArray(ref)) return bocado(ref, passo); const r = await fetch('/_blob/' + ref); if (!r.ok) throw {code: 'http', http: r.status}; return lePara(r, passo); }};
+  if (a) { n.sobe = async (b, it) => { if (['pdf', 'imagem', 'video'].includes(it.k)) return (await a.upload(b)).id; const [p, ini] = embrulha(b, it.nome), id = (await a.upload(p)).id, v = [...(M.le(VL, {}).v || []), id]; M.poe(VL, {v}); return [v.length - 1, ini, b.size]; };
+    n.apaga = id => a.delete(id); n.uso = async () => (await a.list()).usage; } return n;
 })().then(n => { if (!n) nuvemP = null; return n; }).catch(() => { nuvemP = null; return null; });
 E.naNuvem = id => { const r = M.le(NV, {})[id]; return r ? (CLAUDE ? r.c || r.v : r.d) || '' : ''; };
 E.leva = async (ids, passo) => {
@@ -172,13 +197,17 @@ E.leva = async (ids, passo) => {
     const it = E.item(id); if (passo?.(feitos, ids.length, it) === false) break;
     if (!E.naNuvem(id)) try {
       if (!n.aceita(it.k)) throw {pt: 'este tipo de ficheiro não cabe aqui'}; if (it.s > n.max) throw {pt: 'passa de ' + Math.round(n.max / 1048576) + ' MB'};
-      const r = await n.sobe(comTipo(await E.abre(id), it.nome), it); M.junta(NV, {[id]: {...M.le(NV, {})[id], [n.chave]: r}});
+      const r = await n.sobe(comTipo(await E.abre(id), it.nome), it); M.junta(NV, {[id]: {...M.le(NV, {})[id], [Array.isArray(r) ? 'v' : n.chave]: r}});
     } catch (e) { console.warn('subir', it?.nome, e); const cheio = ['quota_or_state', 'sem-espaco'].includes(e?.code); falhas.push([it, e?.pt || (cheio ? 'já não há espaço' : e?.message) || 'não subiu']); if (cheio) break; }
     feitos++; tiraPedido(id);
   }
   passo?.(ids.length, ids.length); return {feitos: feitos - falhas.length, falhas};
 };
-E.largaNuvem = async id => { const n = await E.nuvem(), r = E.naNuvem(id); if (!n?.apaga || !r || Array.isArray(r)) return; await n.apaga(r); const t = {...M.le(NV, {})}; t[id] = {...t[id]}; delete t[id][n.chave]; if (!Object.keys(t[id]).length) delete t[id]; M.poe(NV, t); };
+E.largaNuvem = async id => {
+  const n = await E.nuvem(), r = E.naNuvem(id), t = {...M.le(NV, {})}; if (!n?.apaga || !r) return; let ch = n.chave;
+  if (Array.isArray(r)) { ch = 'v'; const v = [...(M.le(VL, {}).v || [])]; if (v[r[0]] && !Object.entries(t).some(([k, x]) => k !== id && x.v?.[0] === r[0])) { await n.apaga(v[r[0]]); v[r[0]] = ''; M.poe(VL, {v}); } } else await n.apaga(r);   /* um volume só sai quando já ninguém vive lá */
+  t[id] = {...t[id]}; delete t[id][ch]; if (!Object.keys(t[id]).length) delete t[id]; M.poe(NV, t);
+};
 /* no telemóvel pede-se; o computador, quando abrir a pasta, sobe o que foi pedido */
 const PD = 'estado/estante-pedidos';
 E.pedidos = () => M.le(PD, {}).ids || [];
@@ -188,11 +217,11 @@ async function trataPedidos() { const l = E.pedidos().filter(id => naPasta.has(i
 
 /* ---------- abrir, venha de onde vier ---------- */
 E.onde = id => naPasta.has(id) ? 'pasta' : aqui.has(id) ? 'aparelho' : E.naNuvem(id) ? 'nuvem' : 'longe';
-E.abre = async id => {
+E.abre = async (id, passo) => {
   await E.pronto; const it = E.item(id), p = naPasta.get(id);
   if (p) { try { return comTipo(p.getFile ? await p.getFile() : p, it.nome); } catch (e) { console.warn('pasta', e); naPasta.delete(id); } }
   if (aqui.has(id)) { const b = await op('ficheiros', 'readonly', s => s.get(id)); if (b) return comTipo(b, it.nome); aqui.delete(id); }
-  const r = E.naNuvem(id); if (r) { const n = await E.nuvem(); if (n?.baixa) { const b = comTipo(await n.baixa(r), it?.nome || 'x.pdf'); poeAqui(id, b).catch(() => {}); return b; } }
+  const r = E.naNuvem(id); if (r) { const n = await E.nuvem(); if (n?.baixa) { const b = comTipo(await n.baixa(r, passo), it?.nome || 'x.pdf'); poeAqui(id, b).catch(() => {}); return b; } }
   throw {code: 'longe', pt: 'Este ficheiro não está neste aparelho.'};
 };
 
@@ -221,4 +250,5 @@ E.chegados = async () => { let l = []; try { const k = await op('chegada', 'read
 
 /* a pesquisa do Mundos também encontra as tuas partituras */
 M.indice.push(() => E.lista().filter(x => x.k === 'pdf' && !E.meu(x.id).x).map(x => ({t: `${x.t}${x.v ? ', ' + x.v : ''}`, s: [x.a, x.n, x.g].filter(Boolean).join(' · '), h: `#${x.i === 'voz' ? 'coro' : 'instrumentos'}-estante-${x.id}`, m: x.i === 'voz' ? 'coro' : 'instrumentos'})));
+M.indice.push(() => todosIx().filter(x => !E.meu(x.it.id).x).map(x => ({t: x.t, s: `em «${x.it.t}» · p. ${x.p}`, h: `#${x.it.i === 'voz' ? 'coro' : 'instrumentos'}-estante-${x.it.id}~p${x.p}`, m: x.it.i === 'voz' ? 'coro' : 'instrumentos'})));
 })();

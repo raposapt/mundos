@@ -99,7 +99,8 @@ function estante(fora, m) {
 }
 /* ---------- partituras livres de cada instrumento: a Mutopia por conjuntos e por compositor, e o IMSLP por compositor ---------- */
 const letra = i => Object.keys(LETRA).find(k => LETRA[k] === i), livres = i => M.mutopia ? M.mutopia.pecas.filter(p => p[3].includes(letra(i))) : [];
-const opus = p => { const o = /^\d{4}-\d{4}$/.test(p[2]) ? '' : p[2].replace(/^(Opus|Op\.?|O)\s*(?=\d)/, 'Op. '), n = t => E.sem(t).replace(/opus|op\.?/g, 'op').replace(/[\s,]+/g, ''); return n(p[1]).includes(n(o)) ? '' : o; };
+const opusDe = p => /^\d{4}-\d{4}$/.test(p[2]) ? '' : p[2].replace(/^(Opus|Op\.?|O)\s*(?=\d)/, 'Op. ');
+const opus = p => { const o = opusDe(p), n = t => E.sem(t).replace(/opus|op\.?/g, 'op').replace(/[\s,]+/g, ''); return n(p[1]).includes(n(o)) ? '' : o; };
 const tipoMu = p => /-tab$/.test(p[0]) ? 'com tablatura' : /[-_/]duo/.test(p[0]) && !/duet|duo/i.test(p[1]) ? 'dueto' : '';
 const liMu = (m, p) => (CLAUDE ? SITIO : '') + vai(m, 'mu~' + cod(p[0]));
 /* «i» é o instrumento da lista em que a peça aparece: aí não se repete, nem o compositor, que é o título do grupo */
@@ -271,7 +272,7 @@ async function mutopiaPeca(el, m, cam) {
   if (p[6]) { try { partes = (await E.abreZip(await traz())).filter(z => /\.pdf$/i.test(z.nome)); } catch (e) { partes = null; console.warn('mutopia', e); } if (!el.isConnected) return; }
   const so = z => z.nome.split('/').pop().replace(/-?a4\.pdf$/i, '').replace(/[-_]+/g, ' ').trim() || 'Partitura', actual = partes?.[Math.min(n, partes.length - 1)];
   M.marca(m, p[1], h);
-  M.leitor(el, {id: 'mu', tipo: 'pdf', titulo: p[1], sub: [a, p[2]].filter(Boolean).join(' · '), volta: vai(m), cred, sons: [], abre: () => actual ? actual.abre() : traz(),
+  M.leitor(el, {id: 'mu', tipo: 'pdf', titulo: p[1], sub: [a, opusDe(p), tipoMu(p)].filter(Boolean).join(' · '), volta: vai(m), cred, sons: [], abre: () => actual ? actual.abre() : traz(),
     outras: partes?.length > 1 ? partes.map((z, k) => ({t: so(z), h: '#', a: z === actual, n: k})) : null,
     aoFalhar: x => { x.innerHTML = `<a class="bt cheio" href="${esc(u)}" target="_blank" rel="noopener">Abrir na Mutopia ${ic('fora')}</a><a class="bt" href="${vai(m)}">Voltar</a>`; },
     menu: () => [['Guardar na minha estante', async () => { try { const b = actual ? await actual.abre() : await traz(), nome = (actual ? actual.nome : u).split('/').pop(), r = await E.junta([new File([b], nome, {type: 'application/pdf'})], {pasta: 'Mutopia'}); E.renomeia(r.novos[0], [p[1], a, i, null, 'Mutopia', actual && partes.length > 1 ? so(actual) : null, cred]); M.avisa('Está na estante.'); E.nuvem().then(k => k?.sobe && E.leva(r.novos)).catch(() => {}); M.ir(vai(m, r.novos[0])); } catch (e) { M.avisa(e?.pt || 'Não consegui guardar.'); } }],

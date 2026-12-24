@@ -1,7 +1,7 @@
 /* m-estante.js — o separador Partituras: os teus materiais por instrumento, a procura, e as páginas que abrem cá dentro.
-   Rotas: #instrumentos-estante, …-de~piano, …-q~palavras, …-<ficheiro>, …-mu~<caminho>, …-imslp~palavras, …-web~<endereço>. */
+   Rotas: #instrumentos-estante, …-de~piano, …-q~palavras, …-<ficheiro>, …-mu~<caminho>, …-imslp~palavras, …-io~<obra do IMSLP>, …-web~<endereço>. */
 (() => {
-const M = window.M, {$, $$, esc, ic} = M, E = M.estante, CLAUDE = !!window.claude?.use;
+const M = window.M, {$, $$, esc, ic} = M, E = M.estante, I = M.imslp, CLAUDE = !!window.claude?.use;
 const SITIO = 'https://raposapt.github.io/mundos/';      /* o Mundos no browser, onde outros sites podem abrir cá dentro */
 const NI = {piano: 'Piano', violino: 'Violino', violoncelo: 'Violoncelo', flauta: 'Flauta', guitarra: 'Guitarra', acordeao: 'Acordeão', voz: 'Voz e coro', teoria: 'Teoria', geral: 'Outras'};
 const LETRA = {p: 'piano', v: 'violino', c: 'violoncelo', f: 'flauta', g: 'guitarra', a: 'acordeao', z: 'voz'};
@@ -40,18 +40,18 @@ function grupos(l) {
 
 /* ---------- o ecrã ---------- */
 let temNuvem = false;
-const resumo = m => { const l = visiveis(m).filter(x => x.k !== 'outro'), o = {pasta: 0, aparelho: 0, nuvem: 0, longe: 0}; l.forEach(x => o[E.onde(x.id)]++); return {l, o, longe: o.longe, porLevar: temNuvem ? l.filter(x => !E.naNuvem(x.id) && E.onde(x.id) !== 'longe') : []}; };
+const resumo = m => { const l = visiveis(m), o = {pasta: 0, aparelho: 0, nuvem: 0, longe: 0}; l.forEach(x => o[E.onde(x.id)]++); return {l, o, longe: o.longe, porLevar: temNuvem ? l.filter(x => !E.naNuvem(x.id) && E.onde(x.id) !== 'longe') : []}; };
 function estante(fora, m) {
   fora.innerHTML = '<div class="pilha"></div>'; const el = fora.firstChild;
   const s = est[m], todas = visiveis(m), cont = {}; for (const x of todas) if (x.k === 'pdf' || x.k === 'imagem') cont[x.i] = (cont[x.i] || 0) + 1;
   const ins = Object.keys(NI).filter(i => cont[i]);
   M.marca(m, 'Partituras', vai(m));
-  el.innerHTML = `<div class="e-topo"><label class="e-q">${ic('lupa')}<input type="search" data-q placeholder="${m === 'coro' ? 'Peça ou compositor' : 'Peça, autor, método ou grau'}" value="${esc(s.q)}" aria-label="Procurar partituras" autocomplete="off" enterkeyhint="search"></label><button class="bt" data-junta aria-label="Juntar ficheiros">${ic('mais')}<span>Juntar ficheiros</span></button></div>
+  el.innerHTML = `<div class="e-topo"><label class="e-q">${ic('lupa')}<input type="search" data-q placeholder="Procurar peça ou compositor" value="${esc(s.q)}" aria-label="Procurar partituras" autocomplete="off" enterkeyhint="search"></label><button class="bt" data-junta aria-label="Juntar ficheiros">${ic('mais')}<span>Juntar ficheiros</span></button></div><p class="nota" data-dica style="margin:-6px 0 0">Escreve o nome e aparece o que há nas tuas, no IMSLP, na Mutopia e noutros sites. Depois escolhes onde abrir.</p>
   ${ins.length > 1 && m !== 'coro' ? `<div class="chips" data-ins><button data-i="" aria-pressed="${!s.i}">Tudo</button>${ins.map(i => `<button data-i="${i}" aria-pressed="${s.i === i}">${NI[i]} <small>${cont[i]}</small></button>`).join('')}</div>` : ''}
   <div class="pilha" data-l></div><div data-of></div><input type="file" multiple hidden data-f accept=".pdf,.zip,.mp3,.m4a,.aac,.ogg,.wav,.flac,.mp4,.webm,.jpg,.jpeg,.png,.webp">`;
-  const L = $('[data-l]', el), q = $('[data-q]', el); let vez = 0;
-  const pinta = async () => {
-    const eu = ++vez, w = s.q.trim(); if (w) return resultados(L, m, w, () => eu === vez && el.isConnected);
+  const L = $('[data-l]', el), q = $('[data-q]', el), dica = $('[data-dica]', el);
+  const pinta = () => {
+    const w = s.q.trim(); dica.hidden = !!w; const cx = $('[data-ins]', el); if (cx) cx.hidden = !!w; if (w) return resultados(L, m, w); s.f = ''; delete L.dataset.q; L.onclick = null;
     const l = visiveis(m).filter(x => !s.i || x.i === s.i), pdf = l.filter(x => x.k === 'pdf' || x.k === 'imagem'), rec = l.filter(x => E.meu(x.id).q).sort((a, b) => E.meu(b.id).q - E.meu(a.id).q).slice(0, 6), fav = junta(pdf).filter(p => p.some(x => E.meu(x.id).e)), sol = E.sonsSoltos().filter(v => l.includes(v[0]));
     const out = l.filter(x => x.k === 'outro' || x.k === 'video');
     if (!todas.length) { L.innerHTML = vazio(m); return; }
@@ -62,7 +62,7 @@ function estante(fora, m) {
     ${out.length ? `<section class="cartao e-g"><details data-g="outros" ${s.ab.has('outros') ? 'open' : ''}><summary>Outros ficheiros <small>${out.length}</small></summary><ul class="e-ls">${out.map(x => linha(m, [x])).join('')}</ul></details></section>` : ''}`;
   };
   const oficina = () => { const o = $('[data-of]', el); if (o) o.innerHTML = ondeEstao(m); };
-  pinta(); oficina(); scrollTo(0, s.y); E.nuvem().then(n => { const t = !!n?.sobe; if (t !== temNuvem) { temNuvem = t; oficina(); } }); M.aoSair(() => { s.y = scrollY; vez++; });
+  pinta(); oficina(); scrollTo(0, s.y); E.nuvem().then(n => { const t = !!n?.sobe; if (t !== temNuvem) { temNuvem = t; oficina(); } }); M.aoSair(() => { s.y = scrollY; });
   let t; q.oninput = () => { s.q = q.value; clearTimeout(t); t = setTimeout(pinta, 140); };
   q.onkeydown = e => { if (e.key === 'Escape' && q.value) { e.stopPropagation(); q.value = s.q = ''; pinta(); } };
   let tr; const refaz = () => { clearTimeout(tr); tr = setTimeout(() => { if (!el.isConnected) return; pinta(); oficina(); }, 200); }; M.quando('estado/estante-l', refaz); M.quando('estado/estante-nuvem', refaz);
@@ -104,8 +104,8 @@ async function leva(ids, refaz) {
 }
 
 /* largar ficheiros em qualquer ponto da página */
-const ouveLargar = (m, i) => {
-  const larga = e => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; e.preventDefault(); document.body.classList.toggle('larga-aqui', e.type === 'dragover'); if (e.type === 'drop') recebe([...e.dataTransfer.files], m, i()); };
+const ouveLargar = (m, i, sugere = () => ({})) => {
+  const larga = e => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; e.preventDefault(); document.body.classList.toggle('larga-aqui', e.type === 'dragover'); if (e.type === 'drop') recebe([...e.dataTransfer.files], m, i(), sugere()); };
   for (const n of ['dragover', 'dragleave', 'drop']) addEventListener(n, larga); M.aoSair(() => { for (const n of ['dragover', 'dragleave', 'drop']) removeEventListener(n, larga); document.body.classList.remove('larga-aqui'); });
 };
 /* ---------- receber ficheiros: um pede nome, muitos entram todos de uma vez ---------- */
@@ -113,45 +113,87 @@ const opcoesI = i => Object.entries(NI).map(([k, n]) => `<option value="${k}" ${
 async function recebe(ficheiros, m, i, sugere = {}) {
   ficheiros = ficheiros.filter(f => E.tipo(f.name) || /\.zip$/i.test(f.name)); if (!ficheiros.length) return M.avisa('Esses ficheiros não abrem aqui. Aceito PDF, imagens, gravações e .zip com partituras.');
   const um = ficheiros.length === 1 && !/\.zip$/i.test(ficheiros[0].name), g = um ? E.limpa(ficheiros[0].name, E.tipo(ficheiros[0].name)) : null, i0 = i || (m === 'coro' ? 'voz' : sugere.i || (g && g.i !== 'geral' ? g.i : M.le('estado/estudio', {})['musica-estudio-v1']?.course) || 'geral');
-  M.folha(um ? 'Juntar à estante' : `Juntar ${ficheiros.length} ficheiros`, `<form class="form">${um ? `<label>Título<input name="t" required value="${esc(sugere.t || g.t)}" autofocus></label><label>Autor<input name="a" value="${esc(sugere.a || g.a)}"></label>` : ''}<div class="par"><label>Instrumento<select name="i">${opcoesI(i0)}</select></label><label>Grupo ou grau<input name="g" placeholder="3.º grau" value=""></label></div><button class="bt cheio">Guardar</button></form>`, (x, fecha) => {
+  M.folha(um ? 'Juntar à estante' : `Juntar ${ficheiros.length} ficheiros`, `<form class="form">${um ? `<label>Título<input name="t" required value="${esc(sugere.t || g.t)}" autofocus></label><label>Autor<input name="a" value="${esc(sugere.a || g.a)}"></label>` : ''}<div class="par"><label>Instrumento<select name="i">${opcoesI(i0)}</select></label><label>Grupo ou grau<input name="g" placeholder="3.º grau" value="${esc(sugere.g || '')}"></label></div><button class="bt cheio">Guardar</button></form>`, (x, fecha) => {
     $('form', x).onsubmit = async ev => { ev.preventDefault(); const f = M.campos(ev.target), bt = $('button', x); bt.disabled = true; bt.textContent = 'A guardar…';
       try { const gr = f.g.trim() || 'Juntas por mim', r = await E.junta(ficheiros); if (!r.novos.length) throw {pt: 'Não encontrei partituras aí dentro.'};
-        for (const id of r.novos) { const n = E.item(id); E.renomeia(id, um ? [f.t.trim(), f.a.trim(), f.i, null, gr] : [n?.t || null, null, f.i, null, gr]); }
+        for (const id of r.novos) { const n = E.item(id); E.renomeia(id, um ? [f.t.trim(), f.a.trim(), f.i, null, gr, sugere.v || null, sugere.cred || null] : [n?.t || null, sugere.a || null, f.i, null, gr]); }
         fecha(); est[m].ab.add(f.i + '|' + gr); M.avisa(um ? 'Está na estante.' : `${r.novos.length} ficheiros na estante.`);
         E.nuvem().then(n => n?.sobe && E.leva(r.novos)).catch(() => {});      /* se houver nuvem, segue já para os outros aparelhos */
         if (um) M.ir(vai(m, r.novos[0])); else M.rota(); }
       catch (e) { bt.disabled = false; bt.textContent = 'Guardar'; M.avisa(e?.pt || 'Não consegui guardar. O aparelho pode estar sem espaço.'); } }; });
 }
 
-/* ---------- procurar: primeiro nas tuas, depois na Mutopia, depois lá fora ---------- */
-const COMO = CLAUDE ? 'Dentro do Claude não posso mostrar outros sites, por isso abrem no browser. Traz depois o PDF com «Juntar ficheiros».' : 'O IMSLP pede às vezes que mostres que és uma pessoa: carrega tu na verificação. Quando descarregares o PDF, larga-o em cima desta página.';
-async function resultados(L, m, q, vivo) {
-  const s = est[m], l = E.procura(q, visiveis(m)), pdf = junta(l.filter(x => x.k !== 'som')), so = l.filter(x => x.k === 'som'), M0 = 40;
-  const fora = `<section class="cartao"><h2>Procurar «${esc(q)}» noutros sítios</h2><div class="acoes">${CLAUDE ? `<a class="bt" href="https://imslp.org/index.php?title=Special:Search&search=${encodeURIComponent(q)}" target="_blank" rel="noopener">IMSLP ${ic('fora')}</a>` : `<a class="bt cheio" href="${vai(m, 'imslp~' + cod(q))}">IMSLP, aqui dentro</a>`}${m === 'coro' ? `<a class="bt" href="https://www.cpdl.org/wiki/index.php?search=${encodeURIComponent(q)}" target="_blank" rel="noopener">CPDL, música coral ${ic('fora')}</a>` : `<a class="bt" href="https://www.flutetunes.com/" data-ft target="_blank" rel="noopener">FluteTunes ${ic('fora')}</a>`}</div><p class="nota">${COMO}${m === 'coro' ? '' : ' A FluteTunes não deixa mostrar as páginas dela dentro de outra, por isso abre à parte; as palavras vão copiadas, é só colar na procura.'}</p></section>`;
-  const bloco = (mu, falta) => { L.innerHTML = `<section class="cartao"><h2>Nas tuas <small>${pdf.length + (so.length ? 1 : 0) ? pdf.length + so.length : ''}</small></h2>${pdf.length || so.length ? `<ul class="e-ls">${ordena(pdf).slice(0, M0).map(p => linha(m, p)).join('')}${so.slice(0, 12).map(x => `<li><a class="e-t" href="${vai(m, x.id)}"><b>${esc(x.t)}</b><small>${esc([x.a, x.n].filter(Boolean).join(' · '))}</small></a><span class="e-o">${ic('som')}</span></li>`).join('')}</ul>${pdf.length > M0 ? `<p class="nota">E mais ${pdf.length - M0}. Escreve mais uma palavra para afinar.</p>` : ''}` : '<p>Não tens nenhuma com essas palavras.</p>'}</section>
-    <section class="cartao"><h2>Mutopia <small>${mu ? mu.length || '' : ''}</small></h2>${mu ? mu.length ? `<ul class="e-ls">${mu.slice(0, 30).map(p => `<li><a class="e-t" ${CLAUDE ? `href="${SITIO}${vai('instrumentos', 'mu~' + cod(p[0]))}" target="_blank" rel="noopener"` : `href="${vai(m, 'mu~' + cod(p[0]))}"`}><b>${esc(p[1])}</b><small>${esc([muAutor(p), p[2], [...p[3]].map(k => NI[LETRA[k]] || '').filter(Boolean).join(', '), LIC[p[5]]].filter(Boolean).join(' · '))}</small></a><span class="e-o">${ic(CLAUDE ? 'fora' : 'folha')}</span></li>`).join('')}</ul>${mu.length > 30 ? `<p class="nota">E mais ${mu.length - 30}.</p>` : ''}${CLAUDE ? '<p class="nota">Abrem no Mundos do browser, com o mesmo leitor.</p>' : ''}` : '<p>Nada na Mutopia com essas palavras.</p>' : falta ? '<p>Não consegui carregar o índice.</p>' : '<p class="pensa">A procurar…</p>'}</section>${fora}`; };
-  if (M.mutopia) bloco(procuraMu(q, s.i || (m === 'coro' ? 'voz' : ''))); else { bloco(null); const x = await mutopia(); if (!vivo()) return; bloco(x && procuraMu(q, s.i || (m === 'coro' ? 'voz' : '')), !x); }
-  const ft = $('[data-ft]', L); if (ft) ft.onclick = () => { navigator.clipboard?.writeText(q).catch(() => {}); };
+/* ---------- procurar: escreve-se uma vez, vê-se o que há em cada sítio e escolhe-se onde abrir ---------- */
+const FONTE = {tuas: ['Nas tuas', 'abre aqui'], livros: ['Nos teus livros', 'abre aqui, na página da peça'], imslp: ['IMSLP', CLAUDE ? 'abre no Mundos do browser' : 'escolhes a edição aqui, o PDF vem da página deles'], mutopia: ['Mutopia', CLAUDE ? 'abre no Mundos do browser' : 'abre aqui'], fora: ['Outros sites', 'abrem à parte']};
+const lig = (h, fora) => fora ? `href="${esc(h)}" target="_blank" rel="noopener"` : `href="${esc(h)}"`;
+const item = (h, t, sub, icone, fora) => `<li><a class="e-t" ${lig(h, fora)}><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</a><span class="e-o">${ic(icone)}</span></li>`;
+/* o IMSLP pergunta-se à parte, e só quando paras de escrever */
+const im = {q: ''};
+const noImslp = (q, feito) => {
+  im.feito = feito; if (im.q === q && !im.e) return; clearTimeout(im.t); Object.assign(im, {q, r: null, e: null});
+  const pede = async () => { let r = null, e = null; try { r = await I.procura(q); } catch (x) { console.warn('imslp', x); e = x || {}; } if (im.q === q) { im.r = r; im.e = e; im.feito(); } };
+  if (I.tem(q)) pede(); else im.t = setTimeout(pede, 750);
+};
+function resultados(L, m, q) {
+  const s = est[m], CABE = innerWidth < 700 ? 4 : 6, coro = m === 'coro', enc = encodeURIComponent, l = E.procura(q, visiveis(m)), curto = q.replace(/\s/g, '').length < 3;
+  const li = {
+    tuas: [...ordena(junta(l.filter(x => x.k !== 'som'))).map(p => linha(m, p)), ...l.filter(x => x.k === 'som').map(x => item(vai(m, x.id), x.t, [x.a, x.n].filter(Boolean).join(' · '), 'som'))],
+    livros: E.dentro(q).filter(x => !E.meu(x.it.id).x && (!coro || x.it.i === 'voz')).map(x => item(vai(m, x.it.id + '~p' + x.p), x.t, `${x.it.t}${x.it.v ? ', ' + x.it.v.toLowerCase() : ''} · ${NI[x.it.i]} · p. ${x.p}`, 'indice')),
+    mutopia: M.mutopia ? procuraMu(q, s.i || (coro ? 'voz' : '')).map(p => item((CLAUDE ? SITIO : '') + vai(m, 'mu~' + cod(p[0])), p[1], [muAutor(p), p[2], [...p[3]].map(k => NI[LETRA[k]] || '').filter(Boolean).join(', '), LIC[p[5]]].filter(Boolean).join(' · '), CLAUDE ? 'fora' : 'folha', CLAUDE)) : null
+  };
+  const fora = [!coro && ['FluteTunes', 'https://www.google.com/search?q=' + enc('site:flutetunes.com ' + q)], coro && ['CPDL, música coral', 'https://www.cpdl.org/wiki/index.php?search=' + enc(q)], ['MuseScore', 'https://musescore.com/sheetmusic?text=' + enc(q)], ['Google, partituras em PDF', 'https://www.google.com/search?q=' + enc(`${q} partitura pdf grátis`)]].filter(Boolean);
+  const imslp = () => {
+    if (CLAUDE) return [`<p>As obras e as edições do IMSLP vêem-se no Mundos do browser, com este mesmo cabeçalho. O Claude não deixa mostrar outros sites aqui.</p><div class="acoes"><a class="bt cheio" ${lig(SITIO + vai(m, 'imslp~' + cod(q)), 1)}>Procurar «${esc(q)}» no IMSLP ${ic('fora')}</a></div>`, ic('fora')];
+    const aparte = `<a class="bt" ${lig(I.fora(q), 1)}>Abrir o IMSLP à parte ${ic('fora')}</a>`;
+    if (curto) return ['<p>Escreve pelo menos três letras.</p>', ''];
+    if (im.q !== q || !im.r && !im.e) return ['<p class="pensa">A procurar…</p>', '…'];
+    if (im.e) return [`<p>${esc(im.e.pt || 'O IMSLP não respondeu.')}</p><div class="acoes"><button class="bt" data-outra>Tentar outra vez</button>${aparte}</div>`, ''];
+    const t = [...im.r.autores.map(a => item(vai(m, 'web~' + cod(I.pagina(a.nome))), a.t, 'todas as obras, na página do IMSLP', 'seta')), ...im.r.obras.map(o => item(vai(m, 'io~' + cod(o.nome)), o.t, o.a, 'folha'))];
+    return [t.length ? lista('imslp', t) : `<p>Nada com essas palavras. O catálogo do IMSLP está em inglês ou na língua original.</p><div class="acoes">${aparte}</div>`, t.length];
+  };
+  const lista = (k, t) => { const v = t.slice(0, s.f === k ? 300 : CABE); return `<ul class="e-ls">${v.join('')}</ul>${t.length > v.length ? `<div class="acoes"><button class="bt" data-fo="${k}">Ver ${t.length > 300 && s.f === k ? 'só as primeiras' : 'todas, são ' + t.length}</button></div>` : ''}`; };
+  const partes = () => ({
+    tuas: [li.tuas.length ? lista('tuas', li.tuas) : '<p>Não tens nenhuma com essas palavras.</p>', li.tuas.length],
+    livros: li.livros.length ? [lista('livros', li.livros), li.livros.length] : null,
+    imslp: imslp(),
+    mutopia: li.mutopia ? [li.mutopia.length ? lista('mutopia', li.mutopia) : '<p>Nada na Mutopia com essas palavras.</p>', li.mutopia.length] : [L.dataset.falta ? '<p>Não consegui carregar o índice.</p>' : '<p class="pensa">A procurar…</p>', L.dataset.falta ? '' : '…'],
+    fora: [`<div class="acoes">${fora.map(([n, h]) => `<a class="bt" ${lig(h, 1)}>${n} ${ic('fora')}</a>`).join('')}</div><p class="nota">${coro ? '' : 'A FluteTunes não deixa mostrar as páginas dela dentro de outra: o botão mostra no Google só o que ela tem. '}Depois de descarregares o PDF, traz-o com «Juntar ficheiros» e passa a abrir aqui.</p>`, ic('fora')]});
+  const pinta = () => {
+    if (!L.isConnected || L.dataset.q !== q) return; const p = partes(), ks = Object.keys(FONTE).filter(k => p[k]); if (!ks.includes(s.f)) s.f = '';
+    L.innerHTML = `<div class="chips e-fo" role="group" aria-label="Onde procurar"><button data-fo="" aria-pressed="${!s.f}">Tudo</button>${ks.map(k => `<button data-fo="${k}" aria-pressed="${s.f === k}">${FONTE[k][0]} ${p[k][1] === '' ? '' : `<small>${p[k][1]}</small>`}</button>`).join('')}</div>
+      ${ks.filter(k => !s.f || s.f === k).map(k => `<section class="cartao" data-s="${k}"><h2>${FONTE[k][0]} <small>${FONTE[k][1]}</small></h2>${p[k][0]}</section>`).join('')}`;
+    const o = $('[data-outra]', L); if (o) o.onclick = () => { im.q = ''; noImslp(q, pinta); pinta(); };
+  };
+  L.dataset.q = q; delete L.dataset.falta; pinta(); L.onclick = e => { const b = e.target.closest('[data-fo]'); if (!b) return; e.stopPropagation(); s.f = b.dataset.fo; pinta(); const t = L.getBoundingClientRect().top; if (t < 0) scrollBy(0, t - 130); };
+  if (!CLAUDE && !curto) noImslp(q, pinta);
+  if (!M.mutopia) mutopia().then(x => { if (L.dataset.q !== q) return; if (x) resultados(L, m, q); else { L.dataset.falta = 1; pinta(); } });
 }
+/* de qualquer ponto do Mundos se chega aqui com as palavras já escritas */
+M.procuraPartituras = (q, m = 'instrumentos') => M.ir(vai(m, 'q~' + cod(q)));
+M.procuras.push(q => ({t: `Procurar «${q}» nas partituras`, s: 'As tuas, IMSLP, Mutopia e outros sites', h: vai('instrumentos', 'q~' + cod(q)), m: 'instrumentos'}));
 
 /* ---------- abrir uma partitura da estante ---------- */
-function ler(el, m, it) {
-  const meu = E.meu(it.id), fam = it.k === 'som' ? [] : (junta(E.lista().filter(x => x.i === it.i && x.g === it.g && x.a === it.a && x.t === it.t && x.k === it.k))[0] || []), sons = it.k === 'som' ? E.irmaosSom(it) : sonsDe([it, ...fam]), h = vai(m, it.id);
+function ler(el, m, it, pag) {
+  const meu = E.meu(it.id), fam = it.k === 'som' ? [] : (junta(E.lista().filter(x => x.i === it.i && x.g === it.g && x.a === it.a && x.t === it.t && x.k === it.k && (x.id === it.id || !E.meu(x.id).x)))[0] || []), sons = it.k === 'som' ? E.irmaosSom(it) : sonsDe([it, ...fam]), h = vai(m, it.id);
+  const ix = E.indice(it.id), varios = new Set(sons.map(x => x.a)).size > 1, chave = t => E.sem(t).replace(/^\d+\.\s*/, '').replace(/, so orquestra/, ''), pagDe = x => { const c = [chave(x.t), chave(`${x.t} · ${x.a}`)]; return ix.find(y => c.includes(chave(y[0])))?.[1]; };   /* a página de cada gravação */
   const nome = it.k === 'som' ? it.n ? `${it.a || it.g}, ${it.n.toLowerCase()}` : it.t : it.t;
   M.marca(m, it.t, h);
   if (it.k === 'outro') return outro(el, m, it);
-  M.leitor(el, {id: it.id, tipo: it.k, titulo: nome, sub: [it.a, it.v, it.n].filter(Boolean).join(' · ') || NI[it.i], volta: vai(m), pagina: meu.p, bpm: meu.b, cred: it.cred,
-    sons: sons.map(x => ({id: x.id, t: x.t, abre: () => E.abre(x.id)})), outras: fam.length > 1 ? fam.map((x, i) => ({t: x.v || `Edição ${i + 1}`, h: vai(m, x.id), a: x.id === it.id})) : null,
-    abre: () => E.abre(it.id), aoMudar: (p, n) => { E.poeMeu(it.id, {p, n, q: Date.now()}); M.marca(m, n > 1 && p > 1 ? `${it.t}, p. ${p}` : it.t, h); }, aoBpm: b => E.poeMeu(it.id, {b}),
+  const L = M.leitor(el, {id: it.id, tipo: it.k, titulo: nome, sub: [it.a, it.v, it.n].filter(Boolean).join(' · ') || NI[it.i], volta: vai(m), pagina: pag || meu.p, bpm: meu.b, cred: it.cred,
+    sons: sons.map(x => ({id: x.id, t: varios && x.a ? `${x.t} · ${x.a}` : x.t, p: pagDe(x), abre: () => E.abre(x.id)})), indice: ix, outras: fam.length > 1 ? fam.map((x, i) => ({t: x.v || `Edição ${i + 1}`, h: vai(m, x.id), a: x.id === it.id})) : null,
+    abre: f => E.abre(it.id, f), aoMudar: (p, n) => { E.poeMeu(it.id, {p, n, q: Date.now()}); M.marca(m, n > 1 && p > 1 ? `${it.t}, p. ${p}` : it.t, h); }, aoBpm: b => E.poeMeu(it.id, {b}),
     longe: `«${it.t}» está na pasta do teu computador e ainda não foi levada para os outros aparelhos.`,
     aoFalhar: (x, e) => { const toque = matchMedia('(pointer:coarse)').matches; x.innerHTML = e?.code === 'longe' ? (toque ? `<button class="bt cheio" data-pede>Pedir ao computador</button>` : `<button class="bt cheio" data-pasta>${ic('pasta')} Escolher a pasta</button>`) + `<a class="bt" href="${vai(m)}">Voltar às partituras</a>` : `<button class="bt" data-de>Tentar outra vez</button>`;
       x.onclick = async ev => { const d = ev.target.closest('button')?.dataset; if (!d) return; if ('pede' in d) { E.pede(it.id); M.avisa('Pedida. Segue para aqui quando abrires as Partituras no computador.'); } else if ('de' in d) M.rota(); else { try { const r = E.podePasta() ? await E.retoma(true) : null; if (!r?.total) await (E.podePasta() ? E.ligaPasta() : escolhePasta()); } catch {} M.rota(); } }; },
-    menu: () => menuDe(m, it)});
+    menu: () => menuDe(m, it, L)});
 }
-const menuDe = (m, it) => { const fav = E.meu(it.id).e, onde = E.onde(it.id), nv = E.naNuvem(it.id); return [
+/* quem tem um livro sem índice faz o seu, página a página */
+const juntaIndice = (it, L) => { const p = L.pagina(); M.folha('Juntar ao índice', `<form class="form"><label>O que começa na página ${p}<input name="t" required maxlength="120" autofocus></label><button class="bt cheio">Guardar</button></form><p class="nota">Aparece no botão Índice, e a pesquisa também o encontra.</p>`, (x, fecha) => { $('form', x).onsubmit = async e => { e.preventDefault(); const t = M.campos(e.target).t.trim(), l = [...(await L.indice()).filter(y => !(y[1] === p && y[0] === t)), [t, p]].sort((a, b) => a[1] - b[1]); E.poeIndice(it.id, l); L.poeIndice(l); fecha(); M.avisa('Está no índice.'); }; }); };
+const menuDe = (m, it, L) => { const fav = E.meu(it.id).e, onde = E.onde(it.id), nv = E.naNuvem(it.id); return [
   [fav ? 'Tirar das favoritas' : 'Marcar como favorita', () => { E.poeMeu(it.id, {e: fav ? undefined : 1}); M.avisa(fav ? 'Tirada das favoritas.' : 'Nas favoritas.'); }],
   onde === 'aparelho' ? ['Tirar a cópia deste aparelho', () => E.largaAqui(it.id).then(() => M.avisa('Cópia tirada deste aparelho.'))] : ['Guardar neste aparelho, para tocar sem rede', () => E.guardaAqui(it.id).then(() => M.avisa('Guardada neste aparelho.'), () => M.avisa('Não consegui guardar aqui.'))],
   ...(nv || !temNuvem ? [] : [['Levar para os outros aparelhos', () => leva([it.id])]]),
+  ...(it.k === 'pdf' && L ? [['Juntar esta página ao índice', () => juntaIndice(it, L)]] : []),
   ['Mudar título, autor ou instrumento', () => muda(m, it)],
   ['Descarregar ou abrir noutra aplicação', () => tiraCa(it)],
   it.o === 'j' ? ['Apagar da estante', () => M.avisa(`Apagar «${it.t}»?`, 'Apagar', () => E.tira(it.id).then(() => M.ir(vai(m))))] : ['Esconder da lista', () => { E.poeMeu(it.id, {x: 1}); M.ir(vai(m)); M.avisa('Escondida.', 'Desfazer', () => { E.poeMeu(it.id, {x: undefined}); M.rota(); }); }]
@@ -197,11 +239,42 @@ function quadro(el, m, u, t, nota) {
   const r = M.ecraCheio(el, barra(m, t, new URL(ok).hostname, `<button class="bt" data-j aria-label="Juntar o PDF">${ic('mais')} <span>Juntar o</span> PDF</button><a class="bt" href="${esc(ok)}" target="_blank" rel="noopener" aria-label="Abrir à parte"><span>Abrir à parte</span> ${ic('fora')}</a>`) + `${nota ? `<p class="q-n"><span>${nota}</span><button data-x aria-label="Fechar aviso">${ic('x')}</button></p>` : ''}<iframe src="${esc(ok)}" title="${esc(t)}" referrerpolicy="no-referrer-when-downgrade" allow="fullscreen"></iframe><input type="file" hidden multiple accept=".pdf,.zip"></section>`);
   ouveLargar(m, () => est[m].i);
   const f = $('input', r); $('[data-j]', r).onclick = () => f.click(); f.onchange = () => { recebe([...f.files], m, est[m].i); f.value = ''; }; const x = $('[data-x]', r); if (x) x.onclick = () => x.parentElement.remove();
+  /* há páginas que, dentro de outra, se recarregam sem parar: mais vale dizê-lo do que deixar a olhar para um ecrã branco */
+  let n = 0, t0 = 0; const fr = $('iframe', r); fr.addEventListener('load', () => { const t = performance.now(); n = t - t0 < 5000 ? n + 1 : 0; t0 = t; if (n < 4) return; fr.outerHTML = `<div class="l-c"><div class="l-n"><h2>Esta página não se deixa mostrar aqui dentro</h2><p>Fica a recarregar sem parar. Abre-a à parte e traz depois o PDF para aqui.</p><div class="acoes"><a class="bt cheio" href="${esc(ok)}" target="_blank" rel="noopener">Abrir à parte ${ic('fora')}</a><a class="bt" href="${vai(m)}">Voltar</a></div></div></div>`; });
+}
+
+/* ---------- uma obra do IMSLP: escolhe-se a edição aqui, a folha abre lá, e o PDF volta para a estante ---------- */
+async function obraImslp(el, m, nome) {
+  const p = I.parte(nome) || {t: nome, a: ''}, s = est[m]; let abri = null;
+  M.marca(m, p.t, vai(m, 'io~' + cod(nome)));
+  el.innerHTML = `<div class="pilha"><section class="cartao cor"><a class="lig im-v" href="${vai(m)}">${ic('esq')} Partituras</a><h2>${esc(p.t)}</h2><p>${esc([p.a, 'IMSLP'].filter(Boolean).join(' · '))}</p><div class="acoes"><button class="bt cheio" data-j>${ic('mais')} Juntar o PDF</button><a class="bt" href="${vai(m, 'web~' + cod(I.pagina(nome)))}">Ver a página do IMSLP</a></div></section>
+  <p class="nota">Escolhe a edição. O IMSLP só entrega a folha na página dele, por isso ela abre noutro separador: descarrega o PDF e larga-o aqui, ou carrega em «Juntar o PDF». Fica na estante já com este nome.</p>
+  <div class="pilha" data-l><section class="cartao"><p class="pensa">A ver que edições há…</p></section></div><input type="file" hidden multiple accept=".pdf,.zip"></div>`;
+  const L = $('[data-l]', el), f = $('input[type=file]', el), sugere = () => ({t: p.t, a: p.a, g: 'IMSLP', ...(abri || {})}), guarda = l => l.length && recebe(l, m, sugere().i || s.i, sugere());
+  f.onchange = () => { guarda([...f.files]); f.value = ''; };
+  const escolhe = async () => { if (!window.showOpenFilePicker) return f.click(); try { guarda(await Promise.all((await window.showOpenFilePicker({startIn: 'downloads', multiple: true, types: [{description: 'Partituras', accept: {'application/pdf': ['.pdf'], 'application/zip': ['.zip']}}]})).map(h => h.getFile()))); } catch (e) { if (e?.name !== 'AbortError') f.click(); } };
+  $('[data-j]', el).onclick = escolhe; ouveLargar(m, () => sugere().i || s.i, sugere);
+  /* quando voltas do separador do IMSLP, a página pergunta pelo PDF */
+  let q0 = 0; const volta = () => { if (document.hidden || !abri || Date.now() - q0 < 4000) return; q0 = Infinity; M.avisa('Já descarregaste a folha? Larga-a aqui ou escolhe-a.', 'Escolher', escolhe); };
+  document.addEventListener('visibilitychange', volta); M.aoSair(() => document.removeEventListener('visibilitychange', volta));
+  let o; const carrega = async () => {
+    try { o = await I.obra(nome); } catch (e) { if (!el.isConnected) return; console.warn('imslp', e); L.innerHTML = `<section class="cartao"><p>${esc(e?.pt || 'O IMSLP não respondeu.')}</p><div class="acoes"><button class="bt" data-outra>Tentar outra vez</button><a class="bt" href="${esc(I.pagina(nome))}" target="_blank" rel="noopener">Abrir à parte ${ic('fora')}</a></div></section>`; $('[data-outra]', L).onclick = () => { L.innerHTML = '<section class="cartao"><p class="pensa">A ver que edições há…</p></section>'; carrega(); }; return; }
+    if (!el.isConnected) return; const tot = o.g.reduce((n, g) => n + g.fs.length, 0), secs = [...new Set(o.g.map(g => g.sec))];
+    if (!tot) { L.innerHTML = `<section class="cartao"><p>Esta página do IMSLP não tem partituras para descarregar.</p><div class="acoes"><a class="bt" href="${vai(m, 'web~' + cod(I.pagina(nome)))}">Ver a página do IMSLP</a></div></section>`; return; }
+    const pal = x => E.sem(x), folha = (g, x) => `<li data-p="${esc(pal([g.sec, ...g.sub, x.t, I.pt(g.sec), ...g.sub.map(I.pt), I.pt(x.t), I.edicao(g)].join(' ')))}"><a class="e-t" href="${I.folha(x.n)}" target="_blank" rel="noopener" data-n="${x.n}"><b>${esc(I.pt(x.t))}</b><small>${esc([x.tipo === 'PDF' ? '' : x.tipo, x.pp ? x.pp + (x.pp === 1 ? ' página' : ' páginas') : '', x.mb ? (x.mb < .1 ? 'menos de 0,1' : x.mb.toFixed(1).replace('.', ',')) + ' MB' : '', x.ue ? '' : 'ainda protegida na União Europeia'].filter(Boolean).join(' · '))}</small></a><span class="e-o">${ic('fora')}</span></li>`;
+    L.innerHTML = `${tot > 10 ? `<label class="e-q">${ic('lupa')}<input type="search" data-fl placeholder="Filtrar: flauta, piano, parte…" aria-label="Filtrar as edições" autocomplete="off"></label>` : ''}${secs.map((c, i) => { const gs = o.g.filter(g => g.sec === c); return `<section class="cartao e-g im-s"><details ${i === 0 || tot <= 14 ? 'open' : ''}><summary>${esc(I.pt(c))} <small>${gs.reduce((n, g) => n + g.fs.length, 0)}</small></summary>${gs.map((g, j) => { const t = g.sub.map(I.pt).join(' · '), ant = j ? gs[j - 1].sub.map(I.pt).join(' · ') : ''; return `<div class="im-g">${t && t !== ant ? `<h3>${esc(t)}</h3>` : ''}<p>${esc(I.edicao(g))}</p><ul class="e-ls">${g.fs.map(x => folha(g, x)).join('')}</ul></div>`; }).join('')}</details></section>`; }).join('')}<p class="nota" data-nada hidden>Nenhuma edição com essas palavras.</p><p class="nota">Lista do IMSLP, Petrucci Music Library, CC BY-SA 4.0.</p>`;
+    const abertos = $$('details', L).map(d => d.open), fl = $('[data-fl]', L); if (fl) fl.oninput = () => { const w = pal(fl.value).split(/\s+/).filter(Boolean); let n = 0;
+      $$('li[data-p]', L).forEach(x => { x.hidden = !w.every(y => x.dataset.p.includes(y)); n += !x.hidden; }); $$('.im-g', L).forEach(x => { x.hidden = !$('li:not([hidden])', x); }); $$('.im-s', L).forEach((x, i) => { x.hidden = !$('li:not([hidden])', x); $('details', x).open = w.length ? true : abertos[i]; }); $('[data-nada]', L).hidden = !!n; };
+    L.onclick = e => { const a = e.target.closest('a[data-n]'); if (!a) return; const g = o.g.find(x => x.fs.some(y => y.n === a.dataset.n)), x = g.fs.find(y => y.n === a.dataset.n), so = secs.length < 2 && o.g.length < 2 && g.fs.length < 2; q0 = Date.now();
+      abri = {t: p.t, a: p.a, i: I.instrumento(x.t, ...g.sub.slice().reverse(), nome) || s.i, v: so ? null : [I.pt(x.t), ...g.sub.map(I.pt)].filter(y => !/^(Completas|Excertos)$/.test(y)).slice(0, 2).join(', ') || null, cred: `IMSLP n.º ${x.n}${I.edicao(g) ? ' · ' + I.edicao(g) : ''}`}; };
+  };
+  carrega();
 }
 /* ligações do estúdio e dos outros separadores que podem ficar cá dentro; devolve a rota, ou '' */
 M.porDentro = (u, m = 'instrumentos') => {
   if (CLAUDE || M.podeQuadro === false) return ''; let x; try { x = new URL(u); } catch { return ''; }
   if (x.hostname === 'www.mutopiaproject.org') { const p = x.pathname.match(/^\/ftp\/(.+)\/[^/]+-a4\.pdf$/), q = x.searchParams.get('searchingfor'); return p ? vai(m, 'mu~' + cod(decodeURIComponent(p[1]))) : q ? vai(m, 'q~' + cod(q)) : ''; }
+  if (/(^|\.)imslp\.org$/.test(x.hostname)) { const q = x.searchParams.get('search') || x.searchParams.get('q'); if (q) return vai(m, 'imslp~' + cod(q)); let n = ''; try { n = decodeURIComponent(x.pathname.replace(/^\/wiki\//, '')).replace(/_/g, ' '); } catch { /* endereço estranho: segue para a moldura */ } if (x.pathname.startsWith('/wiki/') && I.parte(n) && !/^[A-Z]\w+:/.test(n)) return vai(m, 'io~' + cod(n)); if (/^Special:/.test(n)) return ''; }
   if (!deixa(u)) return ''; if (/\.pdf($|[?#])/i.test(u) && navigator.pdfViewerEnabled === false) return ''; return vai(m, 'web~' + cod(u));
 };
 
@@ -210,14 +283,15 @@ M.vistaEstante = (el, m, id) => {
   const [k, ...r] = (id || '').split('~'), arg = (() => { try { return decodeURIComponent(r.join('~')); } catch { return ''; } })();
   if (k === 'chegou') { el.innerHTML = '<p class="nota">A guardar…</p>'; E.chegados().then(n => { if (n.length) M.avisa(n.length === 1 ? 'Está na estante.' : `${n.length} ficheiros na estante.`); M.ir(vai(m, n.length === 1 ? n[0] : '')); if (n.length) E.nuvem().then(x => x?.sobe && E.leva(n)).catch(() => {}); }); return; }
   if (k === 'de') { est[m].i = NI[arg] ? arg : ''; est[m].q = ''; est[m].y = 0; history.replaceState(null, '', vai(m)); return estante(el, m); }
-  if (k === 'q') { est[m].q = arg; est[m].y = 0; history.replaceState(null, '', vai(m)); return estante(el, m); }
+  if (k === 'q' || k === 'imslp' && arg && !CLAUDE) { est[m].q = arg; est[m].y = 0; est[m].f = k === 'q' ? '' : k; history.replaceState(null, '', vai(m)); return estante(el, m); }
+  if (k === 'io' && !CLAUDE) return obraImslp(el, m, arg);
   if (k === 'mu') return mutopiaPeca(el, m, arg);
-  if (k === 'imslp') { est[m].q = arg; return quadro(el, m, 'https://imslp.org/' + (arg ? 'index.php?title=Special:Search&search=' + encodeURIComponent(arg) : 'wiki/Main_Page'), arg ? `IMSLP: ${arg}` : 'IMSLP', 'Se o IMSLP pedir para mostrares que és uma pessoa, carrega tu na verificação. ' + TRAZ); }
-  if (k === 'web') return quadro(el, m, arg, /imslp/.test(arg) ? 'IMSLP' : /\.pdf/i.test(arg) ? 'Documento' : 'Página', /imslp/.test(arg) ? 'Se o IMSLP pedir para mostrares que és uma pessoa, carrega tu na verificação.' : '');
+  if (k === 'imslp') return quadro(el, m, I.pagina('Main Page'), 'IMSLP', '');
+  if (k === 'web') return quadro(el, m, arg, /imslp/.test(arg) ? 'IMSLP' : /\.pdf/i.test(arg) ? 'Documento' : 'Página', /imslp/.test(arg) ? 'Aqui vês a página da obra. As folhas só abrem no IMSLP à parte. ' + TRAZ : '');
   if (!id) return estante(el, m);
-  const it = E.item(id); if (it) return ler(el, m, it);
+  const it = E.item(k), pag = +(arg.match(/^p(\d+)$/) || [])[1] || 0; if (it) { if (pag) history.replaceState(null, '', vai(m, k)); return ler(el, m, it, pag); }
   /* a lista ainda pode estar a chegar */
-  el.innerHTML = '<p class="nota">A procurar essa partitura…</p>'; let feito = false; const tenta = fim => { if (feito || !el.isConnected) return; if (E.item(id)) { feito = true; M.rota(); } else if (fim) { feito = true; el.innerHTML = `<div class="cartao"><h2>Essa partitura não está na estante</h2><p>Pode ter sido apagada, ou ainda não chegou a este aparelho.</p><a class="lig" href="${vai(m)}">Ver todas ${ic('seta')}</a></div>`; } };
+  el.innerHTML = '<p class="nota">A procurar essa partitura…</p>'; let feito = false; const tenta = fim => { if (feito || !el.isConnected) return; if (E.item(k)) { feito = true; M.rota(); } else if (fim) { feito = true; el.innerHTML = `<div class="cartao"><h2>Essa partitura não está na estante</h2><p>Pode ter sido apagada, ou ainda não chegou a este aparelho.</p><a class="lig" href="${vai(m)}">Ver todas ${ic('seta')}</a></div>`; } };
   M.quando('estado/estante', () => tenta(false)); M.quando('~sinc', () => tenta(M.sinc === 'sim')); if (M.sinc === 'sim' || M.sinc === 'local') tenta(true); else setTimeout(() => tenta(true), 9000);
 };
 /* as tuas, para mostrar noutros separadores: por instrumento e, se quiseres, por grau */

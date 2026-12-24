@@ -45,7 +45,8 @@ async function abreEstudio(el, v, id) {
   el.innerHTML = '<p class="nota">A abrir o estúdio…</p>';
   if (v === 'pauta' && !await abcjs()) { el.innerHTML = `<div class="cartao"><h2>Pauta</h2><p>Não consegui carregar o desenhador de pautas. Recarrega a página; o resto do estúdio funciona à mesma.</p><a class="lig" href="#instrumentos-hoje">Voltar a Hoje ${ic('seta')}</a></div>`; return; }
   if (!el.isConnected) return;
-  el.innerHTML = casca();
+  el.innerHTML = (v === 'hoje' ? `<form class="e-topo e-pp"><label class="e-q">${ic('lupa')}<input type="search" name="q" placeholder="Procurar partitura" aria-label="Procurar uma partitura: peça ou compositor" autocomplete="off" enterkeyhint="search"></label><button class="bt cheio" aria-label="Procurar"><span>Procurar</span>${ic('seta')}</button></form>` : '') + casca();
+  const fp = $('.e-pp', el); if (fp) fp.onsubmit = e => { e.preventDefault(); const q = M.campos(fp).q.trim(); if (q) M.procuraPartituras(q); };
   /* o que é partitura ou programa abre cá dentro, com o cabeçalho do Mundos; o resto continua a abrir à parte */
   $('.estudio', el).addEventListener('click', e => { const a = e.target.closest('a[href^="http"]'), h = a && !e.ctrlKey && !e.metaKey && !e.shiftKey && M.porDentro(a.href); if (h) { e.preventDefault(); M.ir(h); } });
   let motor = null, vivo = true; M.aoSair(() => { vivo = false; try { motor?.para(); } catch {} });
@@ -110,8 +111,8 @@ M.vistas.instrumentos = (el, v, id, m) => {
 /* ---------- ligações e cadernos ---------- */
 const VAULT = [['Piano', 'Piano - do 3.º ao 8.º grau'], ['Violino', 'Violino - plano de iniciante'], ['Flauta', 'Flauta'], ['Violoncelo', 'Violoncelo']];
 function ligacoes(el) {
-  el.innerHTML = `<div class="cartao cor"><h2>O estúdio está aqui dentro</h2><p style="margin:0">As aulas, a biblioteca, o conservatório e o guia de compra que estavam no site do Codex abrem nos separadores deste mundo. O progresso é o mesmo em todos os teus aparelhos.</p></div>
-  <div class="cartao"><h2>Cadernos no computador</h2><p class="nota">Abrem o Obsidian, no computador onde tens o cofre «Notas».</p><div class="atalhos">${VAULT.map(([n, f]) => `<span class="atalho"><a href="obsidian://open?vault=Notas&file=${encodeURIComponent('08 Pessoal/Musica/' + n + '/' + f)}">${esc(n)}</a></span>`).join('')}<span class="atalho"><a href="zotero://select/library">Zotero</a></span></div></div>
+  const cofre = M.cfg('cofre', '');      /* nome do cofre do Obsidian, só para quem o tiver nas definições */
+  el.innerHTML = `${cofre ? `<div class="cartao"><h2>Cadernos no computador</h2><p class="nota">Abrem o Obsidian, no computador onde tens o cofre «${esc(cofre)}».</p><div class="atalhos">${VAULT.map(([n, f]) => `<span class="atalho"><a href="obsidian://open?vault=${encodeURIComponent(cofre)}&file=${encodeURIComponent('08 Pessoal/Musica/' + n + '/' + f)}">${esc(n)}</a></span>`).join('')}<span class="atalho"><a href="zotero://select/library">Zotero</a></span></div></div>` : ''}
   <div class="cartao"><h2>Partituras e exercícios</h2>${M.barraLigacoes('instrumentos', x => !x.site)}</div>`;
   $$('.atalhos', el).at(-1).addEventListener('click', e => { const a = e.target.closest('a'), h = a && M.porDentro(a.href); if (h) { e.preventDefault(); M.ir(h); } });
 }

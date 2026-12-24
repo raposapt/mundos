@@ -142,7 +142,7 @@ function abreBusca() {
   const lisa = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   b.innerHTML = `<div class="busca-c" role="dialog" aria-label="Pesquisar"><label class="busca-i">${ic('lupa')}<input id="q-busca" type="search" placeholder="Mundo, exercício, técnica, receita, projecto…" autocomplete="off"></label><ul></ul></div>`; b.hidden = false;
   const q = $('input', b), ul = $('ul', b); let sel = 0, res = [];
-  const pinta = () => { const w = lisa(q.value).split(/\s+/).filter(Boolean); res = itens.map(x => { const a = lisa(x.t), z = a + ' ' + lisa(x.s || ''); return w.every(k => z.includes(k)) ? [x, (a.startsWith(w[0] || '') ? 0 : 2) + (w.every(k => a.includes(k)) ? 0 : 1) + a.length / 200] : null; }).filter(Boolean).sort((x, y) => x[1] - y[1]).slice(0, 30).map(x => x[0]); sel = 0;
+  const pinta = () => { const w = lisa(q.value).split(/\s+/).filter(Boolean); res = itens.map(x => { const a = lisa(x.t), z = a + ' ' + lisa(x.s || ''); return w.every(k => z.includes(k)) ? [x, (a.startsWith(w[0] || '') ? 0 : 2) + (w.every(k => a.includes(k)) ? 0 : 1) + a.length / 200] : null; }).filter(Boolean).sort((x, y) => x[1] - y[1]).slice(0, 30).map(x => x[0]); sel = 0; const p = q.value.trim(); if (p.length > 2) res.splice(Math.min(3, res.length), 0, ...M.procuras.map(f => f(p)));
     ul.innerHTML = res.map((x, i) => `<li><a href="${esc(x.h)}" aria-selected="${!i}" style="--c:${M.mundo(x.m)?.c || '#8a8577'}"><b>${esc(x.t)}</b><small>${esc(x.s || '')}</small></a></li>`).join('') || '<li class="nota">Não encontrei nada com essas palavras.</li>'; };
   q.oninput = pinta; pinta(); q.focus();
   b.onclick = e => { if (e.target === b || e.target.closest('a')) b.hidden = true; };

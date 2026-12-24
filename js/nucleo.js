@@ -78,7 +78,7 @@ M.cfg = (k, def) => M.le('estado/geral', {})[k] ?? def;
 M.poeCfg = (k, v) => M.junta('estado/geral', {[k]: v});
 
 /* ---------- navegação ---------- */
-let limpar = []; M.vistas = {}; M.indice = [];
+let limpar = []; M.vistas = {}; M.indice = []; M.procuras = [];   /* procuras: linhas que aparecem na pesquisa geral com as palavras escritas */
 M.aoSair = f => limpar.push(f);
 M.limpaVista = () => { const l = limpar; limpar = []; l.forEach(f => { try { f(); } catch (e) { console.warn(e); } }); };
 M.ir = h => { h = h.replace(/^#/, ''); if (location.hash.slice(1) === h) M.rota(); else location.hash = h; };
@@ -91,7 +91,7 @@ const IC = {
   mais: 'M12 5v14M5 12h14', certo: 'M5 12.5l4.5 4.5L19 7.5', x: 'M6 6l12 12M18 6L6 18', tocar: 'M8 5l11 7l-11 7z', pausa: 'M8 5v14M16 5v14', seta: 'M5 12h14M13 6l6 6l-6 6', esq: 'M15 5l-7 7l7 7', dir: 'M9 5l7 7l-7 7',
   som: 'M4 10v4h4l5 4V6L8 10zM16 9q2 3 0 6M18.5 6.5q4 5.5 0 11', fora: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', lapis: 'M4 20l1-4L16 5l3 3L8 19z', lixo: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', estrela: 'M12 3l2.7 5.8l6.3.8l-4.6 4.3l1.2 6.2L12 17l-5.6 3.1l1.2-6.2L3 9.6l6.3-.8z',
   relogio: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2', parar: 'M6 6h12v12H6z', repetir: 'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5', balao: 'M4 5h16v11H11l-5 4v-4H4z', copia: 'M8 8h12v12H8zM16 8V4H4v12h4',
-  nuvem: 'M7 18h10.5a3.6 3.6 0 0 0 .5-7.1A6 6 0 0 0 6.3 9.7A4.2 4.2 0 0 0 7 18z', pasta: 'M3 6h6.5l2 2.5H21V19H3z', baixar: 'M12 4v11M7 11l5 5l5-5M5 20h14', pc: 'M3 5h18v11H3zM9 20h6M12 16v4', folha: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'
+  nuvem: 'M7 18h10.5a3.6 3.6 0 0 0 .5-7.1A6 6 0 0 0 6.3 9.7A4.2 4.2 0 0 0 7 18z', pasta: 'M3 6h6.5l2 2.5H21V19H3z', baixar: 'M12 4v11M7 11l5 5l5-5M5 20h14', pc: 'M3 5h18v11H3zM9 20h6M12 16v4', folha: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', indice: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01'
 };
 M.ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 let tAviso; M.avisa = (txt, nome, fn) => {

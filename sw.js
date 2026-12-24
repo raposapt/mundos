@@ -1,8 +1,8 @@
 /* sw.js — só no site. Duas coisas: abrir sem rede, e receber os ficheiros do menu «Partilhar» do telemóvel.
-   Com rede vai sempre buscar a versão mais recente; a cópia guardada só serve quando a rede falha. */
-const CAIXA = 'mundos-7d78fa3f98';
+   Com rede pergunta sempre ao servidor se há versão nova, para nunca misturar ficheiros de duas versões; a cópia guardada só serve quando a rede falha. */
+const CAIXA = 'mundos-f14fa12ed7';
 const FICHEIROS = ['./', 'manifest.webmanifest', 'css/estudio.css', 'css/mundos.css', 'js/abc.js', 'js/agenda.js', 'js/arranque.js', 'js/boneco.js', 'js/cenas.js', 'js/config.js', 'js/criador.js', 'js/dados-casa.js', 'js/dados-ciencia.js', 'js/dados-corpo.js', 'js/dados-desporto.js', 'js/dados-linguas.js', 'js/dados-musica.js', 'js/dados-mutopia.js', 'js/estante.js', 'js/estudio-motor.js', 'js/guardar.js', 'js/imslp.js', 'js/instalar.js', 'js/jogador.js', 'js/leitor.js', 'js/m-casa.js', 'js/m-ciencia.js', 'js/m-corpo.js', 'js/m-desporto.js', 'js/m-estante.js', 'js/m-falar.js', 'js/m-instrumentos.js', 'js/m-musica.js', 'js/mundos.js', 'js/nucleo.js', 'js/nuvem.js', 'js/painel.js', 'js/pdf.js', 'js/pdf.trabalho.js', 'js/poses.js', 'js/rosto.js', 'icones/180.png', 'icones/192.png', 'icones/512.png', 'icones/mascara-512.png'];
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CAIXA).then(c => Promise.allSettled(FICHEIROS.map(f => c.add(f))))); });
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CAIXA).then(c => Promise.allSettled(FICHEIROS.map(f => c.add(new Request(f, {cache: 'reload'})))))); });
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== CAIXA) await caches.delete(k); await self.clients.claim(); })()));
 /* a mesma pequena base que a página usa (estante.js) */
 const guarda = x => new Promise((ok, mal) => {
@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith((async () => {
     const c = await caches.open(CAIXA);
-    try { const r = await fetch(e.request); if (r.ok && r.status === 200) c.put(e.request, r.clone()).catch(() => {}); return r; }
+    try { const r = await fetch(e.request, {cache: 'no-cache'}); if (r.ok && r.status === 200) c.put(e.request, r.clone()).catch(() => {}); return r; }
     catch (x) { const g = await c.match(e.request, {ignoreSearch: true}) || (e.request.mode === 'navigate' && await c.match('./')); if (g) return g; throw x; }
   })());
 });

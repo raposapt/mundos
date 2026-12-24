@@ -1,0 +1,22 @@
+/* arranque.js — última peça: abre a vista e liga os dados. */
+(() => {
+const M = window.M;
+/* aplicação de computador: atalho global e avisos quando um bloco começa */
+const ATALHO = 'Alt+Shift+M'; let dt = null, pronto = false;
+const icone = () => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#1d4fa3'; x.beginPath(); x.roundRect(0, 0, 256, 256, 54); x.fill(); x.fillStyle = '#ffcf5c'; x.beginPath(); x.moveTo(64, 214); x.lineTo(64, 116); x.arc(128, 116, 64, Math.PI, 0); x.lineTo(192, 214); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 13; x.stroke(); x.beginPath(); x.moveTo(128, 52); x.lineTo(128, 214); x.moveTo(64, 128); x.lineTo(192, 128); x.lineWidth = 9; x.stroke(); return c.toDataURL('image/png'); };
+const regista = async () => { try { pronto = await dt.globalShortcut.register(ATALHO, () => { dt.window.show().catch(() => {}); M.ir('painel'); }); } catch { pronto = false; } return pronto; };
+M.desktop = {
+  notifica(t) { if (dt?.notification) dt.permissions.state('notifications').then(s => s === 'granted' && dt.notification.show({body: t})).catch(() => {}); },
+  async pinta(el) {
+    if (!el) return; const d = dt || await M.usa('desktop'), e = await d?.install?.state().catch(() => 'unavailable');
+    if (d?.fs || d?.globalShortcut) { el.innerHTML = pronto ? `<p>Atalho ligado: <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>M</kbd> traz o painel para a frente.</p>` : '<button class="bt cheio">Ligar o atalho e os avisos</button><p class="nota">O Claude pede-te autorização para cada um.</p>'; const b = el.querySelector('button'); if (b) b.onclick = async () => { const s = await d.permissions.request(['shortcuts', 'notifications']).catch(() => ({})); if (s.shortcuts === 'granted') await regista(); M.avisa(pronto ? 'Atalho ligado: Alt+Shift+M.' : 'Não consegui registar o atalho. Pode estar ocupado por outro programa.'); M.desktop.pinta(el); }; }
+    else if (e === 'available') { el.innerHTML = '<button class="bt cheio">Instalar como aplicação</button>'; el.querySelector('button').onclick = () => d.install.request().then(r => M.avisa(r === 'installed' ? 'A instalar. Abre a aplicação Mundos e volta a este ecrã para ligar o atalho.' : 'Instalação cancelada.')).catch(() => M.avisa('Não consegui abrir a instalação.')); }
+    else if (e === 'installed') { el.innerHTML = '<p>A aplicação já está instalada neste computador. Abre-a para ligares o atalho.</p>'; if (d.install.open) { el.insertAdjacentHTML('beforeend', '<button class="bt">Abrir a aplicação</button>'); el.querySelector('button').onclick = () => d.install.open().catch(() => {}); } }
+    else el.innerHTML = '<p class="nota">A instalação faz-se na aplicação Claude para computador: abre lá esta página e volta a este ecrã. No telemóvel, usa a Google Agenda: cada bloco leva a ligação para o mundo certo.</p>';
+  }
+};
+M.usa('desktop').then(async d => { if (!d?.window) return; dt = d; d.app.dock.setIcon(icone()).catch(() => {}); const s = await d.permissions.state().catch(() => ({})); if (s.shortcuts === 'granted') regista(); });
+/* sem a aplicação instalada, o atalho só funciona com esta página em primeiro plano */
+addEventListener('keydown', e => { if (e.altKey && e.shiftKey && e.code === 'KeyM' && !pronto) { e.preventDefault(); M.ir('painel'); M.avisa('Este atalho só chama o painel de outros programas na aplicação instalada.', 'Como instalar', () => M.ir('definicoes')); } });
+(M.nuvem ? M.nuvem.entrada() : Promise.resolve()).then(() => { M.rota(); return M.ligaDados(); }).then(() => { let f = false; const go = () => { if (f) return; f = true; M.agenda.arranca(); }; const s = setInterval(() => { if (M.sinc === 'sim') { clearInterval(s); go(); } }, 300); setTimeout(() => { clearInterval(s); go(); }, 9000); });
+})();

@@ -1,0 +1,206 @@
+/* estudio.css — o estilo do Estúdio de Música (Codex), fechado dentro de .estudio.
+   Gerado por porta-estilo.py a partir de cordas/style.css: mudar lá, não aqui. */
+.estudio{color-scheme:dark;--bg:light-dark(#fdfaf6,#14161a);--panel:light-dark(#fffdfa,#1d2126);--line:#363d45;--text:#f6f1e8;--soft:#c1c5cb;--accent:#dda857;--shadow:light-dark(#c9bda9,#101114)}
+:where(.estudio) *{box-sizing:border-box}
+.estudio{margin:0;background:var(--bg);color:var(--text);font:1rem/1.58 system-ui,sans-serif}
+:where(.estudio) a{color:var(--accent);text-underline-offset:.22em}
+:where(.estudio) button, :where(.estudio) input, :where(.estudio) select{font:inherit}
+:where(.estudio) button, :where(.estudio) select, :where(.estudio) input{color:var(--text);background:light-dark(#fffdfa,#22262c);border:1px solid var(--line);border-radius:.65rem;min-height:44px;padding:.4rem .8rem}
+:where(.estudio) button, :where(.estudio) select{cursor:pointer}
+:where(.estudio) select{appearance:none;padding-right:2.2rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='white' stroke-width='1.5' d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-size:1em;background-repeat:no-repeat;background-position:right .65em center}
+:where(.estudio) button:hover, :where(.estudio) select:hover{border-color:var(--accent)}
+:where(.estudio) :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+:where(.estudio) header{border-bottom:1px solid var(--line);background:light-dark(#f6efe6,#191c20)}
+:where(.estudio) .top, :where(.estudio) .frame{width:min(1240px,100%);margin:auto;padding-inline:clamp(1rem,3vw,2.4rem)}
+:where(.estudio) .top{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-block:.9rem}
+:where(.estudio) .logo{display:flex;gap:.8rem;align-items:center}
+:where(.estudio) .logo #brandicon{width:3rem;height:3rem;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 15%,light-dark(#fff8ec,#202127));color:var(--accent);border-radius:1rem;font-size:1.55rem}
+:where(.estudio) .logo select{border:0;background-color:transparent;padding-left:0;font-weight:720;min-height:2rem;padding-block:.02rem}
+:where(.estudio) .over, :where(.estudio) .eyebrow{display:block;color:var(--accent);font-size:.875rem;letter-spacing:.085em;text-transform:uppercase;font-weight:720;margin:0}
+:where(.estudio) nav{display:flex;gap:.5rem}
+:where(.estudio) nav [aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+:where(.estudio) .hero{position:relative;display:grid;grid-template-columns:1.8fr 1fr;gap:2rem;align-items:center;padding:clamp(1.25rem,4vw,3rem);margin-block:1.3rem;background:radial-gradient(ellipse at 9% 0%,color-mix(in srgb,var(--accent) 17%,light-dark(#fff4e6,#28221e)),light-dark(#fffdfa,#1d2126) 70%);border:1px solid var(--line);border-radius:1.2rem}
+:where(.estudio) .hero h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(2.4rem,7vw,5.25rem);line-height:1.05;margin:.2rem 0 .45rem}
+:where(.estudio) .hero p:not(.eyebrow){margin:.35rem 0}
+:where(.estudio) .progress{border-left:1px solid var(--line);padding-left:1.3rem}
+:where(.estudio) .progress progress{width:100%;height:.65rem;accent-color:var(--accent)}
+:where(.estudio) .quiet, :where(.estudio) .bottom{color:var(--soft)}
+:where(.estudio) .quiet{font-size:.93rem}
+:where(.estudio) .layout{display:grid;grid-template-columns:minmax(210px,250px) minmax(0,1fr);gap:1rem}
+:where(.estudio) .panel, :where(.estudio) aside{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:clamp(.95rem,2.8vw,2rem);min-width:0}
+:where(.estudio) aside{align-self:start;padding:1rem}
+:where(.estudio) .unit{margin-top:1rem}
+:where(.estudio) .unit h3{margin:0 0 .4rem;font-size:.92rem;color:var(--soft)}
+:where(.estudio) .lesson{display:grid;grid-template-columns:1.85rem 1fr;align-items:center;text-align:left;width:100%;margin-bottom:.3rem;gap:.35rem;padding:.4rem .5rem;background:transparent;border-color:transparent}
+:where(.estudio) .lesson.current{background:color-mix(in srgb,var(--accent) 12%,light-dark(#fff8ec,#202327));border-color:color-mix(in srgb,var(--accent) 55%,light-dark(#fff8ec,#202327))}
+:where(.estudio) .num{color:var(--accent);font-variant-numeric:tabular-nums;font-weight:700}
+:where(.estudio) h2{font:400 clamp(1.85rem,4vw,3.15rem)/1.13 Georgia,serif;margin:.3rem 0 .55rem}
+:where(.estudio) h3{margin:.25rem 0 .4rem;font-size:1.08rem}
+:where(.estudio) p{margin:.25rem 0 .75rem}
+:where(.estudio) .goal{font-size:1.15rem;color:var(--soft)}
+:where(.estudio) .practice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+:where(.estudio) .practice section, :where(.estudio) .exercise, :where(.estudio) .criterion, :where(.estudio) .video{border:1px solid var(--line);border-radius:.85rem;padding:1rem;background:light-dark(#fbf6ef,#181b20)}
+:where(.estudio) .exercise, :where(.estudio) .criterion, :where(.estudio) .video{margin-top:1rem}
+:where(.estudio) .exercise h3, :where(.estudio) .criterion h3, :where(.estudio) .video h3{color:var(--accent)}
+:where(.estudio) .controls, :where(.estudio) .footer{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;margin-top:.85rem}
+:where(.estudio) .controls input{width:4.5rem;margin:0 .25rem;padding:.35rem .4rem}
+:where(.estudio) .solid{background:var(--accent);color:light-dark(#fff,light-dark(#fdfaf6,#14161a));border-color:var(--accent);font-weight:760}
+:where(.estudio) .solid:hover{filter:brightness(1.12)}
+:where(.estudio) .score{display:flex;gap:.4rem;flex-wrap:wrap}
+:where(.estudio) .score span{padding:.3rem .6rem;border:1px solid var(--line);border-radius:.35rem;font-family:ui-monospace,monospace}
+:where(.estudio) .tabScroll{overflow:auto;background:light-dark(#f4ece1,#111318);border-radius:.6rem}
+:where(.estudio) .tabScroll pre{margin:0;padding:.65rem;line-height:1.35}
+:where(.estudio) .resources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:.9rem;margin:1rem 0}
+:where(.estudio) .resources a{display:flex;flex-direction:column;gap:.32rem;color:var(--text);padding:1rem;border:1px solid var(--line);border-radius:.7rem;text-decoration:none;background:light-dark(#fbf6ef,#181b20)}
+:where(.estudio) .resources a:hover{border-color:var(--accent)}
+:where(.estudio) .resources strong{text-decoration:underline;text-underline-offset:.16em}
+:where(.estudio) .resources a span:not(.tag){color:var(--soft)}
+:where(.estudio) .tag{align-self:flex-start;border-radius:20px;padding:.12rem .6rem;background:color-mix(in srgb,var(--accent) 14%,light-dark(#fff8ec,#202327));color:var(--accent);font-size:.9rem}
+:where(.estudio) .bottom{padding:1.5rem 0}
+:where(.estudio) .bottom span{color:var(--accent)}
+:where(.estudio) .video a{display:inline-block;margin:.2rem 0 .45rem}
+:where(.estudio) .video-embed{width:min(100%,640px);aspect-ratio:16/9;border:0;border-radius:.6rem;display:block;margin:.6rem 0}
+:where(.estudio) .video ul{margin:.4rem 0;padding-left:1.2rem}
+:where(.estudio) #sound:empty{display:none}
+@media(max-width:740px){:where(.estudio) .hero, :where(.estudio) .layout{grid-template-columns:1fr;gap:.8rem}
+:where(.estudio) .progress{border-left:0;border-top:1px solid var(--line);padding:1rem 0 0}
+:where(.estudio) .layout article{grid-row:1}
+:where(.estudio) .practice{grid-template-columns:1fr}
+:where(.estudio) .logo #brandicon{width:2.2rem;height:2.2rem}
+:where(.estudio) .top{gap:.5rem}
+:where(.estudio) nav{gap:.3rem}
+:where(.estudio) nav button{padding-inline:.5rem}
+:where(.estudio) .over{letter-spacing:.015em;font-size:.78rem}}
+@media print{.estudio, :where(.estudio) .panel, :where(.estudio) .exercise, :where(.estudio) .practice section, :where(.estudio) .criterion, :where(.estudio) .video{background:#fff;color:#111}
+:where(.estudio) .panel{border:0}
+:where(.estudio) .hero, :where(.estudio) header, :where(.estudio) .bottom, :where(.estudio) aside, :where(.estudio) .controls, :where(.estudio) .footer, :where(.estudio) .video{display:none}
+:where(.estudio) .layout{display:block}
+:where(.estudio) .quiet, :where(.estudio) .goal{color:#333}
+:where(.estudio) .eyebrow, :where(.estudio) .exercise h3, :where(.estudio) .criterion h3{color:#333}
+:where(.estudio) .tabScroll{background:#fff}
+:where(.estudio) .tabScroll pre{white-space:pre-wrap}
+:where(.estudio) .frame{width:100%;padding:0}
+:where(.estudio) .practice{grid-template-columns:1fr 1fr}}
+:where(.estudio) .grades{display:flex;flex-wrap:wrap;gap:.45rem;margin:1.15rem 0 .6rem}
+:where(.estudio) .grades [aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:light-dark(#fff,light-dark(#fdfaf6,#14161a));font-weight:750}
+:where(.estudio) .curriculum .practice ul{padding-left:1.25rem;margin:.5rem 0}
+:where(.estudio) .curriculum .practice li+li{margin-top:.3rem}
+@media(max-width:520px){:where(.estudio) header .top{flex-wrap:wrap;gap:.55rem}
+:where(.estudio) header .top nav{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
+:where(.estudio) .buy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));column-gap:.8rem}
+:where(.estudio) .buy-card h3{margin-top:.65rem}
+:where(.estudio) .buy-card{height:auto}
+:where(.estudio) .buy-filters{display:flex;flex-wrap:wrap;gap:.7rem;margin:1rem 0}
+:where(.estudio) .buy-filters label{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
+:where(.estudio) .buy-note{margin-top:1rem}
+:where(.estudio) .costs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+:where(.estudio) .costs label{align-items:start;flex-direction:column}
+:where(.estudio) .costs input{width:100%;max-width:16rem}
+:where(.estudio) #buy-total{font-weight:680}
+@media(max-width:625px){:where(.estudio) header .top{flex-wrap:wrap}
+:where(.estudio) header .top nav{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+:where(.estudio) .academy{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:1.2rem}
+:where(.estudio) .academy .panel{margin-bottom:1rem}
+:where(.estudio) .task{display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:.8rem;border-top:1px solid var(--line);padding:1.2rem 0}
+:where(.estudio) .task input{accent-color:var(--accent);width:22px;min-height:22px;margin:2px}
+:where(.estudio) .task b, :where(.estudio) .route small{color:var(--accent)}
+:where(.estudio) .task p{margin:.35rem 0 .7rem;color:var(--soft)}
+:where(.estudio) .route button{width:100%;text-align:left;margin-top:.4rem}
+:where(.estudio) .academy [aria-pressed=true]{background:var(--accent);color:light-dark(#fff,var(--bg))}
+:where(.estudio) .academy summary{cursor:pointer;color:var(--accent);margin-top:1rem}
+:where(.estudio) .resources div button{margin-top:.5rem}
+:where(.estudio) .library input{max-width:100%;margin:1rem 0}
+:where(.estudio) .academy button:disabled{cursor:default}
+:where(.estudio) .academy .controls button:disabled:not([aria-pressed=true]){opacity:.55}
+:where(.estudio) nav{flex-wrap:wrap}
+@media(max-width:850px){:where(.estudio) .academy{grid-template-columns:100%}
+:where(.estudio) .task{gap:.45rem}
+:where(.estudio) .task b{font-size:.82rem}
+:where(.estudio) .top{flex-wrap:wrap}}
+:where(.estudio) .lab>div{border-top:1px solid var(--line);margin:1rem 0;padding-top:.75rem}
+:where(.estudio) .lab fieldset{min-width:0;border:1px solid var(--line);border-radius:.7rem}
+:where(.estudio) .lab label{display:flex;align-items:center;gap:.8rem;cursor:pointer}
+:where(.estudio) .lab input{width:20px;flex-shrink:0;accent-color:var(--accent)}
+:where(.estudio) .lab form{padding:1rem;background:var(--bg);border-radius:.8rem}
+:where(.estudio) .lab form button{margin-top:1rem}
+:where(.estudio) .lab{scroll-margin:6rem}
+:where(.estudio) .library input[type=search]{display:block;width:100%;margin-bottom:.6rem}
+:where(.estudio) .catalogs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.3rem}
+:where(.estudio) .catalogs>div:not(:empty){max-height:28rem;overflow:auto;overflow-wrap:anywhere;padding-right:.5rem}
+:where(.estudio) .catalogs button{display:block;width:100%;text-align:left;margin:.5rem 0}
+:where(.estudio) .finder #reader{scroll-margin:7rem;border:1px solid var(--line);border-radius:1rem;padding:1rem;margin-bottom:1rem}
+:where(.estudio) .finder audio, :where(.estudio) .finder iframe{display:block;margin:1rem 0;width:100%;border:0}
+:where(.estudio) .finder iframe{height:72vh;background:white}
+:where(.estudio) .finder #closeScore{float:right}
+@media(max-width:680px){:where(.estudio) .catalogs{grid-template-columns:100%}}
+:where(.estudio) .hero[hidden], :where(.estudio) #learnV[hidden]{display:none}
+:where(.estudio) #violin{padding:clamp(10px,2vw,26px);border-radius:20px;background:#f9f4e8;color:#30251e;margin:1rem auto;--accent:#8d3b24;--line:#dacbb5}
+:where(.estudio) #violin h2{font: bold clamp(24px,3vw,38px) Georgia,serif;margin:1rem 0 .4rem}
+:where(.estudio) .vrow{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin:1rem 0}
+:where(.estudio) #violin :is(button, :where(.estudio) input, :where(.estudio) select){background:#fffcf6;color:#423226;border-color:#d6c6b3;max-width:100%;appearance:auto;padding:.45rem .65rem}
+:where(.estudio) #violin input[type=checkbox]{min-height:0;accent-color:#943b24}
+:where(.estudio) #violin button:hover, :where(.estudio) #violin #playV{background:#863b29;color:white}
+:where(.estudio) #paper{background:#fffaf0;color:#30251e;border:1px solid #e3d6c1;border-radius:12px}
+:where(.estudio) #paper .abcjs-note{cursor:pointer}
+:where(.estudio) #paper .live, :where(.estudio) #paper .abcjs-note:hover{fill:#b63716;color:#b63716;filter:drop-shadow(0 0 5px #ee9f32)}
+:where(.estudio) .dockV{position:sticky;bottom:8px;z-index:5;background:#f6ecda;padding:.6rem;box-shadow:0 4px 24px #44281133;border-radius:15px;justify-content:center}
+:where(.estudio) #bpmV{width:5em}
+:where(.estudio) #learnV{display:grid;grid-template-columns:minmax(260px,400px) 1fr;gap:2rem;margin:2rem 0}
+:where(.estudio) #neck{display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(100deg,#191410,#34261f 48%,#171310);border:4px solid #513625;border-radius:14px;overflow:hidden;color:#f8eaca;box-shadow:0 6px 16px #301c131a}
+:where(.estudio) #neck>div{position:relative;--wire:4px;padding-bottom:12px}
+:where(.estudio) #neck>div:nth-child(2){--wire:3px}
+:where(.estudio) #neck>div:nth-child(3), :where(.estudio) #neck>div:nth-child(4){--wire:2px}
+:where(.estudio) #neck>div:before{content:"";position:absolute;top:62px;bottom:0;left:calc(50% - var(--wire)/2);width:var(--wire);background:linear-gradient(90deg,#aebac7,#fff 40%,#cbd4df 75%,#98a6ba);box-shadow:0 0 0 1px #08080a8a,1px 0 4px #000}
+:where(.estudio) #neck b{display:block;text-align:center;line-height:40px;border-bottom:5px solid #deceb1;background:#201916;font-family:Georgia,serif}
+:where(.estudio) #neck .currentString b{color:#ffdc81;border-color:#efb24b;background:#45321d}
+:where(.estudio) #neck span{position:relative;display:flex;align-items:center;padding-left:calc(50% + 13px);font-size:clamp(11px,1.3vw,14px);height:44px;color:#bfafa0}
+:where(.estudio) #neck span:first-of-type{margin-bottom:6px;border-bottom:1px dashed #aa926577}
+:where(.estudio) #neck i{position:absolute;left:50%;transform:translateX(-50%);border-radius:50%;width:21px;line-height:21px;text-align:center;color:white;background:#443a34;box-shadow:0 0 0 1px #fff9;font:bold 13px/21px system-ui}
+:where(.estudio) #neck i[data-f="1"]{background:#b44923}
+:where(.estudio) #neck i[data-f="2"]{background:#895810}
+:where(.estudio) #neck i[data-f="3"]{background:#397443}
+:where(.estudio) #neck i[data-f="4"]{background:#286495}
+:where(.estudio) #neck .used{color:#fff2d6;font-weight:600}
+:where(.estudio) #neck .hot{color:#ffe19a;font-weight:800;box-shadow:inset 0 0 0 2px #ffdb86,inset 0 0 24px #e6aa472e;border-radius:9px}
+:where(.estudio) #neck .hot i{box-shadow:0 0 0 2px #ffe4a3,0 0 14px #fbc560}
+:where(.estudio) #testV{border-top:1px solid #dacbb5;padding:1rem 0;cursor:pointer}
+:where(.estudio) #violin button:disabled{opacity:.5}
+@media(max-width:740px){:where(.estudio) #learnV{grid-template-columns:100%}
+:where(.estudio) .dockV{font-size:.84rem;gap:.2rem}}
+@media print{.estudio:has(#violin) :is(header, :where(.estudio) .vrow, :where(.estudio) #learnV, :where(.estudio) #testV, :where(.estudio) footer){display:none!important}
+:where(.estudio) #violin{padding:0}
+:where(.estudio) #paper .live{filter:none;fill:black;color:black}}
+:where(.estudio) #violinBody{background:linear-gradient(#ecdfc3,#f9f2df 28%);border-radius:16px;overflow:hidden;align-self:start}
+:where(.estudio) #violinBody svg{width:100%;display:block}
+:where(.estudio) #violinBody #neck{border-radius:0 0 14px 14px;border-top:none}
+:where(.estudio) .nutV{margin:0 4px;display:grid;grid-template-columns:repeat(4,1fr);height:27px;background:linear-gradient(#fff6dc,#d5c293);box-shadow:0 -1px #bda673,4px 0 #e8d8ae,-4px 0 #e8d8ae;align-items:center}
+:where(.estudio) .nutV i{justify-self:center;width:6px;height:15px;border-radius:4px;background:linear-gradient(90deg,#140e09,#49301d,#140e09);box-shadow:0 1px 1px #fff9}
+:where(.estudio) #neck b{height:62px;line-height:20px;font-size:14px}
+:where(.estudio) #neck b em{display:block;font:bold italic 23px/32px Georgia,serif;padding-top:3px}
+:where(.estudio) #neck>div{min-width:0}
+@media(max-width:400px){:where(.estudio) #neck span{font-size:11px;padding-left:calc(50% + 10px)}
+:where(.estudio) #neck i{width:16px;line-height:16px;font-size:11px}}
+:where(.estudio) #neck>div:before{background:linear-gradient(90deg,#97805a,#d6c9a6 35%,#c4c3b9 64%,#ad9057);opacity:.84}
+:where(.estudio) #neck span{padding:0;justify-content:center;text-align:center;font-size:14px}
+:where(.estudio) #neck span strong{display:grid;place-items:center;line-height:16px;background:#30251e;border-radius:4px;padding:1px 3px}
+:where(.estudio) #neck small{font-size:9px;line-height:10px}
+:where(.estudio) #neck span i{top:4px;left:4px;transform:none;width:16px;font-size:10px;line-height:16px}
+:where(.estudio) #neck span.used{border:1px solid #a692684d;background:#31271eee;border-radius:8px}
+:where(.estudio) #neck .hot{background:#ffedc5;color:#342314}
+:where(.estudio) #neck .hot strong{background:transparent}
+:where(.estudio) #neck b em{text-decoration:underline;text-underline-offset:4px;text-decoration-color:#c49c50;text-decoration-thickness:1px}
+@media(max-width:400px){:where(.estudio) #neck span i{left:3px;width:13px;line-height:13px;font-size:9px}}
+/* as cores do mundo Instrumentos, em vez do tema próprio do Estúdio */
+.estudio{color-scheme:light dark;--panel:var(--card);--text:var(--ink);--soft:var(--mut);--accent:light-dark(var(--a),var(--luz));
+ --bg:light-dark(#fdfaf6,#14161a);--line:light-dark(#e2d7c6,#363d45);display:block;background:none;color:var(--ink);font:400 16px/1.55 Figtree,"Segoe UI",system-ui,sans-serif}
+:where(.estudio) header{border:0;background:none}
+:where(.estudio) .top,:where(.estudio) .frame{width:auto;padding-inline:0}
+:where(.estudio) .top{padding-block:0 12px}
+:where(.estudio) h1,:where(.estudio) h2,:where(.estudio) h3{font-family:var(--tit)}
+:where(.estudio) .hero h1,:where(.estudio) h2{font-weight:600}
+:where(.estudio) .hero{margin-block:0 16px;border-radius:12px}
+:where(.estudio) .bottom{display:none}
+.estudio header nav{display:none}             /* os separadores do mundo fazem este papel */
+:where(.estudio) .lesson{min-height:40px}
+:where(.estudio) progress{min-height:0}
+.estudio-aviso{margin:0 0 14px}

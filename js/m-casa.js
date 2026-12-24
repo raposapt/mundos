@@ -1,0 +1,170 @@
+/* m-casa.js — Cozinha, Cinema, Leitura e Noite. */
+(() => {
+const M = window.M, {$, $$, esc, ic} = M;
+const sp = q => `https://open.spotify.com/search/${encodeURIComponent(q)}`, rec = id => M.receitas.find(r => r.id === id);
+
+/* ---------- cozinha ---------- */
+const menu = () => M.le('estado/menu', Object.fromEntries(M.menuSemana));
+const hojeRec = () => { const d = M.DIAS[new Date().getDay()], m = menu(); return rec(m[d]) || M.receitas[M.nSemana() % M.receitas.length]; };
+M.vistas.cozinha = (el, v, id) => {
+  if (v === 'receitas') return id && rec(id) ? ficha(el, rec(id)) : listaRec(el);
+  if (v === 'semana') return semanaMenu(el);
+  if (v === 'compras') return compras(el);
+  const r = hojeRec(), am = M.dia(M.iso(M.mais(new Date(), 1)));
+  M.marca('cozinha', r.nome, '#cozinha-hoje');
+  el.innerHTML = `<div class="cartao cor"><p class="nota">Hoje, ${M.DIAS[new Date().getDay()]}</p><h2 style="font-size:30px;margin:2px 0 6px">${esc(r.nome)}</h2><p class="grande" style="margin:0">${r.t} minutos · ${esc(r.estilo)}${r.m ? ' · dá marmita para amanhã' : ''}</p><div class="acoes"><a class="bt cheio" href="#cozinha-receitas-${r.id}">Cozinhar ${ic('seta')}</a><a class="bt" href="#cozinha-semana">Mudar</a></div></div>
+  <div class="duas"><div class="cartao"><h2>Música enquanto cozinhas</h2><div class="atalhos">${M.playlists.map(([n, q]) => `<span class="atalho"><a href="${sp(q)}" target="_blank" rel="noopener">${esc(n)}</a></span>`).join('')}</div><p class="nota">Abre no Spotify, fora desta página.</p></div>
+  <div class="cartao"><h2>Marmita de amanhã</h2><label class="int"><input type="checkbox" data-marm ${am.marmita ? 'checked' : ''}><i></i>Já está feita e na caixa</label><p class="nota">${r.m ? 'Esta receita rende: faz o dobro e fica arrumado.' : 'Esta é para comer na hora. Para amanhã, vê a sopa ou o dahl.'}</p><a class="lig" href="#cozinha-compras">${ic('mais')} Lista de compras</a></div></div>
+  <div class="cartao"><h2>Com o que tenho em casa</h2><form class="form"><label>O que há no frigorífico<input name="t" placeholder="meia couve, três ovos, arroz de ontem, um limão" required></label><button class="bt" style="justify-self:start">Sugerir jantar</button></form><div data-r hidden></div></div>`;
+  $('[data-marm]', el).onchange = e => M.mudaDia(x => { x.marmita = e.target.checked; }, M.iso(M.mais(new Date(), 1)));
+  $('form', el).onsubmit = e => { e.preventDefault(); const t = M.campos(e.target).t.trim(); M.claude.em($('[data-r]', el), `Tenho isto em casa: ${t}. Sugere UM jantar que se faça em menos de 30 minutos, mediterrânico, italiano ou asiático, só com estes ingredientes mais sal, azeite, alho, cebola e especiarias comuns. Dá o nome, os passos numerados em frases curtas, e no fim uma linha a dizer se dá para levar no dia seguinte. Português europeu, ortografia antiga (acordo de 1945). Se faltar mesmo alguma coisa essencial, diz qual em vez de inventar.`, {nivel: 'default'}); };
+};
+function listaRec(el) {
+  let f = ''; const es = [...new Set(M.receitas.map(r => r.estilo))];
+  el.innerHTML = `<div class="chips" data-f><button data-v="" aria-pressed="true">Todas</button>${es.map(x => `<button data-v="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join('')}<button data-v="m" aria-pressed="false">Dá marmita</button></div><div class="fila" data-l></div>`;
+  const pinta = () => { const l = M.receitas.filter(r => !f || (f === 'm' ? r.m : r.estilo === f)); $('[data-l]', el).innerHTML = l.map(r => `<a href="#cozinha-receitas-${r.id}"><b>${esc(r.nome)}</b><small>${r.t} min · ${esc(r.estilo)}${r.m ? ' · marmita' : ''}</small></a>`).join(''); };
+  $('[data-f]', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; f = b.dataset.v; $$('[data-f] button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); pinta(); }; pinta();
+}
+function ficha(el, r) {
+  M.marca('cozinha', r.nome, `#cozinha-receitas-${r.id}`);
+  let d = M.cfg('doses', 2); const q = (s, k) => s.replace(/(\d+(?:[.,]\d+)?)/, (m2, n) => { const x = parseFloat(n.replace(',', '.')) * k / 2; return String(Math.round(x * 100) / 100).replace('.', ','); });
+  el.innerHTML = `<div class="cartao cor"><h2 style="font-size:30px;margin:0 0 4px">${esc(r.nome)}</h2><p class="grande" style="margin:0">${r.t} minutos · ${esc(r.estilo)}</p></div>
+  <div class="duas l"><div class="cartao"><h2>Ingredientes</h2><div class="seg" data-d>${[2, 4, 6].map(n => `<button data-n="${n}" aria-pressed="${n === d}">${n} doses</button>`).join('')}</div><ul class="linhas" data-i></ul></div>
+  <div class="cartao"><h2>Passos</h2><ol class="resp" style="font-size:17px">${r.p.map((p, i) => `<li><label class="int" style="align-items:flex-start"><input type="checkbox"><i></i>${esc(p)}</label></li>`).join('')}</ol>${r.nota ? `<p><b>Nota:</b> ${esc(r.nota)}</p>` : ''}<div class="acoes"><button class="bt" data-t="600">Temporizador 10 min</button><button class="bt" data-t="1200">20 min</button><span data-cr class="cron" style="font-size:28px"></span></div></div></div>
+  <div class="acoes"><a class="bt" href="#cozinha-receitas">${ic('esq')} Todas as receitas</a><button class="bt" data-cmp>${ic('mais')} Pôr na lista de compras</button><a class="bt" href="${sp(M.playlists[0][1])}" target="_blank" rel="noopener">Música ${ic('fora')}</a></div>`;
+  const ing = () => { $('[data-i]', el).innerHTML = r.i.map(([n, c]) => `<li><span><b>${esc(n)}</b></span><small>${esc(/\d/.test(c) ? q(c, d) : c)}</small></li>`).join(''); }; ing();
+  let tm, fim; const cr = $('[data-cr]', el);
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.n) { d = +b.dataset.n; M.poeCfg('doses', d); $$('[data-d] button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); ing(); }
+    else if (b.dataset.t) { M.som.ctx(); clearInterval(tm); fim = Date.now() + b.dataset.t * 1000; tm = setInterval(() => { const s = (fim - Date.now()) / 1000; cr.textContent = M.relogio(Math.max(0, s)); if (s <= 0) { clearInterval(tm); M.som.bip(3); M.avisa('Tempo!'); } }, 250); }
+    else if ('cmp' in b.dataset) { const l = M.le('estado/compras', []); M.poe('estado/compras', [...l, ...r.i.filter(([n]) => !l.some(x => x.n === n)).map(([n, c]) => ({n, c: /\d/.test(c) ? q(c, d) : c}))]); M.avisa('Ingredientes na lista de compras.', 'Ver', () => M.ir('cozinha-compras')); } };
+  M.aoSair(() => clearInterval(tm));
+}
+function semanaMenu(el) {
+  const m = menu();
+  el.innerHTML = `<div class="cartao"><h2>O menu da semana</h2><p class="nota">O que escolheres aqui aparece no «Hoje» do dia respectivo.</p><ul class="linhas">${M.DIAS.slice(1).concat(M.DIAS[0]).map(d => `<li><span><b style="text-transform:capitalize">${esc(d.split('-')[0])}</b><small>${esc(rec(m[d])?.estilo || 'à escolha')}</small></span><select data-d="${esc(d)}"><option value="">—</option>${M.receitas.map(r => `<option value="${r.id}" ${m[d] === r.id ? 'selected' : ''}>${esc(r.nome)}</option>`).join('')}</select></li>`).join('')}</ul><div class="acoes"><button class="bt" data-auto>${ic('repetir')} Sugerir uma semana</button><a class="bt cheio" href="#cozinha-compras">Lista de compras ${ic('seta')}</a></div></div>`;
+  el.onchange = e => { const s = e.target.closest('select'); if (s) M.poe('estado/menu', {...menu(), [s.dataset.d]: s.value}); };
+  $('[data-auto]', el).onclick = () => { const l = [...M.receitas].sort(() => Math.random() - .5), n = {}; M.DIAS.forEach((d, i) => { n[d] = l[i % l.length].id; }); M.poe('estado/menu', n); semanaMenu(el); };
+}
+function compras(el) {
+  const l = M.le('estado/compras', []);
+  el.innerHTML = `<div class="cartao"><h2>Compras</h2>${l.length ? `<ul class="linhas">${l.map((x, i) => `<li><label class="int"><input type="checkbox" data-i="${i}" ${x.ok ? 'checked' : ''}><i></i><span style="${x.ok ? 'opacity:.5;text-decoration:line-through' : ''}"><b>${esc(x.n)}</b>${x.c ? ` <small>${esc(x.c)}</small>` : ''}</span></label><button class="ic" data-x="${i}" aria-label="Tirar">${ic('x')}</button></li>`).join('')}</ul>` : '<p>A lista está vazia. Abre uma receita e carrega em «Pôr na lista de compras», ou escreve aqui.</p>'}
+  <form class="par" style="margin-top:12px"><input name="n" placeholder="Juntar: azeite, pão, iogurtes" aria-label="Juntar à lista"><button class="bt cheio">${ic('mais')}</button></form>
+  ${l.length ? `<div class="acoes"><button class="bt" data-copia>${ic('copia')} Copiar lista</button><button class="bt" data-limpa>Tirar as riscadas</button></div>` : ''}</div>
+  <div class="cartao"><h2>Base da despensa</h2><p>Com isto em casa, há sempre jantar: massa, arroz, grão e feijão em frasco, atum, tomate pelado, cebola, alho, ovos, azeite, limão, especiarias, e legumes congelados.</p></div>`;
+  $('form', el).onsubmit = e => { e.preventDefault(); const n = M.campos(e.target).n.trim(); if (n) M.poe('estado/compras', [...l, ...n.split(',').map(x => ({n: x.trim()})).filter(x => x.n)]); compras(el); };
+  el.onchange = e => { const i = e.target.dataset.i; if (i != null) { const n = l.map((x, j) => +i === j ? {...x, ok: e.target.checked} : x); M.poe('estado/compras', n); compras(el); } };
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) { M.poe('estado/compras', l.filter((_, j) => j !== +b.dataset.x)); compras(el); } else if ('limpa' in b.dataset) { M.poe('estado/compras', l.filter(x => !x.ok)); compras(el); } else if ('copia' in b.dataset) M.copia(l.filter(x => !x.ok).map(x => `${x.n}${x.c ? ' — ' + x.c : ''}`).join('\n')); };
+}
+
+/* ---------- cinema ---------- */
+M.vistas.cinema = (el, v, id) => {
+  if (v === 'lista') return listaFilmes(el);
+  if (v === 'ideias') return ideias(el);
+  const l = M.itens('filme').filter(f => !f.visto), n = M.dia().filme, f = n ? l.find(x => x.id === n) || l[0] : l[0];
+  M.marca('cinema', f ? f.nome : 'A lista', '#cinema-hoje');
+  el.innerHTML = f ? `<div class="cartao cor"><p class="nota">Hoje à noite</p><h2 style="font-size:32px;margin:2px 0 6px">${esc(f.nome)}</h2>${f.nota ? `<p class="grande" style="margin:0">${esc(f.nota)}</p>` : ''}<div class="acoes"><button class="bt cheio" data-vi>${ic('certo')} Vi este</button><button class="bt" data-outro>${ic('repetir')} Outro</button><a class="bt" href="https://www.justwatch.com/pt/busca?q=${encodeURIComponent(f.nome)}" target="_blank" rel="noopener">Onde dá ${ic('fora')}</a></div></div>
+  <div class="cartao"><h2>A seguir na lista</h2><ul class="linhas">${l.slice(1, 8).map(x => `<li><span><b>${esc(x.nome)}</b><small>${esc(x.nota || '')}</small></span><button class="bt" data-h="${esc(x.id)}">Hoje</button></li>`).join('') || '<li class="nota">Só tens este.</li>'}</ul><a class="lig" href="#cinema-lista">Toda a lista ${ic('seta')}</a></div>`
+  : `<div class="cartao cor"><h2>A lista está vazia</h2><p>Cola aqui a tua lista de filmes e séries: um por linha. Depois, todas as noites aparece um.</p><a class="bt cheio" href="#cinema-lista">Pôr a minha lista ${ic('seta')}</a></div>`;
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    if ('vi' in b.dataset) { M.poeItem({id: f.id, tipo: 'filme', visto: M.iso()}); M.mudaDia(x => { delete x.filme; }); M.rota(); }
+    else if ('outro' in b.dataset) { const o = l.filter(x => x.id !== f.id); if (o.length) { M.mudaDia(x => { x.filme = o[Math.floor(Math.random() * o.length)].id; }); M.rota(); } }
+    else if (b.dataset.h) { M.mudaDia(x => { x.filme = b.dataset.h; }); M.rota(); } };
+};
+function listaFilmes(el) {
+  const l = M.itens('filme'), por = l.filter(f => !f.visto), vis = l.filter(f => f.visto);
+  el.innerHTML = `<div class="cartao"><h2>Por ver (${por.length})</h2>${por.length ? `<ul class="linhas">${por.map(f => `<li><span><b>${esc(f.nome)}</b><small>${esc(f.nota || '')}</small></span><button class="bt" data-v="${esc(f.id)}">Vi</button><button class="ic" data-x="${esc(f.id)}" aria-label="Tirar">${ic('lixo')}</button></li>`).join('')}</ul>` : '<p>Nada por ver.</p>'}</div>
+  <div class="cartao"><h2>Juntar filmes</h2><form class="form"><label>Um por linha. Podes colar a tua lista inteira.<textarea name="t" rows="5" placeholder="O Sacrifício, Tarkovski&#10;Drive My Car&#10;A Chegada"></textarea></label><button class="bt cheio" style="justify-self:start">Juntar à lista</button></form></div>
+  ${vis.length ? `<div class="cartao"><h2>Já vistos (${vis.length})</h2><ul class="linhas">${vis.slice(-20).reverse().map(f => `<li><span><b>${esc(f.nome)}</b><small>${esc(f.visto)}</small></span><button class="bt" data-r="${esc(f.id)}">Repor</button></li>`).join('')}</ul></div>` : ''}`;
+  $('form', el).onsubmit = e => { e.preventDefault(); const t = M.campos(e.target).t.split('\n').map(x => x.trim()).filter(Boolean); t.forEach((x, i) => { const [nome, ...n] = x.split(/\s*[—–|]\s*|,\s(?=[a-zà-ú])/); M.poeItem({tipo: 'filme', nome: nome.trim(), nota: n.join(', ').trim(), ordem: l.length + i}); }); listaFilmes(el); M.avisa(`${t.length} juntos à lista.`); };
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.v) M.poeItem({id: d.v, tipo: 'filme', visto: M.iso()}); else if (d.r) { const f = M.le('itens/' + d.r); M.poe('itens/' + d.r, {...f, visto: null}); } else if (d.x) M.tiraItem(d.x); else return; listaFilmes(el); };
+}
+function ideias(el) {
+  const l = M.itens('filme').map(f => f.nome).slice(0, 25);
+  el.innerHTML = `<div class="cartao"><h2>Sugestões</h2><p>${l.length ? 'A partir da tua lista, o Claude propõe cinco que talvez não conheças.' : 'Ainda não tens lista. Isto funciona melhor depois de a colares, mas já posso sugerir.'} As sugestões são dele, não tuas: confirma antes de te fiares.</p><div class="acoes"><button class="bt cheio" data-go>Sugerir cinco</button></div><div data-r hidden></div></div>`;
+  $('[data-go]', el).onclick = () => M.claude.em($('[data-r]', el), `${l.length ? `Esta é a lista de filmes que uma pessoa quer ver: ${l.join('; ')}. A partir dela, infere o gosto e` : 'Sou professor de Física, músico amador e investigador em engenharia de tecidos. '} sugere cinco filmes ou séries que provavelmente não estão na lista. Uma linha por filme: título, ano, realizador, e uma frase a dizer porque é que combina com o gosto. Não inventes filmes: se não tiveres a certeza de que existem, escolhe outros. Português europeu, ortografia antiga (acordo de 1945).`, {web: true, nivel: 'default'});
+}
+
+/* ---------- leitura ---------- */
+M.vistas.leitura = (el, v, id) => {
+  if (v === 'fila') return fila(el);
+  if (v === 'ouvir') return audio(el);
+  if (v === 'tabela') return tabela(el);
+  const l = M.itens('livro'), a = l.find(x => x.lendo) || l[0];
+  M.marca('leitura', a ? `${a.nome}${a.pag ? ', p. ' + a.pag : ''}` : 'Escolher livro', '#leitura-agora');
+  el.innerHTML = a ? `<div class="cartao cor"><p class="nota">A ler</p><h2 style="font-size:30px;margin:2px 0 4px">${esc(a.nome)}</h2><p>${esc(a.autor || '')}</p>
+  <form class="par" style="max-width:420px"><label style="font-weight:600">Página<input name="pag" type="number" min="0" value="${esc(a.pag || '')}" inputmode="numeric"></label><label style="font-weight:600">de<input name="tot" type="number" min="0" value="${esc(a.tot || '')}" inputmode="numeric"></label></form>
+  ${a.tot ? `<div class="barra" style="margin-top:12px"><i style="width:${Math.min(100, (a.pag || 0) / a.tot * 100)}%"></i></div><p class="nota">${Math.round((a.pag || 0) / a.tot * 100)}% · faltam ${Math.max(0, a.tot - (a.pag || 0))} páginas</p>` : ''}
+  <div class="acoes"><button class="bt cheio" data-mais>+10 páginas</button><button class="bt" data-fim>${ic('certo')} Acabei</button></div></div>
+  <div class="duas"><div class="cartao"><h2>O que sublinhaste</h2><textarea class="caderno" rows="5" placeholder="Uma frase, uma ideia, uma dúvida">${esc(a.notas || '')}</textarea></div>
+  <div class="cartao"><h2>A seguir</h2><ul class="linhas">${M.itens('livro').filter(x => x !== a && !x.fim).slice(0, 5).map(x => `<li><span><b>${esc(x.nome)}</b><small>${esc(x.autor || '')}</small></span><button class="bt" data-l="${esc(x.id)}">Começar</button></li>`).join('') || '<li class="nota">Só tens este.</li>'}</ul><a class="lig" href="#leitura-fila">A fila toda ${ic('seta')}</a></div></div>`
+  : `<div class="cartao cor"><h2>Ainda não há livros</h2><p>Junta o que estás a ler. Se tens a biblioteca numa folha do Google, podes abri-la no separador «Biblioteca».</p><a class="bt cheio" href="#leitura-fila">Juntar livros ${ic('seta')}</a></div>`;
+  if (!a) return;
+  let t; const fm = $('form', el); fm.oninput = () => { clearTimeout(t); t = setTimeout(() => { const f = M.campos(fm); M.poeItem({id: a.id, tipo: 'livro', pag: +f.pag || 0, tot: +f.tot || 0, lendo: 1}); M.marca('leitura', `${a.nome}, p. ${f.pag}`, '#leitura-agora'); M.rota(); }, 900); };
+  let t2; $('textarea', el).oninput = e => { clearTimeout(t2); t2 = setTimeout(() => M.poeItem({id: a.id, tipo: 'livro', notas: e.target.value}), 700); };
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('mais' in b.dataset) { M.poeItem({id: a.id, tipo: 'livro', pag: (+a.pag || 0) + 10, lendo: 1}); M.rota(); } else if ('fim' in b.dataset) { M.poeItem({id: a.id, tipo: 'livro', fim: M.iso(), lendo: 0}); M.rota(); } else if (b.dataset.l) { M.itens('livro').forEach(x => x.lendo && M.poeItem({id: x.id, tipo: 'livro', lendo: 0})); M.poeItem({id: b.dataset.l, tipo: 'livro', lendo: 1}); M.rota(); } };
+};
+function fila(el) {
+  const l = M.itens('livro'), por = l.filter(x => !x.fim), fim = l.filter(x => x.fim);
+  el.innerHTML = `<div class="cartao"><h2>A ler e por ler</h2>${por.length ? `<ul class="linhas">${por.map(x => `<li><span><b>${esc(x.nome)}</b><small>${esc(x.autor || '')}${x.pag ? ` · p. ${x.pag}` : ''}${x.audio ? ' · audiolivro' : ''}</small></span><button class="bt" data-l="${esc(x.id)}">${x.lendo ? 'A ler' : 'Começar'}</button><button class="ic" data-x="${esc(x.id)}" aria-label="Tirar">${ic('lixo')}</button></li>`).join('')}</ul>` : '<p>Nada na fila.</p>'}
+  <form class="form" style="margin-top:12px"><div class="par"><label>Livro<input name="nome" required></label><label>Autor<input name="autor"></label></div><label class="int"><input type="checkbox" name="audio"><i></i>É audiolivro</label><button class="bt" style="justify-self:start">${ic('mais')} Juntar</button></form></div>
+  ${fim.length ? `<div class="cartao"><h2>Lidos este ano</h2><ul class="linhas">${fim.slice(-20).reverse().map(x => `<li><span><b>${esc(x.nome)}</b><small>${esc(x.fim)}</small></span></li>`).join('')}</ul></div>` : ''}`;
+  $('form', el).onsubmit = e => { e.preventDefault(); const f = M.campos(e.target); M.poeItem({tipo: 'livro', nome: f.nome.trim(), autor: f.autor.trim(), audio: f.audio ? 1 : 0, ordem: l.length}); fila(el); };
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.l) { l.forEach(x => x.lendo && M.poeItem({id: x.id, tipo: 'livro', lendo: 0})); M.poeItem({id: b.dataset.l, tipo: 'livro', lendo: 1}); M.ir('leitura-agora'); } else if (b.dataset.x) { M.tiraItem(b.dataset.x); fila(el); } };
+}
+function audio(el) {
+  const l = M.itens('livro').filter(x => x.audio || x.ouvindo), a = l.find(x => x.ouvindo) || l[0];
+  el.innerHTML = `<div class="cartao cor"><h2>Audiolivro</h2>${a ? `<p class="grande" style="margin:0"><b>${esc(a.nome)}</b>${a.min ? `<br>ficaste em ${M.duracao(a.min)}` : ''}</p>` : '<p>Marca um livro como audiolivro na fila.</p>'}
+  ${a ? `<form class="par" style="max-width:380px;margin-top:12px"><label style="font-weight:600">Minuto<input name="min" type="number" min="0" value="${esc(a.min || '')}" inputmode="numeric"></label><button class="bt cheio">Guardar</button></form>` : ''}</div>
+  <div class="cartao"><h2>Ficheiro no computador</h2><p>Escolhe o ficheiro de áudio e ele toca aqui, a começar onde ficaste. O ficheiro não sai do teu computador e tens de o escolher outra vez de cada vez que abres a página.</p><input type="file" accept="audio/*" data-f><audio controls style="width:100%;margin-top:12px" data-a hidden></audio></div>
+  <div class="cartao"><h2>Onde ouvir</h2>${M.barraLigacoes('leitura')}</div>`;
+  const au = $('[data-a]', el);
+  $('[data-f]', el).onchange = e => { const f = e.target.files[0]; if (!f) return; const u = URL.createObjectURL(f); au.src = u; au.hidden = false; au.currentTime = (a?.min || 0) * 60; au.play().catch(() => {}); M.aoSair(() => { au.pause(); URL.revokeObjectURL(u); }); };
+  au.ontimeupdate = () => { if (!a || au.currentTime % 30 > .5) return; M.poeItem({id: a.id, tipo: 'livro', min: Math.round(au.currentTime / 60), ouvindo: 1}); M.marca('leitura', `${a.nome}, ${M.duracao(au.currentTime / 60)}`, '#leitura-ouvir'); };
+  const fm = $('form', el); if (fm) fm.onsubmit = e => { e.preventDefault(); M.poeItem({id: a.id, tipo: 'livro', min: +M.campos(fm).min || 0, ouvindo: 1}); M.avisa('Guardado.'); };
+}
+function tabela(el) {
+  const u = M.ligacoes('leitura').find(x => /docs\.google|claude\.ai\/.*artifact/.test(x.u));
+  el.innerHTML = `<div class="cartao"><h2>A tua biblioteca</h2>${u ? `<p>Abre a folha onde tens os livros, as prioridades e os temas.</p><div class="embute" data-e></div>` : `<p>Se tens a biblioteca numa folha do Google ou num artefacto do Claude, junta aqui a ligação: fica embebida nesta página.</p>${M.barraLigacoes('leitura')}`}</div>`;
+  if (u) M.embute($('[data-e]', el), u.u, u.n, '70vh');
+}
+
+/* ---------- noite ---------- */
+M.vistas.noite = (el, v) => {
+  if (v === 'som') return sons(el);
+  if (v === 'respirar') return respira(el);
+  const am = M.iso(M.mais(new Date(), 1)), bl = M.agenda.doDia(am).filter(b => !b.cal || b.i < 900), d = M.dia(am), mundos = [...new Set(bl.map(b => b.m).filter(Boolean))];
+  const leva = [['marmita', 'Marmita feita e no frigorífico', mundos.includes('cozinha') || true], ['saco', 'Saco pronto' + (mundos.includes('jiujitsu') ? ': quimono' : mundos.includes('tenis') ? ': raquete e ténis' : ''), mundos.some(m => ['jiujitsu', 'tenis', 'danca'].includes(m))], ['part', 'Partituras ou tablet', mundos.includes('coro') || mundos.includes('instrumentos')], ['escola', 'Portátil e material das aulas', mundos.includes('ensino')], ['agua', 'Garrafa de água cheia', true]].filter(x => x[2]);
+  M.marca('noite', 'Preparar amanhã', '#noite-amanha');
+  el.innerHTML = `<div class="cartao cor"><h2>Amanhã, ${M.DIAS[M.mais(new Date(), 1).getDay()]}</h2>${bl.length ? `<ol class="linhas">${bl.slice(0, 7).map(b => `<li><span><b>${esc(b.t)}</b><small>${M.hora(b.i)} · ${esc(M.mundo(b.m)?.nome || b.cal || '')}</small></span></li>`).join('')}</ol>` : '<p>Nada marcado. Dorme descansado.</p>'}</div>
+  <div class="duas"><div class="cartao"><h2>Mochila de amanhã</h2><ul class="linhas">${leva.map(([k, t]) => `<li><label class="int"><input type="checkbox" data-k="${k}" ${d.mochila?.[k] ? 'checked' : ''}><i></i>${esc(t)}</label></li>`).join('')}</ul></div>
+  <div class="cartao"><h2>Antes de deitar</h2><ul class="linhas"><li><a href="#rosto-noite"><b>Rotina da noite</b><small>pescoço, cara, couro cabeludo, dentes</small></a></li><li><a href="#leitura-agora"><b>Ler</b><small>${esc(M.pos('leitura')?.t || 'onde ficaste')}</small></a></li><li><a href="#noite-respirar"><b>Respirar</b><small>três minutos deitado</small></a></li><li><a href="#noite-som"><b>Som para dormir</b><small>ondas, chuva, vento</small></a></li></ul></div></div>
+  <div class="cartao"><h2>A horas de dormir</h2><p>Se te levantas às ${M.hora(M.cfg('acordar', 420))}, para dormires ${M.cfg('sono', 8)} horas tens de estar na cama às <b>${M.hora(M.cfg('acordar', 420) - M.cfg('sono', 8) * 60 - 15)}</b>.</p><div class="par" style="max-width:420px"><label style="font-weight:600">Acordas às<input type="time" value="${M.hora(M.cfg('acordar', 420))}" data-ac></label><label style="font-weight:600">Horas de sono<input type="number" min="5" max="10" step="0.5" value="${M.cfg('sono', 8)}" data-so></label></div></div>`;
+  el.onchange = e => { const t = e.target; if (t.dataset.k) M.mudaDia(x => { (x.mochila = x.mochila || {})[t.dataset.k] = t.checked; }, am); else if ('ac' in t.dataset) { M.poeCfg('acordar', M.min(t.value)); M.rota(); } else if ('so' in t.dataset) { M.poeCfg('sono', +t.value); M.rota(); } };
+};
+function sons(el) {
+  let f = null, tipo = null, t0 = null;
+  el.innerHTML = `<div class="cartao cor"><h2>Som para dormir</h2><p>Gerado aqui, sem ficheiros e sem internet. Deixa o telemóvel a carregar e o ecrã ligado, ou usa uma coluna.</p></div>
+  <div class="tres">${M.sonsNoite.map(([k, n, s]) => `<button class="cartao atalho-g" data-s="${k}">${ic('som')}<b>${esc(n)}</b><small>${esc(s)}</small></button>`).join('')}</div>
+  <div class="cartao"><h2>Desligar sozinho</h2><div class="seg" data-m>${[20, 45, 90, 0].map(n => `<button data-n="${n}" aria-pressed="${n === 45}">${n ? n + ' min' : 'Nunca'}</button>`).join('')}</div><label style="display:block;margin-top:14px;font-weight:600">Volume<input type="range" min="5" max="100" value="45" data-v></label><p class="nota" data-e>Nada a tocar.</p></div>`;
+  let mins = 45, vol = .45, tmr;
+  const para = () => { f?.para(); f = null; tipo = null; clearTimeout(tmr); $('[data-e]', el).textContent = 'Nada a tocar.'; $$('[data-s]', el).forEach(b => b.classList.remove('on')); };
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.s) { const k = b.dataset.s; if (tipo === k) return para(); para(); tipo = k; f = M.som.fundo(k, vol); t0 = Date.now(); b.classList.add('on'); $('[data-e]', el).textContent = mins ? `A tocar. Desliga-se daqui a ${mins} minutos.` : 'A tocar.'; if (mins) tmr = setTimeout(() => { f?.para(8); setTimeout(para, 8200); }, mins * 6e4); }
+    else if (b.dataset.n) { mins = +b.dataset.n; $$('[data-m] button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); if (f) { clearTimeout(tmr); if (mins) tmr = setTimeout(() => { f?.para(8); setTimeout(para, 8200); }, mins * 6e4 - (Date.now() - t0)); $('[data-e]', el).textContent = mins ? `A tocar. Desliga-se daqui a ${mins} minutos.` : 'A tocar.'; } } };
+  $('[data-v]', el).oninput = e => { vol = e.target.value / 100; f?.volume(vol); };
+  M.aoSair(para);
+}
+function respira(el) {
+  const R = M.respirar; let k = R[0], correr = false, pr = null;
+  el.innerHTML = `<div class="chips">${R.map(([id, n]) => `<button data-k="${id}" aria-pressed="${id === k[0]}">${esc(n)}</button>`).join('')}</div>
+  <div class="jog"><div class="palco" style="background:var(--c);display:grid;place-items:center"><svg viewBox="0 0 200 200" role="img" aria-label="Guia de respiração"><circle cx="100" cy="100" r="78" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/><circle cx="100" cy="100" r="30" fill="#fff" opacity=".9" data-b style="transition:r .9s linear"/><text x="100" y="178" text-anchor="middle" fill="#fff" font-size="19" font-weight="600" data-t></text></svg></div>
+  <section><h2 data-n>${esc(k[1])}</h2><p class="grande" data-s>${esc(k[2])}</p><div class="acoes"><button class="bt cheio" data-go>${ic('tocar')} Começar</button></div><p class="nota">Deitado de costas, uma mão na barriga. Pelo nariz, se puder ser. Se te sentires tonto, volta ao normal.</p></section></div>`;
+  const bo = $('[data-b]', el), tx = $('[data-t]', el), go = $('[data-go]', el), nomes = ['Inspira', 'Segura', 'Expira', 'Segura'];
+  const para = () => { correr = false; clearTimeout(pr); bo.setAttribute('r', 30); bo.style.transitionDuration = '.9s'; tx.textContent = ''; go.innerHTML = `${ic('tocar')} Começar`; };
+  const ciclo = (i = 0) => { if (!correr) return; const d = k[3][i % 4]; if (!d) return ciclo(i + 1); const f = i % 4; tx.textContent = `${nomes[f]} ${d}`; bo.style.transitionDuration = d + 's'; bo.setAttribute('r', f === 0 ? 78 : f === 2 ? 30 : bo.getAttribute('r')); if (M.cfg('sons', true)) M.som.tom(f === 0 ? 420 : f === 2 ? 320 : 370, .12, {v: .12}); pr = setTimeout(() => ciclo(i + 1), d * 1000); };
+  go.onclick = () => { M.som.ctx(); if (correr) return para(); correr = true; go.innerHTML = `${ic('parar')} Parar`; ciclo(0); };
+  $('.chips', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; para(); k = R.find(x => x[0] === b.dataset.k); $$('.chips button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); $('[data-n]', el).textContent = k[1]; $('[data-s]', el).textContent = k[2]; };
+  M.aoSair(para); M.teclas = e => { if (e.key === ' ') { go.click(); return true; } return false; };
+}
+})();

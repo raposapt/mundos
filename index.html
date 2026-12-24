@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mundos</title>
+<meta name="claude:search" content="Painel de controlo pessoal desenhado como uma fachada lisboeta de azulejos: cada janela abre um mundo (desporto, investigação, música, cozinha, línguas, leitura, sono e outros). À esquerda, a porta mostra a agenda do dia e o que fazer agora; um clique entra no sítio certo, outro termina e passa ao seguinte. Também conhecido por life dashboard, mission control ou agenda pessoal.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Jost:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/mundos.css">
+<link rel="stylesheet" href="css/estudio.css">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["shortcuts","notifications"]}</script>
+</head>
+<body>
+<claude-header class="topo"><a class="marca" href="#painel"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 27V12A11 11 0 0 1 25 12V27Z" fill="#f2c14e"/><path d="M14 1V27M3 14H25" stroke="#1d4fa3" stroke-width="2.4"/><path d="M3 27V12A11 11 0 0 1 25 12V27Z" fill="none" stroke="#1d4fa3" stroke-width="3"/></svg>Mundos</a>
+<nav class="topo-n" aria-label="Principal"><button id="b-busca" class="busca"></button><a class="ic" href="#semana" id="b-semana" aria-label="Semana"></a><a class="ic" href="#definicoes" id="b-def" aria-label="Definições"></a></nav></claude-header>
+<main id="vista"><div class="parede"><section class="porta"><div class="p-hora"><b>Bom dia</b><span>A abrir as janelas…</span></div></section></div></main>
+<nav id="doca" hidden aria-label="Agora e a seguir"></nav>
+<div id="aviso" role="status" hidden></div>
+<div id="busca" hidden></div>
+<div id="folha" hidden></div>
+<script src="js/config.js"></script><script src="js/nucleo.js"></script><script src="js/boneco.js"></script><script src="js/poses.js"></script><script src="js/rosto.js"></script><script src="js/cenas.js"></script>
+<script src="js/mundos.js"></script><script src="js/agenda.js"></script><script src="js/guardar.js"></script><script src="js/painel.js"></script><script src="js/criador.js"></script><script src="js/jogador.js"></script>
+<script src="js/dados-corpo.js"></script><script src="js/dados-desporto.js"></script><script src="js/dados-musica.js"></script><script src="js/dados-linguas.js"></script><script src="js/dados-casa.js"></script><script src="js/dados-ciencia.js"></script>
+<script src="js/m-corpo.js"></script><script src="js/m-desporto.js"></script><script src="js/m-musica.js"></script><script src="js/estudio-motor.js"></script><script src="js/m-instrumentos.js"></script><script src="js/m-ciencia.js"></script><script src="js/m-casa.js"></script><script src="js/m-falar.js"></script>
+<script src="js/nuvem.js"></script><script src="js/arranque.js"></script>
+</body>
+</html>

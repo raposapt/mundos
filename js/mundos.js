@@ -30,7 +30,7 @@ M.cores = m => `--c:${m.c};--t:${m.t};--p:${m.p};--n:${m.n};--a:${m.a}`;
 const L = {
   investigacao: [['Gmail', 'https://mail.google.com/'], ['Drive', 'https://drive.google.com/'], ['Slack', 'https://app.slack.com/client'], ['NotebookLM', 'https://notebooklm.google.com/'], ['Benchling', 'https://benchling.com/'], ['Zotero', 'https://www.zotero.org/mylibrary'], ['PubMed', 'https://pubmed.ncbi.nlm.nih.gov/'], ['Google Scholar', 'https://scholar.google.com/'], ['Elicit', 'https://elicit.com/'], ['Trello', 'https://trello.com/']],
   ensino: [['Google Classroom', 'https://classroom.google.com/'], ['Escola Virtual', 'https://www.escolavirtual.pt/'], ['Aula Digital', 'https://auladigital.leya.com/'], ['PhET', 'https://phet.colorado.edu/pt/']],
-  instrumentos: [['IMSLP', 'https://imslp.org/'], ['Flute Tunes', 'https://www.flutetunes.com/'], ['musictheory.net', 'https://www.musictheory.net/exercises']],
+  instrumentos: [['IMSLP', 'https://imslp.org/'], ['Mutopia', 'https://www.mutopiaproject.org/'], ['This is Classical Guitar', 'https://www.thisisclassicalguitar.com/'], ['Flute Tunes', 'https://www.flutetunes.com/'], ['musictheory.net', 'https://www.musictheory.net/exercises']],
   coro: [['WhatsApp', 'https://web.whatsapp.com/'], ['CPDL (partituras corais)', 'https://www.cpdl.org/'], ['Requiem no IMSLP', 'https://imslp.org/wiki/Requiem_in_D_minor%2C_K.626_(Mozart%2C_Wolfgang_Amadeus)']],
   leitura: [['Audible', 'https://www.audible.com/'], ['LibriVox (domínio público)', 'https://librivox.org/'], ['Kindle', 'https://read.amazon.com/'], ['Projecto Gutenberg', 'https://www.gutenberg.org/']],
   conversa: [['Claude', 'https://claude.ai/new'], ['ChatGPT', 'https://chatgpt.com/']]

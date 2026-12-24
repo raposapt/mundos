@@ -78,7 +78,7 @@ M.cfg = (k, def) => M.le('estado/geral', {})[k] ?? def;
 M.poeCfg = (k, v) => M.junta('estado/geral', {[k]: v});
 
 /* ---------- navegação ---------- */
-let limpar = []; M.vistas = {}; M.indice = []; M.procuras = [];   /* procuras: linhas que aparecem na pesquisa geral com as palavras escritas */
+let limpar = []; M.vistas = {}; M.barras = {}; M.indice = []; M.procuras = [];   /* procuras: linhas que aparecem na pesquisa geral com as palavras escritas */
 M.aoSair = f => limpar.push(f);
 M.limpaVista = () => { const l = limpar; limpar = []; l.forEach(f => { try { f(); } catch (e) { console.warn(e); } }); };
 M.ir = h => { h = h.replace(/^#/, ''); if (location.hash.slice(1) === h) M.rota(); else location.hash = h; };

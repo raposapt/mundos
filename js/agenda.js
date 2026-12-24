@@ -18,7 +18,7 @@ A.eventos = () => ev;
 /* repõe os compromissos vindos de uma cópia de segurança: é assim que a cópia local vê a tua agenda */
 A.repoe = l => { if (!Array.isArray(l)) return 0; ev = l; try { localStorage.setItem('mundos1cal', JSON.stringify(ev)); } catch {} A.lido = Date.now(); A.pinta(); return ev.length; };
 A.cfg = () => M.le('estado/agenda') || {calendarios: [{id: 'primary', n: 'O meu calendário', on: true, agenda: true}], series: {}};
-const REGRAS = [[/jiu|bjj|bbj/i, 'jiujitsu'], [/fut|t[ée]nis|ping/i, 'tenis'], [/lindy|swing|dan[çc]a|salsa|forr[oó]|flamenc/i, 'danca'], [/ensaio|coro|concerto/i, 'coro'], [/\baula|escola|turma|reuni[ãa]o de/i, 'ensino'], [/piano|violino|flauta/i, 'instrumentos'], [/jantar|almo[çc]o/i, 'conversa']];
+const REGRAS = [[/jiu|bjj|bbj/i, 'jiujitsu'], [/fut|t[ée]nis|ping/i, 'tenis'], [/ensaio|coro|concerto/i, 'coro'], [/guitarr|piano|violin|violoncel|flauta|acorde[ãa]o/i, 'instrumentos'], [/lindy|swing|dan[çc]a|salsa|forr[oó]|flamenc/i, 'danca'], [/\baula|escola|turma|reuni[ãa]o de/i, 'ensino'], [/jantar|almo[çc]o/i, 'conversa']];
 const mundoDe = (e, c) => A.cfg().series?.[e.t]?.m || c?.m || REGRAS.find(r => r[0].test(e.t))?.[1] || '';
 A.carrega = async () => {
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0); const de = M.iso(hoje), cals = A.cfg().calendarios.filter(c => c.on), out = []; let erro = null, bons = 0;
@@ -45,7 +45,7 @@ A.doDia = (d = M.iso()) => {
   const cal = ev.filter(e => e.d === d && !e.todo && e.ag && !s[e.t]?.x), tem = new Set(cal.map(e => e.m).filter(Boolean));
   let l = (p[A.modo(d)] || []).filter(b => b.d.includes(ds) && !(b.fx && tem.has(b.m))).map(b => ({...b, k: b.id, i: M.min(b.i), f: M.min(b.f)}));
   l.push(...(dia.extra || []).map(b => ({...b, k: b.id, i: M.min(b.i), f: M.min(b.f), extra: true})));
-  l.push(...cal.map(e => ({k: 'c' + e.id.replace(/[^\w]/g, ''), i: e.i, f: e.f, m: e.m, t: e.t, n: e.l, u: e.u, cal: e.cn})));
+  l.push(...cal.map(e => ({k: 'c' + e.id.replace(/[^\w]/g, ''), i: e.i, f: e.f, m: e.m, t: e.t, n: e.l, u: e.u, cal: e.cn, ...(e.m === 'instrumentos' && M.ins?.qual(e.t) ? {v: 'hoje-' + M.ins.qual(e.t)} : {})})));
   l = l.filter(b => !dia.saltado?.[b.k]).map(b => { const h = dia.hora?.[b.k]; if (h) { b.i = h[0]; b.f = h[1]; } if (b.f <= b.i) b.f += 1440; b.feito = dia.feito?.[b.k]; return b; });
   return l.sort((a, b) => a.i - b.i || a.f - b.f);
 };

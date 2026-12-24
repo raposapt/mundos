@@ -5,12 +5,13 @@
 const M = window.M, {esc, ic} = M;
 const CID = (window.MUNDOS_GOOGLE || '').trim();
 const AMBITOS = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email';
+const FICHEIROS = 'https://www.googleapis.com/auth/drive.file';   /* só os ficheiros que esta aplicação lá puser, e só se a pessoa pedir */
 const NOME = 'mundos.json', SESSAO = 'mundos1:~conta', FALSO = !!window.MUNDOS_FALSO;
 const dentroDoClaude = !!window.claude?.use;
 if (!CID && !FALSO) return;                 /* dentro do Claude, ou ainda por configurar */
 
 /* ---------- a conta ---------- */
-let tok = '', expira = 0, cliente = null, conta = null;
+let tok = '', expira = 0, cliente = null, conta = null, deuFicheiros = false;
 const guardada = () => { try { return JSON.parse(localStorage.getItem(SESSAO) || 'null'); } catch { return null; } };
 const guarda = c => { try { c ? localStorage.setItem(SESSAO, JSON.stringify(c)) : localStorage.removeItem(SESSAO); } catch {} };
 
@@ -20,13 +21,13 @@ const carregaGIS = () => new Promise((ok, mal) => {
   s.onload = ok; s.onerror = () => mal(new Error('sem rede para a Google')); document.head.appendChild(s);
 });
 /* pede um token de acesso; silencioso enquanto a sessão da Google estiver viva */
-function pedeToken(silencioso) {
+function pedeToken(silencioso, comFicheiros = guardada()?.f) {
   if (FALSO) { tok = 'falso'; expira = Date.now() + 36e5; return Promise.resolve(tok); }
   return carregaGIS().then(() => new Promise((ok, mal) => {
     cliente = cliente || google.accounts.oauth2.initTokenClient({client_id: CID, scope: AMBITOS, callback: () => {}});
-    cliente.callback = r => { if (r.error) return mal(r); tok = r.access_token; expira = Date.now() + (r.expires_in - 120) * 1000; ok(tok); };
+    cliente.callback = r => { if (r.error) return mal(r); deuFicheiros = google.accounts.oauth2.hasGrantedAllScopes(r, FICHEIROS); tok = r.access_token; expira = Date.now() + (r.expires_in - 120) * 1000; ok(tok); };
     cliente.error_callback = e => mal(e);
-    try { cliente.requestAccessToken({prompt: silencioso ? '' : 'consent'}); } catch (e) { mal(e); }
+    try { cliente.requestAccessToken({prompt: silencioso ? '' : 'consent', scope: comFicheiros ? AMBITOS + ' ' + FICHEIROS : AMBITOS}); } catch (e) { mal(e); }
   }));
 }
 const token = async () => (tok && Date.now() < expira) ? tok : pedeToken(true);
@@ -36,6 +37,7 @@ async function api(url, o = {}, segunda) {
   const t = await token();
   const r = await fetch(url, {...o, headers: {Authorization: 'Bearer ' + t, ...(o.headers || {})}});
   if (r.status === 401 && !segunda) { tok = ''; return api(url, o, true); }
+  if (r.status === 403 && /storageQuota/.test(await r.clone().text())) throw {code: 'sem-espaco', pt: 'a tua Drive está cheia'};
   if (r.status === 403 || r.status === 429 || r.status >= 500) throw {code: 'unavailable', http: r.status};
   if (!r.ok) throw {code: 'erro', http: r.status, texto: (await r.text()).slice(0, 200)};
   return r;
@@ -97,7 +99,7 @@ async function criaDb() {
 
   rel = setInterval(() => { if (!document.hidden) puxa().catch(() => {}); }, 45000);
   addEventListener('visibilitychange', () => { if (!document.hidden) puxa().catch(() => {}); });
-  addEventListener('beforeunload', () => { if (lote) { clearTimeout(lote.t); navigator.sendBeacon?.(`${SUBIR}/${f.id}?uploadType=media&access_token=${tok}`, new Blob([JSON.stringify(dados)], {type: 'application/json'})); } });
+  /* se a página fechar antes de subir, o que falta está guardado neste aparelho e segue na próxima vez */
 
   return {
     collection(col) { const q = {col, ordem: null, lim: 0, orderBy(c, d) { q.ordem = [c, d]; return q; }, limit(n) { q.lim = n; return q; },
@@ -106,6 +108,24 @@ async function criaDb() {
                  delete: () => { delete dados[p]; porSubir.add(p); return agenda(); } })
   };
 }
+
+/* ---------- partituras na Drive ----------
+   Vão para uma pasta à vista, «Mundos, partituras», que a pessoa pode abrir, arrumar e apagar quando quiser. */
+const PASTA = 'Mundos, partituras'; let pastaP = null;
+const comFicheiros = async () => { const g = guardada(); if (g?.f || FALSO) return; await pedeToken(true, true); if (!deuFicheiros) throw {code: 'sem', pt: 'Falta a autorização para guardar ficheiros na tua Drive.'}; guarda({...guardada(), f: 1}); };
+const pastaF = () => pastaP = pastaP || (async () => {
+  const q = encodeURIComponent(`name='${PASTA}' and mimeType='application/vnd.google-apps.folder' and trashed=false`), f = (await (await api(`${RAIZ}?fields=files(id)&q=${q}`)).json()).files || []; if (f[0]) return f[0].id;
+  return (await (await api(`${RAIZ}?fields=id`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: PASTA, mimeType: 'application/vnd.google-apps.folder'})})).json()).id;
+})().catch(e => { pastaP = null; throw e; });
+const ficheirosDrive = {nome: 'na tua Drive', chave: 'd', max: 5e9, aceita: () => true,
+  async sobe(b, it) {
+    await comFicheiros(); const r = await api(`${SUBIR}?uploadType=resumable&fields=id`, {method: 'POST', headers: {'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': b.type || 'application/octet-stream'}, body: JSON.stringify({name: it.nome, parents: [await pastaF()]})});
+    const x = await fetch(r.headers.get('Location'), {method: 'PUT', body: b}); if (!x.ok) throw {code: 'unavailable', http: x.status}; return (await x.json()).id;
+  },
+  async baixa(id) { await comFicheiros(); return (await api(`${RAIZ}/${id}?alt=media`)).blob(); },
+  async apaga(id) { await api(`${RAIZ}/${id}`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: '{"trashed":true}'}); }      /* vai para o lixo da Drive, de onde se recupera */
+};
+if (FALSO) Object.assign(ficheirosDrive, {sobe: async b => { const id = 'falso' + Date.now() + Math.random().toString(36).slice(2, 6); await M.estante.bd('ficheiros', 'readwrite', s => s.put(b, '~' + id)); return id; }, baixa: id => M.estante.bd('ficheiros', 'readonly', s => s.get('~' + id)), apaga: id => M.estante.bd('ficheiros', 'readwrite', s => s.delete('~' + id))});
 
 /* ---------- o ecrã de entrada ---------- */
 function ecra(estado, erro) {
@@ -119,6 +139,7 @@ function ecra(estado, erro) {
 }
 M.nuvem = {
   conta: () => guardada(),
+  ficheiros: () => dentroDoClaude || !guardada() ? null : ficheirosDrive,
   sair() { try { if (tok && !FALSO) fetch('https://oauth2.googleapis.com/revoke?token=' + tok, {method: 'POST', mode: 'no-cors'}); } catch {} guarda(null); localStorage.removeItem('mundos1:~semconta'); location.reload(); },
   async entrada() {
     if (dentroDoClaude) return;                                   /* dentro do Claude manda a base de dados do artefacto */

@@ -118,7 +118,8 @@ M.rota = () => {
   if (!document.startViewTransition || reduz.matches || !muda || document.visibilityState !== 'visible') return faz();
   const de = veio && !w ? null : $(`.janela[data-m="${m}"] svg`); if (de) de.style.viewTransitionName = 'cena';
   const t = document.startViewTransition(() => { faz(); if (veio && !w) { const j = $(`.janela[data-m="${veio}"] svg`); if (j) j.style.viewTransitionName = 'cena'; } });
-  t.finished.finally(() => $$('.janela svg').forEach(s => { s.style.viewTransitionName = ''; }));
+  t.ready.catch(() => {}); /* se o browser desistir da animação, a página já mudou à mesma */
+  t.finished.catch(() => {}).finally(() => $$('.janela svg').forEach(s => { s.style.viewTransitionName = ''; }));
 };
 addEventListener('hashchange', () => M.rota());
 
@@ -153,16 +154,16 @@ M.abreBusca = abreBusca;
 addEventListener('keydown', e => {
   const campo = e.target.closest?.('input,textarea,select,[contenteditable]');
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' || (e.key === '/' && !campo)) { e.preventDefault(); abreBusca(); return; }
-  if (e.key === 'Escape') { if (!$('#folha').hidden) M.fechaFolha(); else if (!$('#busca').hidden) $('#busca').hidden = true; else if (!campo) M.ir('painel'); return; }
+  if (e.key === 'Escape') { if (!$('#folha').hidden) M.fechaFolha(); else if (!$('#busca').hidden) $('#busca').hidden = true; else if (!campo) { const v = $('[data-volta]'); v ? v.click() : M.ir('painel'); } return; }
   if (campo || e.ctrlKey || e.metaKey || e.altKey || !$('#folha').hidden || !$('#busca').hidden) return;
   if (M.teclas?.(e)) { e.preventDefault(); return; }
   if (actual && /^Arrow(Left|Right)$/.test(e.key) && !e.target.closest?.('button,[role=slider]')) { const l = M.todos(), i = l.findIndex(x => x.id === actual); M.ir(l[(i + (e.key === 'ArrowRight' ? 1 : -1) + l.length) % l.length].id); }
 });
 /* beliscar para dentro no touchpad ou no ecrã, ou deslizar 3 dedos para cima: volta ao painel */
-let acum = 0, tAc; addEventListener('wheel', e => { if (!e.ctrlKey || !actual) return; e.preventDefault(); acum += e.deltaY; clearTimeout(tAc); tAc = setTimeout(() => { acum = 0; }, 260); if (acum > 60) { acum = -400; M.ir('painel'); } }, {passive: false});
+let acum = 0, tAc; addEventListener('wheel', e => { if (!e.ctrlKey || !actual || document.body.dataset.leitor) return; e.preventDefault(); acum += e.deltaY; clearTimeout(tAc); tAc = setTimeout(() => { acum = 0; }, 260); if (acum > 60) { acum = -400; M.ir('painel'); } }, {passive: false});
 let g0 = null; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
 addEventListener('touchstart', e => { g0 = e.touches.length === 2 ? {n: 2, d: dist(e.touches)} : e.touches.length === 3 ? {n: 3, y: e.touches[0].clientY} : null; }, {passive: true});
-addEventListener('touchmove', e => { if (!g0 || !actual) return; if ((g0.n === 2 && e.touches.length === 2 && dist(e.touches) < g0.d * .62) || (g0.n === 3 && e.touches.length === 3 && g0.y - e.touches[0].clientY > 70)) { g0 = null; M.ir('painel'); } }, {passive: true});
+addEventListener('touchmove', e => { if (!g0 || !actual || document.body.dataset.leitor) return; if ((g0.n === 2 && e.touches.length === 2 && dist(e.touches) < g0.d * .62) || (g0.n === 3 && e.touches.length === 3 && g0.y - e.touches[0].clientY > 70)) { g0 = null; M.ir('painel'); } }, {passive: true});
 
 /* ---------- a semana ---------- */
 let modoSem = null, diaSem = null;
@@ -203,7 +204,7 @@ function definicoes(el) {
   <div class="cartao"><h2>Séries escondidas</h2>${esc2.length ? `<ul class="linhas">${esc2.map(([t]) => `<li><span><b>${esc(t)}</b></span><button class="bt" data-mostra="${esc(t)}">Mostrar</button></li>`).join('')}</ul>` : '<p class="nota">Nenhuma. Para esconder uma série do calendário, abre ⋯ ao lado dela na agenda.</p>'}</div>
   <div class="cartao"><h2>Som e voz</h2><label class="int"><input type="checkbox" data-c="sons" ${M.cfg('sons', true) ? 'checked' : ''}><i></i>Avisos sonoros nos exercícios e na mudança de bloco</label><label class="int"><input type="checkbox" data-c="voz" ${M.cfg('voz', false) ? 'checked' : ''}><i></i>Dizer em voz alta o exercício seguinte</label></div>
   ${M.local ? `<div class="cartao cor"><h2>Esta é a cópia local</h2><p>Abre do disco, sem servidor e sem conta, e guarda tudo neste aparelho e neste browser. Funcionam os mundos, a agenda, os exercícios, o estúdio de música e o som.</p><p>Ficam de fora as partes que precisam da conta: perguntar ao Claude dentro da página, ler a Google Agenda, o Gmail, o Drive e os artigos, e a sincronização automática com o telemóvel.</p><p style="margin:0">Para passar o que fizeste de um lado para o outro, usa <b>Guardar cópia</b> aqui e <b>Repor de um ficheiro</b> do outro lado.</p></div>` : ''}
-  ${M.local ? '' : `<div class="cartao" data-dt><h2>No computador, com um atalho</h2><p>Instala o painel como aplicação e chama-o de qualquer programa com <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>M</kbd>.</p><div data-inst><p class="nota">A ver o que este aparelho permite…</p></div><details><summary>Usar o gesto de 3 dedos</summary><p>Windows 11, num portátil com touchpad de precisão: Definições → Bluetooth e dispositivos → Touchpad → Gestos avançados. Escolhe «deslizar para cima com 3 dedos», depois «Atalho personalizado», e grava Alt+Shift+M.</p><p>Dentro do painel: Esc, ou beliscar com dois dedos, volta à vista geral.</p></details></div>`}
+  ${M.instala ? '<div class="cartao"><h2>Instalar como aplicação</h2><div data-ins></div></div>' : M.local ? '' : `<div class="cartao" data-dt><h2>No computador, com um atalho</h2><p>Instala o painel como aplicação e chama-o de qualquer programa com <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>M</kbd>.</p><div data-inst><p class="nota">A ver o que este aparelho permite…</p></div><details><summary>Usar o gesto de 3 dedos</summary><p>Windows 11, num portátil com touchpad de precisão: Definições → Bluetooth e dispositivos → Touchpad → Gestos avançados. Escolhe «deslizar para cima com 3 dedos», depois «Atalho personalizado», e grava Alt+Shift+M.</p><p>Dentro do painel: Esc, ou beliscar com dois dedos, volta à vista geral.</p></details></div>`}
   ${M.nuvem ? `<div class="cartao"><h2>A tua conta</h2>${M.nuvem.conta() ? `<p>Entraste como <b>${esc(M.nuvem.conta().email || 'conta Google')}</b>. Os teus mundos ficam numa pasta escondida da tua Drive${M.nuvem.falhou ? ', mas a sessão caducou e agora estou a guardar só neste aparelho' : ''}.</p><div class="acoes">${M.nuvem.falhou ? '<button class="bt cheio" data-entrar>Entrar outra vez</button>' : ''}<button class="bt" data-sair>Sair desta conta</button></div>` : `<p>Estás a usar o painel só neste aparelho: nada sai daqui e nada chega do telemóvel. Entra com a conta Google para os teus mundos te seguirem.</p><div class="acoes"><button class="bt cheio" data-entrar>Entrar com a conta Google</button></div>`}</div>` : ''}
   <div class="cartao"><h2>Dados</h2><p>${sinc[M.sinc] || ''}</p><div class="acoes"><button class="bt cheio" data-guarda>${ic('fora')} Guardar cópia</button><button class="bt" data-repoe>${ic('repetir')} Repor de um ficheiro</button><button class="bt" data-ics>${ic('agenda')} Semana em .ics</button><button class="bt" data-copia>${ic('copia')} Copiar</button></div><p class="nota">A cópia leva tudo: plano, mundos, registos e o progresso do estúdio. É assim que passas o que tens entre este painel e a cópia que guardaste no computador.</p></div></section>`;
   const p = el.firstChild; M.quando('~sinc', () => definicoes(el)); M.quando('estado/agenda', () => definicoes(el));
@@ -219,7 +220,7 @@ function definicoes(el) {
     else if ('copia' in x) { const o = {}; for (const t of ['estado/geral', 'estado/plano', 'estado/agenda', 'estado/posicoes', 'estado/ligacoes', 'estado/cartas']) if (M.le(t)) o[t] = M.le(t); o.itens = ['mundo', 'projecto', 'cartao', 'artigo', 'protocolo', 'peca', 'pessoa', 'filme', 'livro', 'instrumento', 'carta', 'tecnica', 'nota'].flatMap(t => M.itens(t)); M.copia(JSON.stringify(o, null, 1)); }
     else if ('mais' in x) { b.disabled = true; try { const r = await M.liga.chama('Google Calendar', 'list_calendars', {}), tem = new Set(A.cfg().calendarios.map(c => c.id)), l = (r?.calendars || []).filter(c => !tem.has(c.id)); M.folha('Outro calendário', l.length ? `<div class="menu">${l.map((c, i) => `<button data-i="${i}">${esc(c.summary)}</button>`).join('')}</div>` : '<p>Já tens todos os calendários da tua conta.</p>', (f, fecha) => { f.onclick = z => { const i = z.target.closest('[data-i]')?.dataset.i; if (i == null) return; const n = JSON.parse(JSON.stringify(A.cfg())); n.calendarios.push({id: l[i].id, n: l[i].summary, on: true, agenda: true}); fecha(); M.poe('estado/agenda', n); A.carrega().catch(() => {}); }; }); } catch (y) { M.avisa(y.pt); } b.disabled = false; }
   };
-  M.desktop?.pinta($('[data-inst]', el));
+  M.instala ? M.instala.pinta($('[data-ins]', el)) : M.desktop?.pinta($('[data-inst]', el));
 }
 
 /* ---------- barra de cima ---------- */

@@ -29,14 +29,44 @@ artigos) e a IA dentro da página.
    `https://<a-tua-conta>.github.io`, e não o endereço completo do site. Uma origem é o
    protocolo mais o domínio; com `/mundos/` ao fim, a Google recusa.
 4. No ecrã de consentimento, escolhe **Externo**, preenche nome e email, e acrescenta os
-   âmbitos `drive.appdata` e `userinfo.email`. Enquanto a aplicação não for verificada pela
-   Google, aparece um ecrã de aviso e há um tecto de 100 pessoas — para uso pessoal chega.
+   âmbitos `drive.appdata`, `drive.file` e `userinfo.email`. São todos dos que a Google
+   classifica como não sensíveis: o ecrã de «aplicação não verificada» e o tecto de 100
+   pessoas são para os âmbitos sensíveis e restritos, por isso não deves dar com eles. Passa a
+   aplicação de *Teste* para *Em produção* quando a quiseres dar a outras pessoas.
 5. Em **APIs e serviços → Biblioteca**, activa a **Google Drive API**.
 6. Edita `js/config.js` e põe o identificador do passo 3 entre as aspas. Mais nada muda.
 
 Para também lerem o calendário, acrescenta o âmbito `calendar.readonly` e activa a
 **Google Calendar API**. Para o Gmail, conta que a Google exige verificação com auditoria de
 segurança paga para ires além de um grupo pequeno — num *fork* teu, só para ti, não precisas.
+
+## Partituras
+
+O separador **Partituras**, em Instrumentos e em Voz e coro, abre PDF, gravações e imagens
+dentro da própria página, com o cabeçalho do Mundos sempre à vista: vira páginas com o teclado,
+com um pedal ou com o dedo, corta as margens brancas, lembra-se da página onde ficaste, tem
+metrónomo, e toca as gravações da mesma pasta mais devagar e em repetição A–B.
+
+- **As tuas.** No Chrome ou no Edge do computador, *Ligar a pasta do computador* lê uma pasta
+  tua sem copiar nada. Em qualquer aparelho, junta ficheiros com o botão, largando-os na página,
+  ou, com o site instalado no Android, pelo menu *Partilhar*. Com conta Google, *Levar para os
+  outros aparelhos* põe-nas numa pasta «Mundos, partituras» da tua Drive.
+- **Mutopia.** A procura inclui o índice do [Mutopia Project](https://www.mutopiaproject.org/),
+  com cerca de 2100 peças em domínio público ou Creative Commons, que abrem logo no leitor. A
+  licença e quem fez a edição aparecem no fundo de cada uma.
+- **IMSLP.** Abre numa moldura dentro da página. O IMSLP pode pedir para mostrares que és uma
+  pessoa; essa verificação tens de a passar tu.
+- **FluteTunes.** Abre à parte: as condições de uso desse site não deixam mostrá-lo dentro de
+  outro.
+
+Este repositório não tem partituras nenhumas, nem deve ter. As de cada pessoa ficam na pasta,
+no aparelho ou na Drive dela.
+
+## Instalar e usar sem rede
+
+No telemóvel, no tablet e no computador, o site instala-se como aplicação (*Definições →
+Instalar como aplicação*, ou o menu do browser). Depois da primeira visita abre sem rede, com
+as partituras que tiveres guardado no aparelho.
 
 ## Onde ficam os dados
 
@@ -53,3 +83,9 @@ instalação para outra, e **Semana em .ics**, para pores os teus blocos em qual
 
 As pautas são desenhadas pelo [abcjs](https://abcjs.net) 6.5.2 (licença MIT, © 2009-2024 Paul
 Rosen e Gregory Dyke) — ver `js/abcjs_basic.LICENSE.txt`.
+
+Os PDF são desenhados pelo [pdf.js](https://mozilla.github.io/pdf.js/) 4.10.38 (licença
+Apache-2.0, © Mozilla Foundation) — ver `js/pdfjs.LICENSE.txt`.
+
+O índice de partituras em `js/dados-mutopia.js` foi feito a partir dos cabeçalhos dos ficheiros
+do Mutopia Project; cada peça tem a sua licença, indicada no leitor.

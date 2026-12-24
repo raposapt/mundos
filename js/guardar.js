@@ -5,7 +5,7 @@ const AGORA = () => new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').r
 /* guarda um ficheiro: no painel pela capacidade de descargas, na cópia local pelo próprio browser */
 M.guardaFicheiro = async (nome, texto, tipo = 'application/json') => {
   const d = await M.usa('downloads');
-  if (d?.save) { try { await d.save({filename: nome, data: texto}); M.avisa('Guardado: ' + nome); return true; } catch (e) { if (e?.code === 'cancelled') return false; } }
+  if (d?.save) { try { await d.save({filename: nome, data: texto}); M.avisa('Guardado: ' + nome); return true; } catch (e) { if (['cancelled', 'declined'].includes(e?.code)) return false; } }
   try {
     const u = URL.createObjectURL(new Blob([texto], {type: tipo})), a = document.createElement('a');
     a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);

@@ -1,0 +1,29 @@
+{
+  "name": "Mundos",
+  "short_name": "Mundos",
+  "description": "O teu painel de controlo pessoal: agenda, estudo, música, desporto e casa.",
+  "lang": "pt-PT",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbfaf6",
+  "theme_color": "#1d4fa3",
+  "icons": [
+    {"src": "icones/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icones/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icones/mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Partituras", "url": "./#instrumentos-estante"},
+    {"name": "A tua semana", "url": "./#semana"}
+  ],
+  "share_target": {
+    "action": "./partilha",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {"title": "titulo", "files": [{"name": "ficheiros", "accept": ["application/pdf", ".pdf", "audio/*", "image/*"]}]}
+  },
+  "file_handlers": [{"action": "./", "accept": {"application/pdf": [".pdf"]}}],
+  "launch_handler": {"client_mode": "navigate-existing"}
+}

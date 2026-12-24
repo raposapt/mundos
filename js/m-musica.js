@@ -30,7 +30,7 @@ function marcaRev(id, como) {
 }
 const presencas = () => { let n = 0; const m = new Date().getMonth(); for (let i = 0; i < 31; i++) { const d = M.mais(new Date(), -i); if (d.getMonth() === m && M.dia(M.iso(d)).coro) n++; } return n; };
 M.vistas.coro = (el, v, id) => {
-  if (v === 'vocalizos') return vocal(el, id); if (v === 'repertorio') return repertorio(el, id);
+  if (v === 'estante') return M.vistaEstante(el, 'coro', id); if (v === 'vocalizos') return vocal(el, id); if (v === 'repertorio') return repertorio(el, id);
   const ev = evCoro(), prox = ev[0], conc = M.cfg('concerto'), dias = conc ? Math.ceil((M.deIso(conc.d) - M.deIso(M.iso())) / 864e5) : null, feitas = M.requiem.filter(r => ['sai', 'sei'].includes(estP(r.id))).length;
   M.marca('coro', prox ? `${prox.t}, ${M.DIAS[M.deIso(prox.d).getDay()].split('-')[0]}` : 'Ensaio', '#coro-ensaio');
   el.innerHTML = `<div class="duas"><div class="cartao cor"><h2>${prox ? 'Próximo' : 'Ensaios'}</h2>${prox ? `<p class="grande" style="margin:0"><b>${esc(prox.t)}</b><br>${M.porExtenso(M.deIso(prox.d))}${prox.i != null ? `, ${M.hora(prox.i)} às ${M.hora(prox.f)}` : ''}${prox.l ? `<br>${esc(prox.l)}` : ''}</p>` : `<p>${M.agenda.ligado() ? 'Nada marcado nos próximos dias.' : 'Liga a Google Agenda no painel para veres aqui os ensaios e concertos dos calendários do coro.'}</p>`}</div>

@@ -1,0 +1,22 @@
+/* sw.js — só no site. Duas coisas: abrir sem rede, e receber os ficheiros do menu «Partilhar» do telemóvel.
+   Com rede vai sempre buscar a versão mais recente; a cópia guardada só serve quando a rede falha. */
+const CAIXA = 'mundos-adc0d046c6';
+const FICHEIROS = ['./', 'manifest.webmanifest', 'css/estudio.css', 'css/mundos.css', 'js/abc.js', 'js/agenda.js', 'js/arranque.js', 'js/boneco.js', 'js/cenas.js', 'js/config.js', 'js/criador.js', 'js/dados-casa.js', 'js/dados-ciencia.js', 'js/dados-corpo.js', 'js/dados-desporto.js', 'js/dados-linguas.js', 'js/dados-musica.js', 'js/dados-mutopia.js', 'js/estante.js', 'js/estudio-motor.js', 'js/guardar.js', 'js/instalar.js', 'js/jogador.js', 'js/leitor.js', 'js/m-casa.js', 'js/m-ciencia.js', 'js/m-corpo.js', 'js/m-desporto.js', 'js/m-estante.js', 'js/m-falar.js', 'js/m-instrumentos.js', 'js/m-musica.js', 'js/mundos.js', 'js/nucleo.js', 'js/nuvem.js', 'js/painel.js', 'js/pdf.js', 'js/pdf.trabalho.js', 'js/poses.js', 'js/rosto.js', 'icones/180.png', 'icones/192.png', 'icones/512.png', 'icones/mascara-512.png'];
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CAIXA).then(c => Promise.allSettled(FICHEIROS.map(f => c.add(f))))); });
+self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== CAIXA) await caches.delete(k); await self.clients.claim(); })()));
+/* a mesma pequena base que a página usa (estante.js) */
+const guarda = x => new Promise((ok, mal) => {
+  const r = indexedDB.open('mundos-ficheiros', 1);
+  r.onupgradeneeded = () => { for (const s of ['pastas', 'ficheiros', 'chegada']) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s); };
+  r.onerror = () => mal(r.error); r.onsuccess = () => { const t = r.result.transaction('chegada', 'readwrite'); t.objectStore('chegada').put(x, Date.now() + Math.random().toString(36).slice(2, 6)); t.oncomplete = () => { r.result.close(); ok(); }; t.onerror = () => mal(t.error); };
+});
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url); if (u.origin !== location.origin) return;
+  if (e.request.method === 'POST' && u.pathname.endsWith('/partilha')) { e.respondWith((async () => { try { const f = await e.request.formData(); for (const x of f.getAll('ficheiros')) if (x?.name) await guarda({nome: x.name, b: x}); } catch (x) { console.warn('partilha', x); } return Response.redirect('./#instrumentos-estante-chegou', 303); })()); return; }
+  if (e.request.method !== 'GET') return;
+  e.respondWith((async () => {
+    const c = await caches.open(CAIXA);
+    try { const r = await fetch(e.request); if (r.ok && r.status === 200) c.put(e.request, r.clone()).catch(() => {}); return r; }
+    catch (x) { const g = await c.match(e.request, {ignoreSearch: true}) || (e.request.mode === 'navigate' && await c.match('./')); if (g) return g; throw x; }
+  })());
+});

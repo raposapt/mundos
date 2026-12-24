@@ -46,6 +46,8 @@ async function abreEstudio(el, v, id) {
   if (v === 'pauta' && !await abcjs()) { el.innerHTML = `<div class="cartao"><h2>Pauta</h2><p>Não consegui carregar o desenhador de pautas. Recarrega a página; o resto do estúdio funciona à mesma.</p><a class="lig" href="#instrumentos-hoje">Voltar a Hoje ${ic('seta')}</a></div>`; return; }
   if (!el.isConnected) return;
   el.innerHTML = casca();
+  /* o que é partitura ou programa abre cá dentro, com o cabeçalho do Mundos; o resto continua a abrir à parte */
+  $('.estudio', el).addEventListener('click', e => { const a = e.target.closest('a[href^="http"]'), h = a && !e.ctrlKey && !e.metaKey && !e.shiftKey && M.porDentro(a.href); if (h) { e.preventDefault(); M.ir(h); } });
   let motor = null, vivo = true; M.aoSair(() => { vivo = false; try { motor?.para(); } catch {} });
   const porta = {
     loja, videos: CASA, view: area(v) || 'today', aula: p.aula,
@@ -58,6 +60,7 @@ async function abreEstudio(el, v, id) {
       try { if (location.hash !== h) history.replaceState(null, '', h); } catch {}
       M.marca('instrumentos', `${(NOMES[c] || [c])[0]}${titulo && s !== 'comprar' ? ': ' + titulo : ''}`, h);
       $$('.m-seps a').forEach(a => a.setAttribute('aria-current', a.dataset.v === s ? 'page' : 'false'));
+      queueMicrotask(() => vivo && minhas(el, s, c));
     },
     sessao(nome, min, res) {
       if (+min > 0) M.mudaDia(d => { d.musica = d.musica || {}; d.musica[nome] = (d.musica[nome] || 0) + +min; });
@@ -68,6 +71,17 @@ async function abreEstudio(el, v, id) {
   catch (x) { console.error(x); el.innerHTML = `<div class="cartao"><h2>O estúdio não abriu</h2><p>Recarrega a página. O que guardaste está nos dados do painel, não se perde.</p></div>`; }
 }
 
+/* na Biblioteca e no Conservatório, as tuas partituras aparecem primeiro */
+function minhas(el, s, c) {
+  $('[data-minhas]', el)?.remove(); if (s !== 'bib' && s !== 'cons') return;
+  const g = s === 'cons' && $('[data-grade][aria-pressed=true]', el)?.dataset.grade, r = M.estanteDe('instrumentos', c, g ? `${g}.º grau` : ''), alvo = $('#main > .panel', el); if (!alvo) return;
+  const nome = (NOMES[c] || [c])[0].toLowerCase(), d = document.createElement('section'); d.className = 'cartao minhas'; d.dataset.minhas = '';
+  if (g && !r.total) return;
+  d.innerHTML = `<h2>${g ? `As tuas partituras de ${g}.º grau` : `As tuas partituras de ${esc(nome)}`} <small>${r.total || ''}</small></h2>${r.total ? `<ul class="e-ls">${r.html}</ul>` : '<p>Ainda não tens nenhuma na estante.</p>'}<div class="acoes"><a class="bt cheio" href="#instrumentos-estante-de~${c}">${r.total > 8 ? `Ver as ${r.total}` : 'Abrir Partituras'} ${ic('seta')}</a></div>`;
+  g ? $('.grades', alvo)?.parentElement.insertAdjacentElement('afterend', d) || alvo.after(d) : alvo.before(d);
+  d.onclick = e => { const b = e.target.closest('[data-est]'); if (b) { const on = b.getAttribute('aria-pressed') !== 'true'; M.estante.poeMeu(b.dataset.est, {e: on ? 1 : undefined}); b.setAttribute('aria-pressed', on); } };
+}
+
 /* ---------- os instrumentos: os seis cursos do estúdio, mais os que juntares ---------- */
 const INS = () => {
   const meus = M.itens('instrumento');
@@ -76,12 +90,13 @@ const INS = () => {
 };
 M.vistas.instrumentos = (el, v, id, m) => {
   if (area(v)) return abreEstudio(el, v, id);
+  if (v === 'estante') return M.vistaEstante(el, 'instrumentos', id);
   if (v === 'metro') return metro(el);
   if (v === 'docs') return ligacoes(el);
   const l = INS(), a = l.find(x => x.id === id) || l.find(x => x.chave === curso()) || l[0];
-  M.marca('instrumentos', `${a.nome}${a.peca ? ': ' + a.peca : ''}`, `#instrumentos-sessao-${a.id}`);
+  M.marca('instrumentos', `${a.nome}${a.peca ? ': ' + a.peca : ''}`, `#instrumentos-sessao-${a.id}`); const ult = M.ultimasDe('instrumentos', a.chave);
   el.innerHTML = `<div class="chips">${l.map(x => `<a href="#instrumentos-sessao-${x.id}" ${x.id === a.id ? 'aria-pressed="true"' : ''}>${x.icone ? esc(x.icone) + ' ' : ''}${esc(x.nome)}</a>`).join('')}<button data-novo>${ic('mais')} Instrumento</button></div>
-  <div class="duas l"><div class="cartao cor"><h2>Onde ficaste</h2><form class="form" data-pos><label>Peça ou estudo<input name="peca" value="${esc(a.peca || '')}" placeholder="Invenção n.º 1, Bach"></label><div class="par"><label>Compassos<input name="comp" value="${esc(a.comp || '')}" placeholder="12 a 20"></label><label>Metrónomo<input name="bpm" type="number" min="30" max="240" value="${esc(a.bpm || '')}" placeholder="60"></label></div><label>O que falta<textarea name="falta" rows="2" placeholder="Mão esquerda sozinha até sair sem olhar">${esc(a.falta || '')}</textarea></label></form><p style="margin:10px 0 0">Guarda sozinho e abre aqui da próxima vez.</p></div>
+  <div class="duas l"><div class="cartao cor"><h2>Onde ficaste</h2><form class="form" data-pos><label>Peça ou estudo<input name="peca" value="${esc(a.peca || '')}" placeholder="Invenção n.º 1, Bach"></label><div class="par"><label>Compassos<input name="comp" value="${esc(a.comp || '')}" placeholder="12 a 20"></label><label>Metrónomo<input name="bpm" type="number" min="30" max="240" value="${esc(a.bpm || '')}" placeholder="60"></label></div><label>O que falta<textarea name="falta" rows="2" placeholder="Mão esquerda sozinha até sair sem olhar">${esc(a.falta || '')}</textarea></label></form><p style="margin:10px 0 0">Guarda sozinho e abre aqui da próxima vez.</p>${ult.length ? `<h3 style="margin-top:14px">Últimas partituras</h3><ul class="linhas">${ult.map(u => `<li><a href="${u.h}"><b>${esc(u.t)}</b><small>${esc([u.a, u.n > 1 ? `p. ${u.p} de ${u.n}` : ''].filter(Boolean).join(' · '))}</small></a></li>`).join('')}</ul>` : ''}</div>
   <div class="cartao"><h2>Sessão de estudo</h2><div data-s></div>${NOMES[a.chave] ? `<div class="acoes" style="margin-top:14px"><a class="bt" href="#instrumentos-hoje-${a.chave}">Plano de hoje ${ic('seta')}</a><a class="bt" href="#instrumentos-aulas-${a.chave}">Aulas de ${esc(a.nome.toLowerCase())}</a></div>` : ''}</div></div>
   <div class="cartao"><h2>Últimos dias</h2><div data-h></div></div>`;
   let t; const fm = $('[data-pos]', el);
@@ -98,6 +113,7 @@ function ligacoes(el) {
   el.innerHTML = `<div class="cartao cor"><h2>O estúdio está aqui dentro</h2><p style="margin:0">As aulas, a biblioteca, o conservatório e o guia de compra que estavam no site do Codex abrem nos separadores deste mundo. O progresso é o mesmo em todos os teus aparelhos.</p></div>
   <div class="cartao"><h2>Cadernos no computador</h2><p class="nota">Abrem o Obsidian, no computador onde tens o cofre «Notas».</p><div class="atalhos">${VAULT.map(([n, f]) => `<span class="atalho"><a href="obsidian://open?vault=Notas&file=${encodeURIComponent('08 Pessoal/Musica/' + n + '/' + f)}">${esc(n)}</a></span>`).join('')}<span class="atalho"><a href="zotero://select/library">Zotero</a></span></div></div>
   <div class="cartao"><h2>Partituras e exercícios</h2>${M.barraLigacoes('instrumentos', x => !x.site)}</div>`;
+  $$('.atalhos', el).at(-1).addEventListener('click', e => { const a = e.target.closest('a'), h = a && M.porDentro(a.href); if (h) { e.preventDefault(); M.ir(h); } });
 }
 /* ---------- metrónomo e bordão ---------- */
 function metro(el) {

@@ -1,11 +1,11 @@
 /* sw.js — só no site. Duas coisas: abrir sem rede, e receber os ficheiros do menu «Partilhar» do telemóvel.
    Com rede pergunta sempre ao servidor se há versão nova, para nunca misturar ficheiros de duas versões; a cópia guardada só serve quando a rede falha. */
-const CAIXA = 'mundos-52a2a77959';
+const CAIXA = 'mundos-131e991be7';
 const FICHEIROS = ['./', 'manifest.webmanifest', 'css/dossiers.css', 'css/estudio.css', 'css/mundos.css', 'css/pauta.css', 'js/abc.js', 'js/agenda.js', 'js/arranque.js', 'js/boneco.js', 'js/brief.js', 'js/cenas.js', 'js/config.js', 'js/criador.js', 'js/dados-casa.js', 'js/dados-ciencia.js', 'js/dados-corpo.js', 'js/dados-desporto.js', 'js/dados-linguas.js', 'js/dados-musica.js', 'js/dados-mutopia.js', 'js/dedos.js', 'js/dossiers.js', 'js/estante.js', 'js/estudio-motor.js', 'js/guardar.js', 'js/imslp.js', 'js/instalar.js', 'js/jogador.js', 'js/leitor.js', 'js/m-casa.js', 'js/m-ciencia.js', 'js/m-corpo.js', 'js/m-desporto.js', 'js/m-estante.js', 'js/m-falar.js', 'js/m-instrumentos.js', 'js/m-musica.js', 'js/mundos.js', 'js/nucleo.js', 'js/nuvem.js', 'js/painel.js', 'js/pauta.js', 'js/pdf.js', 'js/pdf.trabalho.js', 'js/poses.js', 'js/rosto.js', 'js/sons.js', 'js/tempo-arte.js', 'js/tempo.js', 'icones/180.png', 'icones/192.png', 'icones/512.png', 'icones/mascara-512.png'];
 /* os sons gravados são pesados: guardam-se quando se usam pela primeira vez, numa caixa que só muda se eles mudarem */
 const CAIXA_SONS = 'mundos-sons-cbc73e2978', eSom = p => /\/js\/som-[a-z]+\.js$/.test(p);
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CAIXA).then(c => Promise.allSettled(FICHEIROS.map(f => c.add(new Request(f, {cache: 'reload'})))))); });
-self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== CAIXA && k !== CAIXA_SONS) await caches.delete(k); await self.clients.claim(); })()));
+self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== CAIXA && k !== CAIXA_SONS && k !== 'arquivo-briefs') await caches.delete(k); await self.clients.claim(); })()));
 /* a mesma pequena base que a página usa (estante.js) */
 const guarda = x => new Promise((ok, mal) => {
   const r = indexedDB.open('mundos-ficheiros', 1);

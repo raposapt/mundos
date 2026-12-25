@@ -87,7 +87,8 @@ qualidade do ar, cada uma com a luz da hora que lá é. Tocar num cartão abre a
 próximos dias e os poluentes. As cidades e o serviço
 escolhem-se em *Editar*, dentro de cada cidade, ou nas Definições: Open-Meteo e MET Norway, sem
 conta; OpenWeather, WeatherAPI.com e AccuWeather, com a chave de cada pessoa, que fica só no
-aparelho dela. Dados do [Open-Meteo](https://open-meteo.com/) e do
+aparelho dela. Os pedidos saem do browser de cada um: quem publica o site não faz pedidos por
+ninguém. **Nunca ponhas uma chave tua no código.** Dados do [Open-Meteo](https://open-meteo.com/) e do
 [MET Norway](https://api.met.no/) (CC BY 4.0; ar: CAMS).
 
 ## Instalar e usar sem rede

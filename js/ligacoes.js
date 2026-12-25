@@ -6,6 +6,7 @@
      ficheiros {sobe(l, blob, nome, tipo, passo), baixa(l, ref, passo), apaga(l, ref)}
      ia        {modelos(l), pede(l, pedido)}
      artigos   {colecoes(l), itens(l, colecao)}
+     correio   {procura(l, q), le(l, id)}                                   só ler (vendas.js)
    Dentro do Claude este ficheiro não faz nada: lá mandam os conectores. */
 (() => {
 const M = window.M; if (window.claude?.use) return;

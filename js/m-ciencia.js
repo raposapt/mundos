@@ -28,7 +28,7 @@ ${M.lig ? correio() : `<div class="cartao"><h2>Correio e ficheiros</h2><div clas
     else if (b.dataset.fonte) { $$('[data-fonte]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); fonte($('[data-fonte-r]', el), b.dataset.fonte); } };
   if (!M.lig) fonte($('[data-fonte-r]', el), 'mail', true);
 }
-/* no site, o correio e as drives abrem à parte, já na conta certa: lê-los aqui pedia à Google uma verificação que não se justifica */
+/* no site, o correio e as drives abrem à parte, já na conta certa; do correio, só se lêem as vendas da Vinted e da OLX, e só se a pessoa o ligar (vendas.js) */
 function correio() {
   const L = M.lig, q = f => L.todas().filter(l => l.f === f), a = (t, u) => `<span class="atalho"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></span>`, g = q('google'), s = g.length ? g : [null], cu = l => l ? '?authuser=' + encodeURIComponent(l.nome) : '';
   return `<div class="cartao"><h2>Correio e ficheiros</h2><div class="atalhos">${s.map(l => a(l && g.length > 1 ? `Gmail, ${l.nome}` : 'Gmail', 'https://mail.google.com/mail/' + cu(l))).join('')}${a('Outlook', 'https://outlook.live.com/mail/')}${s.map(l => a(l && g.length > 1 ? `Drive, ${l.nome}` : 'Drive', 'https://drive.google.com/drive/' + cu(l))).join('')}${q('nextcloud').map(l => a('Nextcloud', l.base)).join('')}</div></div>`;

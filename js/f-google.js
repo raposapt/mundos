@@ -4,8 +4,11 @@
 (() => {
 const M = window.M, L = M.lig; if (!L) return;
 const {falha} = L, G = 'https://www.googleapis.com/', A = G + 'auth/', KID = 'mundos-google-id';
-const AMB = {agenda: A + 'calendar.readonly', escreve: A + 'calendar.events', dados: A + 'drive.appdata', ficheiros: A + 'drive.file'};
-const PARA = {agenda: 'ler os teus calendários', escreve: 'escrever no calendário', dados: 'guardar os dados do Mundos', ficheiros: 'guardar ficheiros na tua Drive'};
+const AMB = {agenda: A + 'calendar.readonly', escreve: A + 'calendar.events', dados: A + 'drive.appdata', ficheiros: A + 'drive.file', correio: A + 'gmail.readonly'};
+const PARA = {agenda: 'ler os teus calendários', escreve: 'escrever no calendário', dados: 'guardar os dados do Mundos', ficheiros: 'guardar ficheiros na tua Drive', correio: 'ler os e-mails da Vinted e da OLX'};
+/* a cada uso, um pedido pequeno que diz de quem é a conta, e a peça da Google que tem de estar activada */
+const GM = 'https://gmail.googleapis.com/gmail/v1/users/me/', CALE = [G + 'calendar/v3/calendars/primary?fields=id', 'Google Calendar API'], DRI = [G + 'drive/v3/about?fields=user(emailAddress)', 'Google Drive API'];
+const QUEM = {agenda: CALE, escreve: CALE, dados: DRI, ficheiros: DRI, correio: [GM + 'profile?fields=emailAddress', 'Gmail API']};
 const cid = () => (window.MUNDOS_GOOGLE || L.le(KID, '') || '').trim();
 
 /* ---------- entrar ---------- */
@@ -21,9 +24,9 @@ const janela = async (amb, dica, uso) => {
 };
 const fica = async (r, uso) => {
   const amb = String(r.scope || '').split(' ').filter(Boolean); if (amb.length && !amb.includes(AMB[uso])) throw falha('sem', `Faltou a autorização para ${PARA[uso]}. Tenta outra vez e deixa essa caixa marcada.`);
-  const c = {Authorization: 'Bearer ' + r.access_token}, q = await L.busca(['agenda', 'escreve'].includes(uso) ? G + 'calendar/v3/calendars/primary?fields=id' : G + 'drive/v3/about?fields=user(emailAddress)', {headers: c}, 'Google'), x = await q.json().catch(() => ({}));
-  if (!q.ok) throw falha('google', /has not been used|is disabled/i.test(x.error?.message || '') ? `Falta activar a ${['agenda', 'escreve'].includes(uso) ? 'Google Calendar API' : 'Google Drive API'} no teu projecto da Google.` : `A Google respondeu: ${x.error?.message || q.status}`);
-  const nome = x.id || x.user?.emailAddress || 'conta Google', id = 'google:' + nome, antes = L.uma(id); if (uso === 'escreve' && !antes) throw falha('outra', `Essa é a conta ${nome}, que ainda não tens aqui. Liga primeiro os calendários dela.`);
+  const c = {Authorization: 'Bearer ' + r.access_token}, q = await L.busca(QUEM[uso][0], {headers: c}, 'Google'), x = await q.json().catch(() => ({}));
+  if (!q.ok) throw falha('google', /has not been used|is disabled/i.test(x.error?.message || '') ? `Falta activar a ${QUEM[uso][1]} no teu projecto da Google.` : `A Google respondeu: ${x.error?.message || q.status}`);
+  const nome = x.id || x.user?.emailAddress || x.emailAddress || 'conta Google', id = 'google:' + nome, antes = L.uma(id); if (uso === 'escreve' && !antes) throw falha('outra', `Essa é a conta ${nome}, que ainda não tens aqui. Liga primeiro os calendários dela.`);
   return L.poe({id, f: 'google', nome, amb: [...new Set([...(antes?.amb || []), ...amb, AMB[uso]])], tok: r.access_token, ate: Date.now() + (Math.max(300, +r.expires_in || 3600) - 120) * 1000, falta: null});
 };
 /* ---------- a chave de uma hora ---------- */
@@ -41,7 +44,7 @@ const api = async (l, url, o = {}, segunda) => {
   if (r.status === 403 && /storageQuota/i.test(t)) throw falha('sem-espaco', 'A tua Drive está cheia.');
   if (r.status === 403 && /has not been used|is disabled/i.test(m)) throw falha('google', 'Falta activar essa API no teu projecto da Google.');
   if (r.status === 403 && /insufficient|scope/i.test(m)) throw falha('sem', 'Falta a autorização para isto. Liga outra vez, em Definições.');
-  throw falha(r.status === 404 ? 'longe' : r.status === 429 || r.status >= 500 ? 'unavailable' : 'google', r.status === 404 ? 'Já não está na tua Drive.' : `A Google respondeu com o erro ${r.status}${m ? ': ' + m : ''}.`, {http: r.status});
+  throw falha(r.status === 404 ? 'longe' : r.status === 429 || r.status >= 500 ? 'unavailable' : 'google', r.status === 404 ? url.startsWith(GM) ? 'Esse e-mail já não está no Gmail.' : 'Já não está na tua Drive.' : `A Google respondeu com o erro ${r.status}${m ? ': ' + m : ''}.`, {http: r.status});
 };
 const json = async (l, url, o) => (await api(l, url, o)).json();
 const corpo = o => ({headers: {'Content-Type': 'application/json'}, body: JSON.stringify(o)});
@@ -94,11 +97,24 @@ const ficheiros = {
   async uso(l) { const q = (await json(l, 'drive/v3/about?fields=storageQuota(limit,usage)')).storageQuota || {}; return {limite: +q.limit || 0, usado: +q.usage || 0}; }
 };
 
+/* ---------- correio, só para ler ---------- */
+const deB64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+const partes = p => p ? [p, ...(p.parts || []).flatMap(partes)] : [];
+/* o HTML passa a texto num documento à parte, que não corre nem vai buscar nada */
+const semHtml = h => { const d = new DOMParser().parseFromString(h.replace(/<(?:br|\/p|\/div|\/tr|\/h\d|\/li)\b[^>]*>/gi, '$&\n'), 'text/html'); d.querySelectorAll('style,script,title').forEach(x => x.remove()); return (d.body?.textContent || '').replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n[ \n]*/g, '\n').trim(); };
+const correio = {
+  procura: async (l, q) => ((await json(l, GM + 'messages?' + new URLSearchParams({q, maxResults: '100', fields: 'messages(id)'}))).messages || []).map(m => m.id),
+  async le(l, id) {
+    const m = await json(l, `${GM}messages/${enc(id)}?format=full&fields=id,internalDate,snippet,payload`), c = n => (m.payload?.headers || []).find(h => h.name.toLowerCase() === n)?.value || '', ps = partes(m.payload), de = t => ps.find(p => p.mimeType === t && p.body?.data)?.body.data;
+    const t = de('text/plain'), h = de('text/html'); return {id: m.id, de: c('from'), assunto: c('subject'), data: new Date(+m.internalDate), texto: t ? deB64(t) : h ? semHtml(deB64(h)) : m.snippet || ''};
+  }
+};
+
 /* ---------- o ID: enquanto não houver, mostram-se os passos ---------- */
 const origem = location.origin, C = 'https://console.cloud.google.com/';
 const guia = () => L.formulario('Ligar a Google', `<p>A Google só deixa um site ler a tua agenda ou a tua Drive com um identificador teu, que se cria uma vez e é grátis. São uns dez minutos, num computador.</p>
   <ol class="resp lg-passos"><li>Abre <a href="${C}projectcreate" target="_blank" rel="noopener">um projecto novo</a>, com o nome «Mundos», e carrega em «Criar».</li>
-  <li>Activa as duas peças: <a href="${C}apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Google Calendar API</a> e <a href="${C}apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API</a>. Em cada uma, confirma que o projecto lá em cima é o «Mundos» e carrega em «Activar».</li>
+  <li>Activa as duas peças: <a href="${C}apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Google Calendar API</a> e <a href="${C}apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API</a>. Para o Mundos ler as vendas da Vinted e da OLX, junta a <a href="${C}apis/library/gmail.googleapis.com" target="_blank" rel="noopener">Gmail API</a>. Em cada uma, confirma que o projecto lá em cima é o «Mundos» e carrega em «Activar».</li>
   <li>Abre a <a href="${C}auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> e carrega em «Começar». Nome da aplicação: Mundos. Em «Público-alvo» escolhe <b>Externo</b>. Põe o teu e-mail nos dois contactos.</li>
   <li>Em <a href="${C}auth/audience" target="_blank" rel="noopener">Público-alvo</a>, carrega em «Publicar aplicação», para ficar <b>em produção</b>. Assim a autorização não caduca ao fim de sete dias.</li>
   <li>Em <a href="${C}auth/clients" target="_blank" rel="noopener">Clientes</a>, «Criar cliente», tipo <b>Aplicação Web</b>. Em «Origens JavaScript autorizadas» junta ${L.copiavel(origem)}. Em «URIs de redireccionamento autorizados» junta ${L.copiavel(L.volta)}.</li>
@@ -107,7 +123,7 @@ const guia = () => L.formulario('Ligar a Google', `<p>A Google só deixa um site
   <p class="nota">Não é uma senha: fica neste aparelho e, se o puseres em js/config.js, serve para todos os teus aparelhos. Ao entrar, a Google avisa que não verificou esta aplicação. É a tua: «Avançadas» e «Aceder a Mundos».</p>`, async v => { L.grava(KID, v.id.trim()); return true; });
 
 L.fornecedor('google', {
-  nome: 'Google', sigla: 'G', agenda, dados, ficheiros, diz: {agenda: 'Google Agenda, uma conta de cada vez, quantas quiseres.', dados: 'Uma pasta escondida da tua Drive.', ficheiros: 'A pasta «Mundos» da tua Drive.'},
+  nome: 'Google', sigla: 'G', agenda, dados, ficheiros, correio, diz: {agenda: 'Google Agenda, uma conta de cada vez, quantas quiseres.', dados: 'Uma pasta escondida da tua Drive.', ficheiros: 'A pasta «Mundos» da tua Drive.', correio: 'O Gmail onde recebes os e-mails da Vinted e da OLX.'},
   temId: () => !!cid(), prepara: () => { if (cid()) gis().catch(() => {}); }, guia,
   /* l: uma conta que já cá está, para lhe juntar um uso ou voltar a entrar */
   async liga(uso, l) {
@@ -115,7 +131,7 @@ L.fornecedor('google', {
     if (!cid()) { if (!await guia()) return null; }
     return fica(await janela(AMB[uso], l?.nome, uso), uso);
   },
-  entra: async l => { delete falhouEm[l.id]; const r = await janela(l.amb.join(' '), l.nome, l.amb.includes(AMB.agenda) ? 'agenda' : l.amb.includes(AMB.dados) ? 'dados' : 'ficheiros'); return fica(r, l.amb.includes(AMB.agenda) ? 'agenda' : l.amb.includes(AMB.dados) ? 'dados' : 'ficheiros'); },
+  entra: async l => { delete falhouEm[l.id]; const uso = ['agenda', 'dados', 'ficheiros', 'correio'].find(u => l.amb.includes(AMB[u])); return fica(await janela(l.amb.join(' '), l.nome, uso), uso); },
   chega: (r, p) => fica(r, p.uso), tem: (l, uso) => (l.amb || []).includes(AMB[uso]),
   /* desligar aqui não tira o acesso aos outros aparelhos; quem quiser cortar tudo fá-lo na conta */
   cortar: 'https://myaccount.google.com/permissions'

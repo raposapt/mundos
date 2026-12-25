@@ -1,0 +1,173 @@
+/* vendas.js — lê os e-mails de venda e de envio da Vinted e da OLX, marca a peça como vendida em Roupa e põe o prazo de envio na agenda.
+   Só lê: não apaga, não arquiva, não marca como lido. De cada e-mail fica guardado o nome da peça, a loja, as datas e o identificador;
+   nunca a morada, o nome de quem comprou ou o texto.
+   Dentro do Claude vai pelo conector do Gmail; no site, pelas contas ligadas para o «correio» (f-google.js).
+   Cada venda é um registo itens/venda-<id do e-mail> = {tipo, loja, nome, peca, vendida, prazo, estimado, estado, msgs}. */
+(() => {
+const M = window.M, {$, esc, ic} = M, CLAUDE = !!window.claude?.use, L = M.lig;
+const lisa = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
+
+/* ---------- perceber um e-mail ---------- */
+/* o domínio tem de ser mesmo o da loja: há muita burla com nomes parecidos */
+const DOMINIOS = [['Vinted', /@(?:[\w-]+\.)*vinted\.(?:pt|com|es|fr)$/], ['OLX', /@(?:[\w-]+\.)*olx\.pt$/]];
+const PROCURA = 'from:(vinted.pt OR vinted.com OR vinted.es OR vinted.fr OR olx.pt) newer_than:30d';
+const lojaDe = de => { const e = (String(de || '').match(/<([^<>]+)>\s*$/)?.[1] || String(de || '')).trim().toLowerCase(); return DOMINIOS.find(([, r]) => r.test(e))?.[0] || ''; };
+/* só pelo assunto, e por esta ordem. «A tua encomenda foi enviada» também chega a quem compra: por isso, enviada e cancelada só contam para uma venda que já cá esteja */
+const TIPOS = [
+  ['cancelada', /cancelad|cancelamento|cancell?ed/],
+  ['enviada', /foi (?:enviad|expedid|entregue|depositad)|a caminho|em transito|venda (?:concluida|finalizada)|transac?cao concluida|has been (?:shipped|delivered)|is on its way/],
+  ['venda', /\bvendeste\b|\b(?:teu|tua) (?:artigo|anuncio|produto|peca)\b.{0,90}\bfoi vendid|\btens uma venda\b|(?:tens|recebeste) uma nova encomenda\b|\bnova venda\b|\bcompr(?:ou|aram) o teu\b|you(?:'ve| have)? sold\b/],
+  ['etiqueta', /etiqueta de envio|guia de (?:envio|transporte)|nao te esquecas de enviar|(?:lembrete|falta|prazo|tempo).{0,30}\benvi|\benvia (?:o teu|a tua|ja|agora)\b|shipping label/]];
+const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], MESI = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const DATA = String.raw`(?:(\d{4})-(\d\d)-(\d\d)|(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}|\d\d))?|(\d{1,2})\.?º? (?:de )?([a-z]{3,9})\.?(?:,? (?:de )?(\d{4}))?)`;
+const PRAZO = new RegExp(String.raw`\b(?:ate|antes d[eo]|prazo|data[- ]limite|by|before)\b(?: de envio)?(?: (?:e|ao|a|o|dia|as|\d{1,2}[:h]\d{2}|de|do))*:? ?(?:(?:segunda|terca|quarta|quinta|sexta|sabado|domingo|mon|tues|wednes|thurs|fri|satur|sun)(?:-feira|day)?,? )?(?:dia )?${DATA}`, 'g');
+const mais = (iso, n) => M.iso(M.mais(M.deIso(iso), n));
+/* sem contar os feriados: o prazo calculado fica, quando muito, um dia adiantado */
+const uteis = (iso, n) => { let d = M.deIso(iso); while (n > 0) { d = M.mais(d, 1); if (M.diaSem(d) < 6) n--; } return M.iso(d); };
+function dataDe(m, base) {
+  let [a, me, d] = m[1] ? [+m[1], +m[2], +m[3]] : m[4] ? [+m[6] || 0, +m[5], +m[4]] : [+m[9] || 0, 0, +m[7]];
+  if (m[8]) { const k = m[8].slice(0, 3), i = MES.indexOf(k); me = (i < 0 ? MESI.indexOf(k) : i) + 1; }
+  if (a && a < 100) a += 2000; if (!me || me > 12 || !d || d > 31) return '';
+  const y = +base.slice(0, 4);
+  for (const ano of a ? [a] : [y, y + 1]) { const x = new Date(ano, me - 1, d); if (x.getDate() !== d) continue; const s = M.iso(x); if (s >= base && s <= mais(base, 30)) return s; }
+  return '';
+}
+/* o prazo é a data que vem a seguir a «até», e só numa frase que fale de enviar: a da entrega a quem comprou não serve */
+function prazoDe(t, base) {
+  for (const m of t.matchAll(PRAZO)) {
+    const antes = t.slice(Math.max(0, m.index - 90), m.index).split(/[.!?] /).pop(), depois = t.slice(m.index + m[0].length, m.index + m[0].length + 50).split(/[.!?] /)[0];
+    if (!/envi|expedi|deposit|despach|ship|send|\bpost\b/.test(antes + ' ' + m[0] + ' ' + depois) || /entrega prevista|chega|recebe/.test(antes)) continue;
+    const d = dataDe(m, base); if (d) return {prazo: d};
+  }
+  const u = t.match(/(?:envi|expedi|deposit|despach|prazo|ship|send)[^.!?]{0,80}?\b(\d{1,2}) (dias uteis|dias|working days|business days|days)\b/) || t.match(/\b(\d{1,2}) (dias uteis|dias|working days|business days|days)\b[^.!?]{0,40}?(?:para|to) (?:o |a )?(?:envi|expedi|deposit|despach|ship|send)/);
+  if (u && +u[1] > 0 && +u[1] <= 30) return {prazo: /uteis|working|business/.test(u[2]) ? uteis(base, +u[1]) : mais(base, +u[1]), estimado: 1};
+  return {};
+}
+const limpa = s => { const t = String(s || '').replace(/[*_]{1,2}/g, '').replace(/\s+/g, ' ').replace(/^[\s"«“'‘]+|[\s"»”'’.,!:;]+$/g, '').trim().slice(0, 80); return t.length < 3 || /^https?:/i.test(t) || /^(?:um|uma|o|a|os|as|o teu|a tua|este|esta|your|an?)?\s*(?:artigos?|itens|item|pecas?|anuncios?|produtos?|encomendas?|vendas?)\b(?:\s+(?:na|no|da|do|on)\s.*)?$/.test(lisa(t)) ? '' : t; };
+function nomeDe(assunto, texto) {
+  const tenta = (s, ...rs) => { for (const r of rs) { const x = limpa(s.match(r)?.[1]); if (x) return x; } return ''; };
+  return tenta(assunto, /["«“]([^"»”]{3,80})["»”]/, /(?:vend|sold|encomenda|etiqueta)[^:]*:\s*(.{3,80})$/i, /vendeste\s+(?:o teu artigo\s+|o artigo\s+)?(.{3,80}?)(?:\s+(?:na|no|por|a)\s+.*)?$/i)
+    || tenta(texto, /(?:artigo|an[úu]ncio|vendeste|vendid[oa]|sold)\b[^\n"«“]{0,30}["«“]([^"»”\n]{3,80})["»”]/i, /(?:^|\n)[ \t*]*(?:artigo|an[úu]ncio|produto|t[íi]tulo|item)[ \t*]*:[ \t*]*\n?[ \t]*([^\n]{3,80})/i);
+}
+/* {de, assunto, texto, data: Date} → {loja, tipo, nome, dia, prazo, estimado}, ou nada se não for de uma venda */
+function percebe({de, assunto, texto, data}) {
+  const loja = lojaDe(de), a = lisa(assunto); if (!loja || /\?\s*$|favorit|que gost|levantar|recolher/.test(a)) return null;   /* perguntas de publicidade, avisos de favoritos e compras por levantar */
+  const tipo = TIPOS.find(([, r]) => r.test(a))?.[0]; if (!tipo) return null;
+  const dia = M.iso(data), r = {loja, tipo, nome: nomeDe(String(assunto || ''), String(texto || '')), dia};
+  if (tipo === 'venda' || tipo === 'etiqueta') Object.assign(r, prazoDe(lisa(assunto + '. ' + texto), dia));
+  /* a Vinted dá cinco dias úteis a contar da compra (vinted.pt/help); da OLX não há um prazo público, e não se inventa */
+  if (tipo === 'venda' && !r.prazo && loja === 'Vinted') Object.assign(r, {prazo: uteis(dia, 5), estimado: 1});
+  return r;
+}
+
+/* ---------- que peça é ---------- */
+const VAZIAS = new Set(['para', 'com', 'sem', 'das', 'dos', 'uma', 'por', 'tamanho', 'tam', 'the', 'and', 'como', 'novo', 'nova']);
+const palavras = s => new Set(lisa(s).split(/[^a-z0-9]+/).filter(p => (p.length > 2 || /^\d+$/.test(p)) && !VAZIAS.has(p)).map(p => p.length > 3 ? p.replace(/s$/, '') : p));
+const contem = (a, b) => [...a].every(p => b.has(p));
+/* certeza: o mesmo nome, ou todas as palavras de um (duas, pelo menos) dentro do outro */
+const mesma = (a, b) => { if (!a || !b) return false; if (lisa(a) === lisa(b)) return true; const x = palavras(a), y = palavras(b); return (x.size > 1 && contem(x, y)) || (y.size > 1 && contem(y, x)); };
+const frase = (nome, texto) => palavras(nome).size > 1 && ` ${lisa(texto).replace(/[^a-z0-9]+/g, ' ')} `.includes(` ${lisa(nome).replace(/[^a-z0-9]+/g, ' ').trim()} `);
+/* à venda, ou marcada à mão há pouco como vendida */
+const candidatas = dia => M.itens('roupa').filter(x => x.lista === 'vender' && !x.venda && (!x.fim || x.fim >= mais(dia, -7)));
+/* só escolhe sozinho se houver uma única peça possível; havendo dúvida, pergunta-se */
+function pecaDe(r, texto) { const c = candidatas(r.dia), l = c.filter(x => r.nome ? mesma(x.nome, r.nome) : frase(x.nome, texto)), i = l.filter(x => r.nome && lisa(x.nome) === lisa(r.nome)); return i.length === 1 ? i[0] : l.length === 1 ? l[0] : null; }
+
+/* ---------- guardar ---------- */
+const vendas = () => M.itens('venda'), muda = (id, v) => M.junta('itens/' + id, v);
+const marca = (id, peca, venda) => { const x = M.le('itens/' + peca); if (x) { M.junta('itens/' + peca, {venda: id, fim: x.fim || venda.vendida, onde: venda.loja}); muda(id, {peca}); } };
+const solta = v => { const x = v.peca && M.le('itens/' + v.peca); if (x?.venda === v.id) M.junta('itens/' + v.peca, {venda: '', fim: '', onde: ''}); };
+function aplica(m, r) {
+  const texto = `${m.assunto}\n${m.texto}`, todas = vendas(); if (todas.some(v => v.msgs?.includes(m.id))) return '';
+  const nomeV = v => (v.peca && M.le('itens/' + v.peca)?.nome) || '', dela = v => r.nome ? mesma(v.nome, r.nome) || mesma(nomeV(v), r.nome) : frase(v.nome, texto) || frase(nomeV(v), texto);
+  const loja = todas.filter(v => v.loja === r.loja && v.vendida <= r.dia && v.vendida >= mais(r.dia, -30)), abertas = loja.filter(v => v.estado === 'porenviar');
+  const junta = (v, x) => { muda(v.id, {...x, msgs: [...(v.msgs || []), m.id]}); return r.tipo; };
+  if (r.tipo === 'enviada' || r.tipo === 'cancelada') { const l = abertas.filter(dela); if (l.length !== 1) return ''; if (r.tipo === 'cancelada') solta(l[0]); return junta(l[0], {estado: r.tipo, fechada: r.dia, ...(r.tipo === 'cancelada' ? {peca: ''} : {})}); }
+  if (r.tipo === 'etiqueta') {
+    const l = abertas.filter(dela), v = l.length === 1 ? l[0] : !r.nome && !l.length && abertas.length === 1 ? abertas[0] : null;
+    /* um prazo escrito no e-mail vale mais do que um calculado; o que a pessoa escolheu à mão não muda */
+    if (v) return junta(v, r.prazo && !v.meu && (!r.estimado || !v.prazo) ? {prazo: r.prazo, estimado: r.estimado || 0} : {});
+    if (l.length || !r.nome || loja.some(dela)) return '';
+  }
+  const id = 'venda-' + String(m.id).replace(/[^\w]/g, ''), v = {tipo: 'venda', loja: r.loja, nome: r.nome, peca: '', vendida: r.dia, prazo: r.prazo || '', estimado: r.estimado || 0, estado: 'porenviar', msgs: [m.id]};
+  const p = pecaDe(r, texto); M.poeItem({id, ...v}); if (p) marca(id, p.id, v); return 'venda';
+}
+
+/* ---------- ler o correio ---------- */
+const KV = 'mundos-vendas-lidos';   /* só neste aparelho: os e-mails já vistos, para não os pedir outra vez */
+const vistos = () => { try { return JSON.parse(localStorage.getItem(KV)) || []; } catch { return []; } };
+const contas = () => L ? L.todas('correio').filter(l => L.tem(l, 'correio')) : [];
+const ligado = () => M.cfg('vendasMail', false) && (CLAUDE || contas().length > 0);
+const doClaude = async ja => {
+  const r = await M.liga.chama('Gmail', 'search_threads', {query: PROCURA, pageSize: 50, view: 'THREAD_VIEW_MINIMAL'}), out = []; let n = 0;
+  for (const t of r?.threads || []) {
+    const c = t.messages || []; n += Math.max(c.length, +t.messageCount || 0); if (c.length && c.length >= (+t.messageCount || 0) && c.every(m => ja.has(m.id))) continue;
+    const x = await M.liga.chama('Gmail', 'get_thread', {threadId: t.id, messageFormat: 'PLAIN_TEXT'});
+    for (const m of x?.messages || []) if (!ja.has(m.id)) out.push({id: m.id, de: m.sender, assunto: m.subject || '', texto: m.plaintextBody || m.snippet || '', data: new Date(m.date || +m.internalDate)});
+  }
+  return {n, out};
+};
+const doSite = async ja => { const out = []; let n = 0; for (const l of contas()) { const c = L.f(l).correio, ids = await c.procura(l, PROCURA); n += ids.length; for (const id of ids) if (!ja.has(id)) out.push(await c.le(l, id)); } return {n, out}; };
+let aLer = null, erro = '', lido = 0, quantos = 0;
+const pronto = () => CLAUDE ? M.chegou.has('itens') : ['sim', 'local'].includes(M.sinc);   /* antes de chegarem os dados, uma venda já tratada parecia nova */
+const le = () => aLer = aLer || (async () => {
+  try {
+    if (!pronto()) throw {pt: 'Ainda estou à espera dos teus dados. Tenta daqui a pouco.'};
+    const antes = vistos(), ja = new Set([...antes, ...vendas().flatMap(v => v.msgs || [])]), {n, out} = await (CLAUDE ? doClaude : doSite)(ja), novas = [];
+    for (const m of out.filter(m => !isNaN(m.data)).sort((a, b) => a.data - b.data)) { const r = percebe(m); if (r && aplica(m, r) === 'venda') novas.push(m.id); }
+    try { localStorage.setItem(KV, JSON.stringify([...antes, ...out.map(m => m.id)].slice(-600))); } catch {}
+    /* ao fim de três meses, a venda já não faz falta; a peça continua marcada como vendida */
+    for (const v of vendas()) if (v.vendida < mais(M.iso(), -90)) M.tiraItem(v.id);
+    erro = ''; lido = Date.now(); quantos = n; if (CLAUDE) M.liga.pode('Gmail');
+    if (novas.length) M.avisa(novas.length === 1 ? 'Há uma venda nova. O envio já está na agenda.' : `Há ${novas.length} vendas novas. Os envios já estão na agenda.`, 'Ver', () => M.ir('roupa-vender'));
+    return novas.length;
+  } catch (e) { erro = e?.pt || 'Não consegui ler os e-mails das vendas.'; console.warn('vendas', e); throw {pt: erro}; }
+  finally { aLer = null; M.toca('~vendas'); }
+})();
+
+/* ---------- na agenda ---------- */
+const nome = v => (v.peca && M.le('itens/' + v.peca)?.nome) || v.nome || 'Artigo da ' + v.loja;
+const porEnviar = () => { const h = M.iso(); return vendas().filter(v => v.estado === 'porenviar' && (v.prazo ? v.prazo >= mais(h, -7) : v.vendida >= mais(h, -14))).sort((a, b) => (a.prazo || '9').localeCompare(b.prazo || '9')); };
+const quando = v => { const h = M.iso(); if (!v.prazo) return 'prazo por confirmar'; const d = M.deIso(v.prazo), t = v.prazo < h ? `o prazo acabou a ${d.getDate()} de ${M.MESES[d.getMonth()]}` : v.prazo === h ? 'até hoje' : v.prazo === mais(h, 1) ? 'até amanhã' : 'até ' + M.porExtenso(d); return t + (v.estimado ? ' (calculado)' : ''); };
+const enviei = id => { const antes = M.le('itens/' + id); if (!antes) return; muda(id, {estado: 'enviada', fechada: M.iso()}); M.avisa('Marcada como enviada.', 'Desfazer', () => M.poe('itens/' + id, antes)); };
+/* as linhas do cimo da agenda, todos os dias até a peça seguir */
+const linhas = () => { const h = M.iso(), l = porEnviar(); return l.length ? `<ul class="p-envios">${l.map(v => `<li${v.prazo && v.prazo <= h ? ' class="ja"' : ''}><a href="#roupa-vender"><b>Enviar ${esc(nome(v))}</b><small>${esc(v.loja)}, ${esc(quando(v))}</small></a><button class="bt" data-enviei="${esc(v.id)}" aria-label="Já enviei ${esc(nome(v))}">Já enviei</button></li>`).join('')}</ul>` : ''; };
+
+/* ---------- em Roupa, Vender ---------- */
+const ESTADO = {enviada: 'enviada', cancelada: 'venda cancelada'};
+function monta(el) {
+  const linha = v => { const ab = v.estado === 'porenviar', c = v.peca ? [] : M.itens('roupa').filter(x => x.lista === 'vender' && !x.venda), m = /^[\w-]+$/.test(v.msgs?.[0] || '') ? v.msgs[0] : '';
+    return `<li><span><b>${esc(nome(v))}</b><small>${esc(v.loja)}, ${esc(ab ? quando(v) : ESTADO[v.estado])}${m ? ` · <a href="https://mail.google.com/mail/#all/${m}" target="_blank" rel="noopener">e-mail</a>` : ''}</small></span>
+    ${v.peca || v.estado === 'cancelada' || !c.length ? '' : `<select data-peca="${esc(v.id)}" aria-label="Que peça é ${esc(nome(v))}"><option value="">Que peça é?</option>${c.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join('')}</select>`}
+    ${ab ? `<input type="date" data-prazo="${esc(v.id)}" value="${esc(v.prazo)}" aria-label="Prazo de envio de ${esc(nome(v))}"><button class="bt" data-enviei="${esc(v.id)}">Já enviei</button><button class="ic" data-nao="${esc(v.id)}" aria-label="Não é uma venda minha: ${esc(nome(v))}">${ic('x')}</button>` : v.estado === 'enviada' ? `<button class="bt" data-volta="${esc(v.id)}">Afinal não</button>` : ''}</li>`; };
+  const pinta = () => {
+    if (el.contains(document.activeElement) && document.activeElement.matches('select,input')) return;
+    const on = ligado(), l = vendas().filter(v => v.estado !== 'ignorada').sort((a, b) => (a.estado === 'porenviar' ? 0 : 1) - (b.estado === 'porenviar' ? 0 : 1) || b.vendida.localeCompare(a.vendida)), ab = l.filter(v => v.estado === 'porenviar').sort((a, b) => (a.prazo || '9').localeCompare(b.prazo || '9')), fe = l.filter(v => v.estado !== 'porenviar');
+    el.innerHTML = `<h2>Vendas por enviar</h2>${ab.length ? `<ul class="linhas r-vendas">${ab.map(linha).join('')}</ul>` : on ? `<p>Não há nada por enviar.</p>` : ''}
+    ${on ? `<p class="nota" role="status">${aLer ? 'A ler os e-mails…' : erro ? esc(erro) : lido ? (quantos ? `Vi ${quantos} ${quantos === 1 ? 'e-mail' : 'e-mails'} da Vinted e da OLX dos últimos 30 dias.` : 'Neste Gmail não há e-mails da Vinted nem da OLX dos últimos 30 dias. Confirma que é este o endereço que usas lá.') : ''}</p><div class="acoes"><button class="bt" data-ler ${aLer ? 'disabled' : ''}>${ic('repetir')} Ler agora</button><button class="lig" data-parar>Deixar de ler</button></div>`
+      : `<p>Quando venderes na Vinted ou na OLX, o Mundos pode ler o e-mail da venda, marcar aqui a peça como vendida e pôr o envio na agenda.</p><p class="nota">${CLAUDE ? 'Procura no teu Gmail' : 'A Google só tem uma autorização, que abrange o correio todo. O Mundos pede'} só os e-mails da Vinted e da OLX, e só os lê: não apaga nem muda nada.</p><button class="bt cheio" data-ligar>Ler as vendas no Gmail</button>`}
+    ${fe.length ? `<details><summary>Tratadas (${fe.length})</summary><ul class="linhas r-vendas">${fe.map(linha).join('')}</ul></details>` : ''}`;
+  };
+  pinta(); for (const p of ['itens/', '~vendas', 'estado/geral']) M.quando(p, pinta);
+  const vai = () => { le().catch(() => {}); pinta(); };
+  el.onclick = async e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
+    if (x.enviei) enviei(x.enviei); else if (x.volta) muda(x.volta, {estado: 'porenviar', fechada: ''});
+    else if (x.nao) { const v = {...M.le('itens/' + x.nao), id: x.nao}, {id: _, ...antes} = v, p = v.peca && M.le('itens/' + v.peca); solta(v); muda(v.id, {estado: 'ignorada', peca: ''}); M.avisa('Tirada da agenda.', 'Desfazer', () => { if (p) M.poe('itens/' + v.peca, p); M.poe('itens/' + v.id, antes); }); }
+    else if ('ler' in x) vai(); else if ('parar' in x) { M.poeCfg('vendasMail', false); M.avisa('Deixei de ler os e-mails das vendas.'); }
+    else if ('ligar' in x) { M.poeCfg('vendasMail', true); if (CLAUDE || contas().length) vai(); else L.junta('correio', 'Ler as vendas no correio'); } };
+  el.onchange = e => { const t = e.target, x = t.dataset; t.blur();
+    if (x.peca && t.value) { marca(x.peca, t.value, M.le('itens/' + x.peca)); M.avisa('Peça marcada como vendida.'); }
+    else if (x.prazo) { muda(x.prazo, {prazo: t.value, estimado: 0, meu: 1}); M.avisa(t.value ? 'Prazo guardado.' : 'Prazo tirado.'); } };
+}
+
+M.vendas = {percebe, aplica, le, linhas, enviei, monta, ligado};
+
+/* no site, a conta liga-se em Definições, Ligações, como as outras */
+if (L?.partes) {
+  L.partes.splice(L.partes.length - 1, 0, ['correio', () => { const l = contas(), on = M.cfg('vendasMail', false);
+    return `<h2>Vendas no correio</h2><p class="nota">O Mundos lê os e-mails de venda da Vinted e da OLX, marca a peça como vendida em Roupa e põe o envio na agenda. A autorização da Google abrange o correio todo, mas só se pedem os e-mails destas duas lojas, e só para ler.</p>${l.length ? `<ul class="linhas">${l.map(x => `<li><span><b>${esc(L.nome(x))}</b><small>${x.falta ? 'Pede que entres outra vez' : on ? 'A ler' : 'Parado'}</small></span>${x.falta ? `<button class="bt" data-entra="${esc(x.id)}">Voltar a entrar</button>` : ''}</li>`).join('')}</ul>` : ''}<div class="acoes"><button class="bt" data-junta="correio">${ic('mais')} ${l.length ? 'Outra conta' : 'Ligar o Gmail'}</button><a class="bt" href="#roupa-vender">Ver as vendas ${ic('seta')}</a></div>`; }]);
+  L.quandoLiga('correio', l => { M.poeCfg('vendasMail', true); L.pinta(); return le().then(n => n || M.avisa(quantos ? 'Gmail ligado. Não há vendas novas.' : `Gmail ligado. Em ${l.nome} não há e-mails da Vinted nem da OLX dos últimos 30 dias.`), e => M.avisa(e.pt)); });
+}
+/* ao abrir e, com a página à vista, de meia em meia hora */
+const ronda = () => { if (document.visibilityState === 'visible' && ligado() && pronto() && Date.now() - lido > 18e5) le().catch(() => {}); };
+const s = setInterval(() => { if (!pronto()) return; clearInterval(s); ronda(); setInterval(ronda, 3e5); document.addEventListener('visibilitychange', ronda); }, 1000);
+})();

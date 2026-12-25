@@ -72,6 +72,13 @@ abrir:
 Este repositório não tem partituras nenhumas, nem deve ter. As de cada pessoa ficam na pasta,
 no aparelho ou na Drive dela.
 
+## Brief da manhã
+
+O brief traz coisas pessoais, por isso nunca entra neste repositório. O site lê-o de `brief.json`,
+num repositório **privado** teu, com uma chave do GitHub que só lê esse repositório. Liga-se em
+*Definições → Brief da manhã*, em cada aparelho; a chave fica só no aparelho. O ficheiro tem
+`dia`, `titulo`, `actos`, `atencao`, `resolvido`, `seccoes` e `gerado`, só em texto.
+
 ## Espectáculos e listas
 
 Um **espectáculo**, em Instrumentos ou em Voz e coro, é uma lista ordenada que aponta para as tuas

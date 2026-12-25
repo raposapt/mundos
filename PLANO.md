@@ -42,6 +42,11 @@ experimentar. Guarda este plano no repositório como PLANO.md e risca o que for 
   espectáculos, sem perder o que já marquei.~~
 - ~~Livros, filmes e música: o mesmo, com o nome «Listas».~~
 
+## Depois da fase 1: brief da manhã no site
+
+- ~~O site mostra o brief, lido de um repositório privado meu. Nada pessoal no repositório público.~~
+- Criar o repositório privado e a chave, e pôr a tarefa da manhã a escrever também lá.
+
 ## Fase 2. Ligações (Definições → Ligações)
 
 - Cada pessoa decide quantos fornecedores liga e para quê: calendários, dados do Mundos,

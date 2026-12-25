@@ -32,7 +32,9 @@ try { const x = JSON.parse(localStorage.getItem(K)); if (x?.f) dados = x; } catc
 const pedidos = () => { const d = M.iso(), m = d.slice(0, 7); let x = {}; try { x = JSON.parse(localStorage.getItem(KP)) || {}; } catch {} return {d, m, h: x.d === d ? x.h : {}, t: x.m === m ? x.t : {}}; };
 const conta = (f, n = 1) => { const x = pedidos(); x.h[f] = (x.h[f] || 0) + n; x.t[f] = (x.t[f] || 0) + n; try { localStorage.setItem(KP, JSON.stringify(x)); } catch {} };
 const DONO = {'api.open-meteo.com': 'om', 'air-quality-api.open-meteo.com': 'om', 'geocoding-api.open-meteo.com': 'om', 'api.met.no': 'met', 'api.openweathermap.org': 'owm', 'api.weatherapi.com': 'wapi', 'dataservice.accuweather.com': 'accu'};
-const json = async (u, o = {}) => { const v = new URL(u); conta(DONO[v.host], (v.searchParams.get('latitude') || '').split(',').length); const r = await fetch(u, {...o, signal: AbortSignal.timeout?.(12000)}); if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), {http: r.status}); return r.json(); };
+const json = async (u, o = {}) => { const v = new URL(u); conta(DONO[v.host], (v.searchParams.get('latitude') || '').split(',').length); let t; const prazo = new Promise((_, mal) => { t = setTimeout(() => mal(new Error('o serviço demorou')), 12000); });
+  /* o prazo conta-se cá fora, e não com um AbortSignal: há janelas que passam os pedidos por mensagem, e esse não passa */
+  const pedido = fetch(u, o).then(r => { if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), {http: r.status}); return r.json(); }); return Promise.race([pedido, prazo]).finally(() => clearTimeout(t)); };
 const varias = async (u, cs, q) => { const j = await json(`${u}?latitude=${cs.map(c => c.lat)}&longitude=${cs.map(c => c.lon)}&${q}&timezone=auto&timeformat=unixtime`); return Array.isArray(j) ? j : [j]; };
 /* nascer e pôr do sol, para os serviços que não os dão */
 const RAD = Math.PI / 180, sen = x => Math.sin(x * RAD), cosn = x => Math.cos(x * RAD);
@@ -123,10 +125,12 @@ function ve(id) {
 /* ---------- a tira de cidades ---------- */
 const telas = {}; /* o último desenho de cada cidade: voltar ao painel não o refaz */
 const ponto = (n, v, e) => v == null ? '' : `<span style="--e:${e(v)[2]}">${n} ${Math.round(v)}</span>`;
+/* de três em três horas, quando a tira é larga */
+const proximas = v => { const l = v.horas.filter((_, i) => i % 3 === 2).slice(0, 5); return l.length > 2 ? `<span class="t-pr">${l.map(x => `<span><time>${horaEm(x.em, v.z).slice(0, 2)}h</time><b>${g(x.t)}</b></span>`).join('')}</span>` : ''; };
 function cartao(c) {
   const v = ve(c.id);
   if (!v) return `<span class="t-q vazio"><b>${esc(c.nome)}</b><i>–</i><em>${falhou ? (semChave ? 'Falta a tua chave' : 'Sem ligação. Repetir') : 'A ler o céu…'}</em></span>`;
-  return `<span class="t-q${v.fase === 'night' ? ' noite' : ''}"><b>${esc(c.nome)}</b><i>${g(v.t)}<sup>C</sup></i><span class="t-m">${ponto('UV', v.uv, uvDe)}${ponto('Ar', v.ar?.i, arDe)}</span></span>`;
+  return `<span class="t-q${v.fase === 'night' ? ' noite' : ''}"><b>${esc(c.nome)}</b><i>${g(v.t)}<sup>C</sup></i><span class="t-x">${esc(v.ceu)}, ${v.parc ? 'até' : 'máxima'} ${g(v.hi)}, mínima ${g(v.lo)}</span><span class="t-m">${ponto('UV', v.uv, uvDe)}${ponto('Ar', v.ar?.i, arDe)}</span>${proximas(v)}</span>`;
 }
 const resumo = (c, v) => v ? `${c.nome}: ${g(v.t)}C, ${v.ceu.toLowerCase()}${v.uv == null ? '' : `, índice UV ${Math.round(v.uv)}, ${uvDe(v.uv)[1].toLowerCase()}`}${v.ar ? `, qualidade do ar ${Math.round(v.ar.i)}, ${arDe(v.ar.i)[1].toLowerCase()}` : ''}. Abrir` : `${c.nome}: ${falhou ? (semChave ? 'falta a tua chave, abrir as opções' : 'sem ligação, tentar outra vez') : 'a ler'}`;
 function desenha(bt) {
@@ -153,7 +157,7 @@ function monta(el) {
   const escolhe = (id, suave) => { preso = Date.now() + 900; sel(id); vai(id, suave); }; mostra = id => vivo && escolhe(id);
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.p) return escolhe(CIDADES[(n() + +b.dataset.p + CIDADES.length) % CIDADES.length].id, true);
     const c = CIDADES.find(x => x.id === b.dataset.c); if (ve(c.id)) detalhe(c); else if (falhou && semChave) abreGere(); else { falhou = false; pinta(); actualiza().then(pinta); } };
-  let tr, lw = r.clientWidth; const ro = new ResizeObserver(() => { if (r.clientWidth === lw) return; lw = r.clientWidth; preso = Date.now() + 400; vai(cid); clearTimeout(tr); tr = setTimeout(pinta, 150); }); ro.observe(r);
+  let tr; const tam = () => r.clientWidth + 'x' + r.clientHeight; let lw = tam(); const ro = new ResizeObserver(() => { if (tam() === lw) return; lw = tam(); preso = Date.now() + 400; vai(cid); clearTimeout(tr); tr = setTimeout(pinta, 150); }); ro.observe(r);
   preso = Date.now() + 400; sel(cid); ve2(); vai(cid);
   const rel = setInterval(ve2, 6e4); document.addEventListener('visibilitychange', ve2);
   return () => { vivo = false; mostra = null; clearTimeout(ts); clearTimeout(tr); clearInterval(rel); ro.disconnect(); document.removeEventListener('visibilitychange', ve2); };

@@ -72,6 +72,16 @@ abrir:
 Este repositório não tem partituras nenhumas, nem deve ter. As de cada pessoa ficam na pasta,
 no aparelho ou na Drive dela.
 
+## Espectáculos e listas
+
+Um **espectáculo**, em Instrumentos ou em Voz e coro, é uma lista ordenada que aponta para as tuas
+partituras: cada uma existe uma vez só e pode estar em vários. Em cada entrada escolhes as páginas
+(ou uma peça do índice do livro), o tom e uma nota, só para aquele espectáculo. No leitor passas de
+uma peça para a seguinte, com o dedo, o teclado ou um pedal. *Levar para o palco* guarda tudo no
+aparelho e avisa do que faltar, e um compromisso da agenda, ou a série toda, pode abrir o
+espectáculo certo. Nos filmes, nos livros e na música para ouvir, o mesmo chama-se **listas**.
+O código está em `js/dossiers.js`; outro mundo ganha dossiers com uma linha em `MUNDO`.
+
 ## Pauta e sons
 
 Em Instrumentos, a **Pauta** toca e mostra os dedos nos seis instrumentos: peças, exercícios,

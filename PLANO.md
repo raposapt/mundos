@@ -29,18 +29,18 @@ experimentar. Guarda este plano no repositório como PLANO.md e risca o que for 
 
 ## Fase 1. Dossiers: um só mecanismo para todos os mundos
 
-- Cada coisa existe uma vez na biblioteca. Um dossier é uma lista ordenada que aponta para
-  coisas. A mesma pode estar em vários, sem cópias, e tirá-la de um não a apaga.
-- Cada entrada pode ter páginas (de–até), tom e uma nota, só naquele dossier. Usa os índices dos
-  livros que já fizeste, para juntar uma só peça de um livro.
-- Nas partituras usa o id da estante (E.id), igual em todos os aparelhos.
-- Instrumentos e Voz e coro: «Espectáculos». Criar, ordenar, duplicar, arquivar, e passar de uma
-  peça para a seguinte sem sair do leitor.
-- «Levar para o palco»: E.guardaAqui em todas as peças, com aviso se faltar alguma.
-- Agenda: um compromisso ou uma série pode abrir um dossier.
-- Coro: troca o concerto único (cfg «concerto») e o Requiem fixo de dados-musica.js por
-  espectáculos, sem perder o que já marquei.
-- Livros, filmes e música: o mesmo, com o nome «Listas».
+- ~~Cada coisa existe uma vez na biblioteca. Um dossier é uma lista ordenada que aponta para
+  coisas. A mesma pode estar em vários, sem cópias, e tirá-la de um não a apaga.~~
+- ~~Cada entrada pode ter páginas (de–até), tom e uma nota, só naquele dossier. Usa os índices dos
+  livros que já fizeste, para juntar uma só peça de um livro.~~
+- ~~Nas partituras usa o id da estante (E.id), igual em todos os aparelhos.~~
+- ~~Instrumentos e Voz e coro: «Espectáculos». Criar, ordenar, duplicar, arquivar, e passar de uma
+  peça para a seguinte sem sair do leitor.~~
+- ~~«Levar para o palco»: E.guardaAqui em todas as peças, com aviso se faltar alguma.~~
+- ~~Agenda: um compromisso ou uma série pode abrir um dossier.~~
+- ~~Coro: troca o concerto único (cfg «concerto») e o Requiem fixo de dados-musica.js por
+  espectáculos, sem perder o que já marquei.~~
+- ~~Livros, filmes e música: o mesmo, com o nome «Listas».~~
 
 ## Fase 2. Ligações (Definições → Ligações)
 

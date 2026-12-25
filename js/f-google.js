@@ -4,11 +4,11 @@
 (() => {
 const M = window.M, L = M.lig; if (!L) return;
 const {falha} = L, G = 'https://www.googleapis.com/', A = G + 'auth/', KID = 'mundos-google-id';
-const AMB = {agenda: A + 'calendar.readonly', escreve: A + 'calendar.events', dados: A + 'drive.appdata', ficheiros: A + 'drive.file', correio: A + 'gmail.readonly', arruma: A + 'gmail.modify'}; AMB.tudo = `${AMB.dados} ${AMB.ficheiros}`;   /* a Drive para tudo: os dados e os ficheiros, num pedido só */
-const PARA = {agenda: 'ler os teus calendários', escreve: 'escrever no calendário', dados: 'guardar os dados do Mundos', ficheiros: 'guardar ficheiros na tua Drive', correio: 'ler os e-mails da Vinted e da OLX', arruma: 'arquivar e-mails', tudo: 'guardar na tua Drive os dados e os ficheiros do Mundos'};
+const AMB = {agenda: A + 'calendar.readonly', escreve: A + 'calendar.events', dados: A + 'drive.appdata', ficheiros: A + 'drive.file', correio: A + 'gmail.readonly', arruma: A + 'gmail.modify'}; AMB.listas = AMB.ficheiros; AMB.tudo = `${AMB.dados} ${AMB.ficheiros}`;   /* a Drive para tudo: os dados e os ficheiros, num pedido só */
+const PARA = {agenda: 'ler os teus calendários', escreve: 'escrever no calendário', dados: 'guardar os dados do Mundos', ficheiros: 'guardar ficheiros na tua Drive', correio: 'ler os e-mails da Vinted e da OLX', arruma: 'arquivar e-mails', listas: 'guardar listas na tua Drive', tudo: 'guardar na tua Drive os dados e os ficheiros do Mundos'};
 /* a cada uso, um pedido pequeno que diz de quem é a conta, e a peça da Google que tem de estar activada */
 const GM = 'https://gmail.googleapis.com/gmail/v1/users/me/', CALE = [G + 'calendar/v3/calendars/primary?fields=id', 'Google Calendar API'], DRI = [G + 'drive/v3/about?fields=user(emailAddress)', 'Google Drive API'];
-const QUEM = {agenda: CALE, escreve: CALE, dados: DRI, ficheiros: DRI, correio: [GM + 'profile?fields=emailAddress', 'Gmail API']}; QUEM.arruma = QUEM.correio; QUEM.tudo = DRI;
+const QUEM = {agenda: CALE, escreve: CALE, dados: DRI, ficheiros: DRI, correio: [GM + 'profile?fields=emailAddress', 'Gmail API']}; QUEM.arruma = QUEM.correio; QUEM.tudo = QUEM.listas = DRI;
 const cid = () => (window.MUNDOS_GOOGLE || L.le(KID, '') || '').trim();
 
 /* ---------- entrar ---------- */
@@ -113,11 +113,36 @@ const correio = {
 const etiqueta = (l, id, o) => api(l, `${GM}messages/${enc(id)}/modify?fields=id`, {method: 'POST', ...corpo(o)});
 const arruma = {arquiva: async (l, {id}) => { await etiqueta(l, id, {removeLabelIds: ['INBOX']}); return id; }, repoe: async (l, {id}) => { await etiqueta(l, id, {addLabelIds: ['INBOX']}); return id; }};
 
+/* ---------- listas: um ficheiro para cada uma, na pasta «Mundos/Listas», que se partilha sozinho (partilha.js) ---------- */
+/* com esta autorização o Mundos só vê os ficheiros que criou. O de outra pessoa, mesmo partilhado, só se abre depois de escolhido na janela da Google. */
+const pessoasDe = i => `${FI}/${enc(i)}/permissions`;
+const listas = {
+  espera: 2500, onde: 'num ficheiro só dela, na pasta «Mundos» da tua Drive', cartao: r => `https://drive.google.com/file/d/${enc(r.i)}/view`,
+  async cria(l, nome, texto) {
+    const c = new FormData(); c.append('metadata', new Blob([JSON.stringify({name: nome.replace(/[\\/]/g, '-') + '.mundos.json', parents: [await pasta(l, 'Listas', await pasta(l, 'Mundos'))], mimeType: 'application/json'})], {type: 'application/json'})); c.append('file', new Blob([texto], {type: 'application/json'}));
+    return {i: (await (await api(l, `${SO}?uploadType=multipart&fields=id`, {method: 'POST', body: c})).json()).id};
+  },
+  async le(l, r, v) {
+    const m = await json(l, `${FI}/${enc(r.i)}?supportsAllDrives=true&fields=md5Checksum,trashed,ownedByMe,capabilities(canEdit)`); if (m.trashed) throw falha('sumiu', 'O ficheiro desta lista está no lixo da Google Drive.');
+    const o = {v: m.md5Checksum, meu: !!m.ownedByMe, soLe: m.capabilities?.canEdit === false}; return o.v === v ? {...o, igual: 1} : {...o, texto: await (await api(l, `${FI}/${enc(r.i)}?alt=media&supportsAllDrives=true`)).text()};
+  },
+  async escreve(l, r, texto, v) { if ((await json(l, `${FI}/${enc(r.i)}?supportsAllDrives=true&fields=md5Checksum`)).md5Checksum !== v) throw falha('conflito', ''); return (await (await api(l, `${SO}/${enc(r.i)}?uploadType=media&supportsAllDrives=true&fields=md5Checksum`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: texto})).json()).md5Checksum; },
+  convida: (l, r, mail, msg) => json(l, `${pessoasDe(r.i)}?` + new URLSearchParams({sendNotificationEmail: 'true', emailMessage: msg, fields: 'id'}), {method: 'POST', ...corpo({type: 'user', role: 'writer', emailAddress: mail})}),
+  pessoas: async (l, r) => ((await json(l, `${pessoasDe(r.i)}?fields=permissions(id,type,role,emailAddress,displayName)`)).permissions || []).map(p => ({id: p.id, nome: p.emailAddress || p.displayName || (p.type === 'anyone' ? 'Qualquer pessoa com a ligação' : p.type), dono: p.role === 'owner'})),
+  tira: (l, r, id) => api(l, `${pessoasDe(r.i)}/${enc(id)}`, {method: 'DELETE'}),
+  /* a janela da Google, já no ficheiro certo: escolhê-lo é o que dá ao Mundos licença para o abrir */
+  async escolhe(l, r) {
+    try { if (!window.gapi) await M.corre('https://apis.google.com/js/api.js'); await new Promise((ok, mal) => gapi.load('picker', {callback: ok, onerror: mal, timeout: 15000, ontimeout: mal})); } catch { throw falha('rede', 'Não consegui abrir a janela da Google.'); }
+    const t = await chave(l), P = google.picker; return new Promise(ok => { const v = new P.DocsView(P.ViewId.DOCS).setMode(P.DocsViewMode.LIST).setFileIds(r.i), b = new P.PickerBuilder().addView(v).setOAuthToken(t).setAppId(cid().split('-')[0]).setOrigin(location.origin).setLocale('pt-PT').setTitle('Escolhe o ficheiro da lista'); if (window.MUNDOS_GOOGLE_CHAVE) b.setDeveloperKey(window.MUNDOS_GOOGLE_CHAVE);
+      b.setCallback(x => { if (x.action === P.Action.PICKED) ok((x.docs || []).some(d => d.id === r.i)); else if (x.action === P.Action.CANCEL) ok(false); }).build().setVisible(true); });
+  }
+};
+
 /* ---------- o ID: enquanto não houver, mostram-se os passos ---------- */
 const origem = location.origin, C = 'https://console.cloud.google.com/';
 const guia = () => L.formulario('Ligar a Google', `<p>A Google só deixa um site ler a tua agenda ou a tua Drive com um identificador teu, que se cria uma vez e é grátis. São uns dez minutos, num computador.</p>
   <ol class="resp lg-passos"><li>Abre <a href="${C}projectcreate" target="_blank" rel="noopener">um projecto novo</a>, com o nome «Mundos», e carrega em «Criar».</li>
-  <li>Activa as duas peças: <a href="${C}apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Google Calendar API</a> e <a href="${C}apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API</a>. Para o Mundos ler as vendas da Vinted e da OLX, junta a <a href="${C}apis/library/gmail.googleapis.com" target="_blank" rel="noopener">Gmail API</a>. Em cada uma, confirma que o projecto lá em cima é o «Mundos» e carrega em «Activar».</li>
+  <li>Activa as duas peças: <a href="${C}apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Google Calendar API</a> e <a href="${C}apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API</a>. Para o Mundos ler as vendas da Vinted e da OLX, junta a <a href="${C}apis/library/gmail.googleapis.com" target="_blank" rel="noopener">Gmail API</a>. Para entrares em listas que outros partilhem contigo, a <a href="${C}apis/library/picker.googleapis.com" target="_blank" rel="noopener">Google Picker API</a>. Em cada uma, confirma que o projecto lá em cima é o «Mundos» e carrega em «Activar».</li>
   <li>Abre a <a href="${C}auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> e carrega em «Começar». Nome da aplicação: Mundos. Em «Público-alvo» escolhe <b>Externo</b>. Põe o teu e-mail nos dois contactos.</li>
   <li>Em <a href="${C}auth/audience" target="_blank" rel="noopener">Público-alvo</a>, carrega em «Publicar aplicação», para ficar <b>em produção</b>. Assim a autorização não caduca ao fim de sete dias. Se o botão estiver apagado, preenche primeiro a <a href="${C}auth/branding" target="_blank" rel="noopener">Marca</a>: página inicial ${L.copiavel(origem + location.pathname)} e domínio autorizado ${L.copiavel(location.hostname)}. Se mesmo assim não der, junta o teu e-mail em «Utilizadores de teste»: funciona na mesma, mas pode pedir que voltes a autorizar todas as semanas.</li>
   <li>Em <a href="${C}auth/clients" target="_blank" rel="noopener">Clientes</a>, «Criar cliente», tipo <b>Aplicação Web</b>. Em «Origens JavaScript autorizadas» junta ${L.copiavel(origem)}. Em «URIs de redireccionamento autorizados» junta ${L.copiavel(L.volta)}.</li>
@@ -126,7 +151,7 @@ const guia = () => L.formulario('Ligar a Google', `<p>A Google só deixa um site
   <p class="nota">Não é uma senha: fica neste aparelho e, se o puseres em js/config.js, serve para todos os teus aparelhos. Ao entrar, a Google avisa que não verificou esta aplicação. É a tua: «Avançadas» e «Aceder a Mundos».</p>`, async v => { L.grava(KID, v.id.trim()); return true; });
 
 L.fornecedor('google', {
-  nome: 'Google', sigla: 'G', agenda, dados, ficheiros, correio, arruma, diz: {agenda: 'Google Agenda, uma conta de cada vez, quantas quiseres.', dados: 'Uma pasta escondida da tua Drive.', ficheiros: 'A pasta «Mundos» da tua Drive.', correio: 'O Gmail onde recebes os e-mails da Vinted e da OLX.'},
+  nome: 'Google', sigla: 'G', agenda, dados, ficheiros, correio, arruma, listas, diz: {agenda: 'Google Agenda, uma conta de cada vez, quantas quiseres.', dados: 'Uma pasta escondida da tua Drive.', ficheiros: 'A pasta «Mundos» da tua Drive.', listas: 'Partilhas com quem tiver conta Google.', correio: 'O Gmail onde recebes os e-mails da Vinted e da OLX.'},
   temId: () => !!cid(), prepara: () => { if (cid()) gis().catch(() => {}); }, guia,
   /* l: uma conta que já cá está, para lhe juntar um uso ou voltar a entrar */
   async liga(uso, l) {

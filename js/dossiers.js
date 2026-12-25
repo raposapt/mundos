@@ -1,14 +1,17 @@
 /* dossiers.js — um só mecanismo para todos os mundos: cada coisa existe uma vez na biblioteca, e um dossier é uma
    lista ordenada que aponta para coisas. Na música chama-se «espectáculo»; nos livros, filmes e música para ouvir, «lista».
    Guarda-se em itens/dossier-…: {tipo, m: mundo, nome, data, local, nota, arq, l: [entradas]}.
-   Uma entrada: {k: chave só dela, de: tipo de coisa, id, n: nome à data, t: título só aqui, f: partitura ligada, p: [de, até], tom, nota}. */
+   Uma entrada: {k: chave só dela, de: tipo de coisa, id, n: nome à data, t: título só aqui, f: partitura ligada, p: [de, até], tom, nota}.
+   Uma entrada solta (so: 1) vive na própria lista, sem precisar da biblioteca: traz n: nome, s: autor ou nota, u, capa, serie, ok. São assim
+   as das listas livres («coisa») e as das listas com ficheiro próprio (partilha.js), para quem as recebe não ficar com a biblioteca dos outros. */
 (() => {
 const M = window.M, {$, $$, esc, ic} = M, E = M.estante, A = M.agenda, CLAUDE = !!window.claude?.use;
 const D = M.dossiers = {};
 /* para outro mundo ter dossiers basta uma linha aqui, um separador em mundos.js e, se a coisa for nova, uma linha em COISA */
 const palco = {sep: 'espectaculos', um: 'espectáculo', novo: 'Novo espectáculo', deste: 'deste espectáculo', no: 'no espectáculo', palco: 1};
 const lista = (tipo, ex) => ({sep: 'listas', um: 'lista', novo: 'Nova lista', deste: 'desta lista', no: 'na lista', tipo, ex});
-const MUNDO = D.mundos = {instrumentos: palco, coro: palco, cinema: lista('filme', 'Filmes para o Inverno'), leitura: lista('livro', 'Para as férias'), viagem: lista('musica', 'Para o caminho')};
+const MUNDO = D.mundos = {instrumentos: palco, coro: palco, cinema: lista('filme', 'Filmes para o Inverno'), leitura: lista('livro', 'Para as férias'), viagem: lista('musica', 'Para o caminho'), listas: {...lista('coisa', 'Presentes de Natal'), sep: 'geral'}};
+D.vai = (...x) => vai(...x);
 const item = (tipo, f) => id => { const x = M.le('itens/' + id); return x && x.tipo === tipo ? f(x) : null; };
 const COISA = {
   partitura: id => { const x = E.item(id); return x && {t: x.t, s: [x.a, x.v].filter(Boolean).join(' · '), k: x.k}; },
@@ -25,13 +28,25 @@ D.le = id => { const d = id && M.le('itens/' + id); return d?.tipo === 'dossier'
 D.todos = m => { const h = M.iso(); return M.itens('dossier').filter(d => MUNDO[d.m] && (!m || d.m === m)).map(d => ({...d, l: d.l || []})).sort((a, b) => (a.data ? a.data >= h ? 0 : 2 : 1) - (b.data ? b.data >= h ? 0 : 2 : 1) || (a.data && b.data ? (a.data >= h ? 1 : -1) * a.data.localeCompare(b.data) : a.nome.localeCompare(b.nome, 'pt'))); };
 D.proximo = m => D.todos(m).find(d => !d.arq && d.data >= M.iso());
 D.rota = (id, k) => { const d = D.le(id); return d ? vai(d.m, id, k) : ''; };
-D.coisa = x => { const c = COISA[x.de]?.(x.id); return {...(c || {}), t: x.t || c?.t || x.n || 'Sem nome', s: c?.s || '', falta: !c}; };
+/* a ficha da biblioteca a que uma entrada solta corresponde: a que lhe deu origem ou, à falta dela, a que tem o mesmo nome */
+let nomes = {}; const porNome = de => nomes[de] = nomes[de] || (queueMicrotask(() => { nomes = {}; }), new Map(M.itens(de).map(y => [E.sem(y.nome || ''), y.id])));
+D.ficha0 = x => !COISA[x.de] ? '' : COISA[x.de](x.id) ? x.id : x.so ? porNome(x.de).get(E.sem(x.n || '')) || '' : '';
+/* a mesma, criada agora se ainda não existir: só quando a pessoa diz que viu, que quer ver hoje ou que vai ler */
+D.naBib = x => { const id = D.ficha0(x); if (id || !x.so || !COISA[x.de]) return id; nomes = {}; return M.poeItem({tipo: x.de, nome: x.n, [x.de === 'filme' ? 'nota' : 'autor']: x.s || '', ordem: M.itens(x.de).length, ...(x.u ? {u: x.u} : {}), ...(x.capa ? {capa: x.capa} : {}), ...(x.serie ? {serie: 1} : {})}); };
+/* tira de uma ficha o que uma entrada solta leva consigo */
+D.solta = x => { const y = M.le('itens/' + x.id) || {}, {t, ...r} = x; return x.so ? x : {...r, so: 1, n: t || y.nome || x.n || '', s: (x.de === 'filme' ? y.nota : y.autor) || '', ...(y.u ? {u: y.u} : {}), ...(y.capa ? {capa: y.capa} : {}), ...(y.serie ? {serie: 1} : {})}; };
+D.coisa = x => {
+  if (x.so) { const id = D.ficha0(x), y = id ? M.le('itens/' + id) : {}, ok = x.de === 'coisa' ? !!x.ok : !!(y.visto || y.fim); return {t: x.t || x.n || 'Sem nome', s: [x.s, x.serie && !/^série/i.test(x.s || '') ? 'série' : '', y.visto ? 'visto' : y.fim ? 'lido' : y.lendo ? 'a ler' : ''].filter(Boolean).join(' · '), u: x.u, capa: x.capa || y.capa, ok}; }
+  const c = COISA[x.de]?.(x.id); return {...(c || {}), t: x.t || c?.t || x.n || 'Sem nome', s: c?.s || '', capa: M.le('itens/' + x.id)?.capa, falta: !c}; };
 /* a partitura de uma entrada: ela própria, ou a que lhe ligaste */
 D.folha = x => x.de === 'partitura' ? x.id : x.f || '';
 D.tom = x => x.tom || COISA[x.de]?.(x.id)?.tom || '';
-const muda = (id, f) => { const d = JSON.parse(JSON.stringify(D.le(id))); f(d); M.poeItem(d); };
+const muda = (id, f) => { const d = JSON.parse(JSON.stringify(D.le(id))); f(d); D.poe(d); };
+/* uma lista com ficheiro próprio leva a hora em que mudou cada entrada, para se juntar às mudanças dos outros */
+D.poe = d => M.poeItem(d.fich && M.partilhas ? M.partilhas.carimba(D.le(d.id), d) : d);
 const mudaE = (id, k, o) => muda(id, d => { const x = d.l.find(y => y.k === k); for (const c in o) if (o[c] == null || o[c] === '') delete x[c]; else x[c] = o[c]; });
-D.junta = (id, l) => muda(id, d => { d.l.push(...l.map(x => ({k: chave(), ...x, n: COISA[x.de]?.(x.id)?.t || x.n || ''}))); });
+D.junta = (id, l) => muda(id, d => { d.l.push(...l.map(x => { const y = {k: chave(), ...x, n: x.n || COISA[x.de]?.(x.id)?.t || ''}; return d.fich ? D.solta(y) : y; })); });
+D.eSolta = d => !!d.fich || MUNDO[d.m].tipo === 'coisa';
 D.cria = (m, o, l = []) => M.poeItem({tipo: 'dossier', m, ...o, l: l.map(x => ({k: chave(), ...x}))});
 /* um ficheiro mudou de nome dentro da pasta: as entradas seguem-no */
 D.troca = (de, para) => { for (const d of D.todos()) if (d.l.some(x => x.id === de || x.f === de)) M.poeItem({id: d.id, tipo: 'dossier', l: d.l.map(x => ({...x, ...(x.id === de ? {id: para} : {}), ...(x.f === de ? {f: para} : {})}))}); };
@@ -64,31 +79,34 @@ M.vistaDossiers = (el, m, id) => {
   const [a, k] = (id || '').split('~'), d = a && D.le('dossier-' + a);
   if (d && k) return tocar(el, d.m, d, k);
   if (d) return um(cx(el), d.m, d);
-  if (a && !M.ins?.ordem.includes(a)) { /* pode ainda estar a chegar */ const c = cx(el); c.innerHTML = `<div class="cartao"><h2>Não encontro ${MUNDO[m].palco ? 'esse espectáculo' : 'essa lista'}</h2><p>Pode ter sido apagado, ou ainda não ter chegado a este aparelho.</p><a class="lig" href="${vai(m)}">Ver todos ${ic('seta')}</a></div>`; M.quando('itens/dossier-' + a, () => M.rota()); return; }
+  if (a && !M.ins?.ordem.includes(a)) { /* pode ainda estar a chegar */ const c = cx(el); c.innerHTML = `<div class="cartao"><h2>Não encontro ${MUNDO[m].palco ? 'esse espectáculo' : 'essa lista'}</h2><p>Pode ter sido apagad${MUNDO[m].palco ? 'o' : 'a'}, ou ainda não ter chegado a este aparelho.</p><a class="lig" href="${vai(m)}">Ver todos ${ic('seta')}</a></div>`; M.quando('itens/dossier-' + a, () => M.rota()); return; }
   todos(cx(el), m);
 };
 /* ---------- todos ---------- */
+const cartao = D.cartao = d => { const m = d.m, g = MUNDO[m], ok = g.palco ? d.l.filter(x => D.folha(x) && !D.coisa(x).falta).length : d.l.filter(x => D.coisa(x).ok).length;
+    return `<li class="cartao d-c" style="--c:${M.mundo(m)?.c || '#1d4fa3'}"><a href="${vai(m, d.id)}"><b>${esc(d.nome)}</b><small>${esc([quando(d), d.data ? falta(d.data) : '', d.local].filter(Boolean).join(' · ') || (g.palco ? 'sem data' : ''))}</small><small>${conta(d.l.length, m)}${g.palco && d.l.length ? `, ${ok === d.l.length ? 'todas com partitura' : `${ok} com partitura`}` : !g.palco && ok ? `, ${ok} ${{cinema: 'vistos', leitura: 'lidos'}[m] || 'feitas'}` : ''}${d.fich && M.partilhas ? ` · ${esc(M.partilhas.onde(d))}` : ''}</small></a><button class="ic" data-op="${d.id}" aria-label="Opções de ${esc(d.nome)}">⋯</button></li>`; };
 function todos(el, m) {
   const g = MUNDO[m], l = D.todos(m), vivos = l.filter(d => !d.arq), h = M.iso(), ant = vivos.filter(d => d.data && d.data < h), arq = l.filter(d => d.arq);
   M.marca(m, g.palco ? 'Espectáculos' : 'Listas', vai(m));
-  const cartao = d => { const ok = g.palco ? d.l.filter(x => D.folha(x) && !D.coisa(x).falta).length : d.l.filter(x => D.coisa(x).ok).length;
-    return `<li class="cartao d-c"><a href="${vai(m, d.id)}"><b>${esc(d.nome)}</b><small>${esc([quando(d), d.data ? falta(d.data) : '', d.local].filter(Boolean).join(' · ') || (g.palco ? 'sem data' : ''))}</small><small>${conta(d.l.length, m)}${g.palco && d.l.length ? `, ${ok === d.l.length ? 'todas com partitura' : `${ok} com partitura`}` : !g.palco && ok ? `, ${ok} ${m === 'cinema' ? 'vistos' : 'lidos'}` : ''}</small></a><button class="ic" data-op="${d.id}" aria-label="Opções de ${esc(d.nome)}">⋯</button></li>`; };
   const bloco = (t, l) => l.length ? `<section>${t ? `<h2 class="e-h">${t}</h2>` : ''}<ul class="d-g">${l.map(cartao).join('')}</ul></section>` : '';
   el.innerHTML = `<div class="acoes dos-a"><button class="bt cheio" data-novo>${ic('mais')} ${g.novo}</button>${m === 'coro' && !l.some(d => d.l.some(x => x.de === 'andamento')) ? '<button class="bt" data-req>Começar pelo Requiem de Mozart</button>' : ''}</div>
   ${vivos.length ? '' : `<section class="cartao cor"><h2>${g.palco ? 'Um dossier para cada espectáculo' : 'Uma lista para cada ocasião'}</h2><p>${g.palco ? 'Escolhes as peças, pões por ordem, e no leitor passas de uma para a seguinte sem voltar atrás. A mesma partitura pode estar em vários espectáculos: existe uma vez só, e tirá-la de um não a apaga.' : 'A mesma coisa pode estar em várias listas. Tirá-la de uma não a apaga.'}</p></section>`}
   ${bloco('', vivos.filter(d => !ant.includes(d)))}${bloco('Já passaram', ant)}${arq.length ? `<details class="cartao"><summary>Arquivados <small>${arq.length}</small></summary><ul class="d-g" style="margin-top:10px">${arq.map(cartao).join('')}</ul></details>` : ''}`;
-  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('novo' in b.dataset) ficha(m); else if ('req' in b.dataset) M.ir(vai(m, D.cria('coro', {nome: 'Requiem de Mozart'}, REQ()))); else if (b.dataset.op) opcoes(D.le(b.dataset.op)); };
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('novo' in b.dataset) g.palco || !M.novaLista ? ficha(m) : M.novaLista(m); else if ('req' in b.dataset) M.ir(vai(m, D.cria('coro', {nome: 'Requiem de Mozart'}, REQ()))); else if (b.dataset.op) opcoes(D.le(b.dataset.op)); };
 }
 function ficha(m, d, l) {
   const g = MUNDO[m]; M.folha(d ? 'Mudar nome e dados' : g.novo, `<form class="form"><label>Nome<input name="nome" required maxlength="80" value="${esc(d?.nome || '')}" placeholder="${esc(g.palco ? 'Concerto de Ano Novo' : g.ex)}" autofocus></label>${g.palco ? `<div class="par"><label>Data<input name="data" type="date" value="${esc(d?.data || '')}"></label><label>Local<input name="local" maxlength="80" value="${esc(d?.local || '')}"></label></div>${d ? `<label>Mundo<select name="m"><option value="instrumentos" ${d.m === 'instrumentos' ? 'selected' : ''}>Instrumentos</option><option value="coro" ${d.m === 'coro' ? 'selected' : ''}>Voz e coro</option></select></label>` : ''}` : ''}<label>Nota<textarea name="nota" rows="2" placeholder="${g.palco ? 'Chegar às 19h, roupa preta' : ''}">${esc(d?.nota || '')}</textarea></label><button class="bt cheio">Guardar</button></form>`, (x, fecha) => {
     $('form', x).onsubmit = e => { e.preventDefault(); const f = M.campos(e.target), o = {nome: f.nome.trim(), data: f.data || '', local: (f.local || '').trim(), nota: f.nota.trim()}; fecha();
-      if (d) { M.poeItem({id: d.id, tipo: 'dossier', ...o, m: f.m || d.m}); M.ir(vai(f.m || d.m, d.id)); } else { const id = D.cria(m, o, l); if (l) M.avisa('Criado, com a peça lá dentro.', 'Abrir', () => M.ir(vai(m, id))); else M.ir(vai(m, id)); } }; });
+      if (d) { D.poe({...D.le(d.id), ...o, m: f.m || d.m}); M.ir(vai(f.m || d.m, d.id)); } else { const id = D.cria(m, o, l); if (l) M.avisa('Criado, com a peça lá dentro.', 'Abrir', () => M.ir(vai(m, id))); else M.ir(vai(m, id)); } }; });
 }
+D.opcoes = d => opcoes(d);
+const m0 = d => MUNDO[d.m].tipo;
 function opcoes(d) {
   const g = MUNDO[d.m], volta = () => M.rota();
-  M.folha(d.nome, `<div class="menu"><button data-x="ficha">Mudar nome${g.palco ? ', data e local' : ' e nota'}</button><button data-x="dup">Duplicar</button><button data-x="arq">${d.arq ? 'Tirar do arquivo' : 'Arquivar'}</button><button data-x="apaga">Apagar ${g.palco ? 'este espectáculo' : 'esta lista'}</button></div><p class="nota">Apagar ${g.palco ? 'o espectáculo não apaga as partituras' : 'a lista não apaga o que está nela'}.</p>`, (x, fecha) => { x.onclick = e => { const q = e.target.closest('[data-x]')?.dataset.x; if (!q) return; fecha();
+  M.folha(d.nome, `<div class="menu"><button data-x="ficha">Mudar nome${g.palco ? ', data e local' : ' e nota'}</button><button data-x="dup">Duplicar</button>${!g.palco && M.guardaLista ? '<button data-x="fich">Guardar num ficheiro</button>' : ''}<button data-x="arq">${d.arq ? 'Tirar do arquivo' : 'Arquivar'}</button><button data-x="apaga">${d.fich ? 'Tirar esta lista do meu Mundos' : `Apagar ${g.palco ? 'este espectáculo' : 'esta lista'}`}</button></div><p class="nota">${d.fich ? 'O ficheiro da lista fica onde está, e as outras pessoas continuam a tê-la.' : m0(d) === 'coisa' ? 'Apagar a lista apaga também o que está nela.' : `Apagar ${g.palco ? 'o espectáculo não apaga as partituras' : 'a lista não apaga o que está na tua biblioteca'}.`}</p>`, (x, fecha) => { x.onclick = e => { const q = e.target.closest('[data-x]')?.dataset.x; if (!q) return; fecha();
     if (q === 'ficha') ficha(d.m, d);
-    else if (q === 'dup') { const {id, criado, arq, ...r} = d, n = M.poeItem({...r, nome: d.nome + ', cópia', data: '', l: d.l.map(y => ({...y, k: chave()}))}); M.ir(vai(d.m, n)); M.avisa('Duplicado. As peças são as mesmas; a ordem e as notas são só desta cópia.'); }
+    else if (q === 'fich') M.guardaLista(D.le(d.id));
+    else if (q === 'dup') { const {id, criado, arq, fich, h, hm, ...r} = d, n = M.poeItem({...r, nome: d.nome + ', cópia', data: '', l: d.l.map(y => ({...y, k: chave()}))}); M.ir(vai(d.m, n)); M.avisa('Duplicado. As peças são as mesmas; a ordem e as notas são só desta cópia.'); }
     else if (q === 'arq') { M.poeItem({id: d.id, tipo: 'dossier', arq: d.arq ? 0 : 1}); volta(); M.avisa(d.arq ? 'De volta à lista.' : 'Arquivado.', 'Desfazer', () => { M.poeItem({id: d.id, tipo: 'dossier', arq: d.arq ? 1 : 0}); M.rota(); }); }
     else { const antes = M.le('itens/' + d.id); M.tiraItem(d.id); M.ir(vai(d.m)); M.avisa(`«${d.nome}» apagado.`, 'Desfazer', () => { M.poe('itens/' + d.id, antes); M.rota(); }); } }; });
 }
@@ -96,27 +114,29 @@ function opcoes(d) {
 /* ---------- um dossier ---------- */
 function um(el, m, d) {
   const g = MUNDO[m], id = d.id; M.marca(m, d.nome, vai(m, id));
-  el.innerHTML = `<section class="cartao cor"><a class="lig im-v" href="${vai(m)}">${ic('esq')} ${g.palco ? 'Espectáculos' : 'Listas'}</a><h2 class="d-n">${esc(d.nome)}</h2>${g.palco ? `<p class="grande">${esc([quando(d), d.data ? falta(d.data) : '', d.local].filter(Boolean).join(' · ') || 'Sem data marcada')}</p>` : ''}${d.nota ? `<p class="d-nt">${esc(d.nota)}</p>` : ''}<div class="acoes" data-ac></div><div data-lig></div></section>
+  el.innerHTML = `<section class="cartao cor"><a class="lig im-v" href="${vai(m)}">${ic('esq')} ${g.palco ? 'Espectáculos' : 'Listas'}</a><h2 class="d-n">${esc(d.nome)}</h2>${g.palco ? `<p class="grande">${esc([quando(d), d.data ? falta(d.data) : '', d.local].filter(Boolean).join(' · ') || 'Sem data marcada')}</p>` : ''}${d.nota ? `<p class="d-nt">${esc(d.nota)}</p>` : ''}<div data-pt></div><div class="acoes" data-ac></div><div data-lig></div></section>
   <section class="cartao"><h2>${g.palco ? 'Programa' : 'Por ordem'} <small class="d-ct"></small></h2><ol class="d-l"></ol></section>
   <section class="cartao" data-juntar><h2>Juntar</h2><div></div></section>`;
-  const ol = $('.d-l', el);
+  const ol = $('.d-l', el), ficha0 = k => D.naBib(D.le(id).l.find(x => x.k === k));
   const pinta = () => { d = D.le(id); if (!d) return; $('.d-ct', el).textContent = d.l.length || '';
-    const ac = `${g.palco && d.l.length ? `<a class="bt cheio" href="${vai(m, id, d.l[0].k)}">${ic('tocar')} Abrir na primeira peça</a><button class="bt" data-palco>${ic('baixar')} Levar para o palco</button>` : ''}${g.palco ? `<button class="bt" data-ag>${ic('agenda')} Ligar à agenda</button>` : ''}<button class="bt" data-op aria-label="Mais opções">⋯</button>`; if (ac !== pinta.ac) $('[data-ac]', el).innerHTML = pinta.ac = ac;
+    const ac = `${g.palco && d.l.length ? `<a class="bt cheio" href="${vai(m, id, d.l[0].k)}">${ic('tocar')} Abrir na primeira peça</a><button class="bt" data-palco>${ic('baixar')} Levar para o palco</button>` : ''}${g.palco ? `<button class="bt" data-ag>${ic('agenda')} Ligar à agenda</button>` : ''}${!g.palco && M.partilhas ? `<button class="bt cheio" data-partilha>${ic('pessoas')} Partilhar</button>` : ''}<button class="bt" data-op aria-label="Mais opções">⋯</button>`; if (ac !== pinta.ac) $('[data-ac]', el).innerHTML = pinta.ac = ac;
     ol.innerHTML = d.l.map((x, i) => { const c = D.coisa(x), f = D.folha(x), o = g.palco && (f && E.item(f) ? ONDE[E.onde(f)] : ['folha', c.falta ? 'Já não está na estante' : 'Sem partitura ligada']), tom = g.palco && D.tom(x), u = /^https?:\/\//.test(c.u || '') ? c.u : '';
       const sub = [c.falta ? 'já não está na biblioteca' : c.s, g.palco ? pags(x) : '', tom].filter(Boolean).join(' · ');
       const corpo = `<b>${esc(c.t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${x.nota ? `<small class="d-nt">${esc(x.nota)}</small>` : ''}`;
-      const bt = c.falta ? '' : x.de === 'filme' ? `<button class="bt" data-visto="${x.id}">${c.ok ? 'Repor' : 'Vi'}</button>${c.ok ? '' : `<button class="bt" data-hoje="${x.id}">Hoje</button>`}` : x.de === 'livro' && !c.ok ? `<button class="bt" data-ler="${x.id}">Começar</button>` : x.de === 'musica' ? `<a class="bt" href="${esc(u || 'https://open.spotify.com/search/' + encodeURIComponent([c.t, c.s].filter(Boolean).join(' ')))}" target="_blank" rel="noopener">${u ? 'Abrir' : 'Procurar no Spotify'} ${ic('fora')}</a>` : '';
-      return `<li data-k="${x.k}" class="${c.ok ? 'feito' : ''}"><button class="d-h" aria-label="Mover ${esc(c.t)}. Usa as setas para cima e para baixo." title="Arrasta para mudar a ordem">⠿</button><span class="d-i">${i + 1}</span>${g.palco ? `<a class="e-t" href="${vai(m, id, x.k)}">${corpo}</a>` : `<span class="e-t">${corpo}</span>`}${bt ? `<span class="d-b">${bt}</span>` : ''}${o ? `<span class="e-o" role="img" title="${o[1]}" aria-label="${o[1]}">${ic(o[0])}</span>` : ''}<button class="ic" data-e="${x.k}" aria-label="Mudar ${esc(c.t)}">${ic('lapis')}</button></li>`; }).join('') || `<li class="nota">${g.palco ? 'Ainda sem peças. Procura-as aqui em baixo.' : 'Ainda vazia.'}</li>`; };
+      const bt = c.falta ? '' : x.de === 'filme' ? `<button class="bt" data-visto="${x.k}">${c.ok ? 'Repor' : 'Vi'}</button>${c.ok ? '' : `<button class="bt" data-hoje="${x.k}">Hoje</button>`}` : x.de === 'coisa' ? `${u ? `<a class="bt" href="${esc(u)}" target="_blank" rel="noopener">Abrir ${ic('fora')}</a>` : ''}<button class="bt" data-feito="${x.k}">${c.ok ? 'Repor' : 'Feito'}</button>` : x.de === 'livro' && !c.ok ? `<button class="bt" data-ler="${x.k}">Começar</button>` : x.de === 'musica' ? `<a class="bt" href="${esc(u || 'https://open.spotify.com/search/' + encodeURIComponent([c.t, c.s].filter(Boolean).join(' ')))}" target="_blank" rel="noopener">${u ? 'Abrir' : 'Procurar no Spotify'} ${ic('fora')}</a>` : '';
+      return `<li data-k="${x.k}" class="${c.ok ? 'feito' : ''}"><button class="d-h" aria-label="Mover ${esc(c.t)}. Usa as setas para cima e para baixo." title="Arrasta para mudar a ordem">⠿</button><span class="d-i">${i + 1}</span>${g.palco || !c.capa ? '' : M.capa(c.capa)}${g.palco ? `<a class="e-t" href="${vai(m, id, x.k)}">${corpo}</a>` : `<span class="e-t">${corpo}</span>`}${bt ? `<span class="d-b">${bt}</span>` : ''}${o ? `<span class="e-o" role="img" title="${o[1]}" aria-label="${o[1]}">${ic(o[0])}</span>` : ''}<button class="ic" data-e="${x.k}" aria-label="Mudar ${esc(c.t)}">${ic('lapis')}</button></li>`; }).join('') || `<li class="nota">${g.palco ? 'Ainda sem peças. Procura-as aqui em baixo.' : 'Ainda vazia.'}</li>`; };
   const ligs = () => { const l = ligadas(id); $('[data-lig]', el).innerHTML = l.length ? `<p class="d-lg">Abre a partir da agenda em:</p><ul class="d-lg">${l.map((x, i) => `<li><span>${esc(x.t)}</span><button class="ic" data-solta="${i}" aria-label="Desligar de ${esc(x.t)}">${ic('x')}</button></li>`).join('')}</ul>` : ''; };
   pinta(); if (g.palco) ligs(); juntar($('[data-juntar]>div', el), m, id, pinta); E.pronto.then(() => el.isConnected && pinta());
   arrasta(ol, () => { const o = $$('[data-k]', ol).map(x => x.dataset.k); muda(id, y => { y.l.sort((a, b) => o.indexOf(a.k) - o.indexOf(b.k)); }); pinta(); });
   let tq; const refaz = () => { clearTimeout(tq); tq = setTimeout(() => el.isConnected && !$('.arrasta', ol) && !ol.contains(document.activeElement) && pinta(), 250); }; M.quando('estado/estante-', refaz); M.quando('itens/' + id, refaz);
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
-    if ('op' in x) opcoes(d); else if ('palco' in x) levar(id, pinta); else if ('ag' in x) agenda(id, ligs); else if (x.e) entrada(id, x.e, pinta);
+    if ('op' in x) opcoes(d); else if ('partilha' in x) M.partilhas.partilha(id); else if ('palco' in x) levar(id, pinta); else if ('ag' in x) agenda(id, ligs); else if (x.e) entrada(id, x.e, pinta);
     else if (x.solta) { ligadas(id)[+x.solta]?.solta(); ligs(); }
-    else if (x.visto) { const f = M.le('itens/' + x.visto); M.poeItem({id: x.visto, tipo: 'filme', visto: f.visto ? null : M.iso()}); pinta(); }
-    else if (x.hoje) { M.mudaDia(y => { y.filme = x.hoje; }); M.ir('cinema-hoje'); }
-    else if (x.ler) { M.itens('livro').forEach(y => y.lendo && M.poeItem({id: y.id, tipo: 'livro', lendo: 0})); M.poeItem({id: x.ler, tipo: 'livro', lendo: 1}); M.ir('leitura-agora'); } };
+    else if (x.visto) { const f = ficha0(x.visto); M.poeItem({id: f, tipo: 'filme', visto: M.le('itens/' + f).visto ? null : M.iso(), vendo: 0}); pinta(); }
+    else if (x.hoje) { const f = ficha0(x.hoje); M.mudaDia(y => { y.filme = f; }); M.ir('cinema-hoje'); }
+    else if (x.feito) { mudaE(id, x.feito, {ok: d.l.find(y => y.k === x.feito)?.ok ? null : 1}); pinta(); }
+    else if (x.ler) { const f = ficha0(x.ler); M.itens('livro').forEach(y => y.lendo && M.poeItem({id: y.id, tipo: 'livro', lendo: 0})); M.poeItem({id: f, tipo: 'livro', lendo: 1}); M.ir('leitura-agora'); } };
+  if (d.fich && M.partilhas) M.partilhas.mostra($('[data-pt]', el), id);
 }
 /* mudar a ordem: arrasta-se pela pega, ou usam-se as setas do teclado */
 M.arrasta = arrasta;
@@ -142,29 +162,40 @@ function procurador(c, m, escolhe, o = {}) {
   ul.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.i) escolhe(r[+b.dataset.i].x); else { const [nome, ...a] = q.value.trim().split(/,\s*/); escolhe({de: 'peca', id: M.poeItem({tipo: 'peca', nome, autor: a.join(', ')})}); } b.disabled = true; b.lastElementChild.outerHTML = ic('certo'); };
   return q;
 }
+/* texto colado, uma coisa por linha: o autor vem depois da vírgula, menos nas listas livres, onde a linha é toda o nome */
+D.linhas = (t, tipo) => t.split('\n').map(x => x.trim()).filter(Boolean).map(x => { const u = (x.match(/https?:\/\/\S+/) || [])[0], r = x.replace(u || '', '').trim(), [nome, ...a] = tipo === 'coisa' ? [r] : r.split(/,\s+/); return {n: (nome || u).slice(0, 300), s: a.join(', ').trim(), ...(u ? {u} : {})}; });
 /* uma peça de um livro vai da página onde começa até à véspera da seguinte */
 const ate = (id, p) => { const s = E.indice(id).map(x => x[1]).filter(x => x > p).sort((a, b) => a - b)[0]; return s ? [p, Math.max(p, s - 1)] : [p]; };
+/* junta coisas a uma lista, {n, s, u, capa, serie}, sem repetir as que já lá estão; devolve quantas entraram.
+   Numa lista com ficheiro próprio, ou livre, ficam só nela; nas outras vão para a biblioteca, e a lista aponta para lá */
+D.mete = (id, l) => {
+  const d = D.le(id), {tipo} = MUNDO[d.m], ch = x => E.sem(x || '').trim(), novos = []; l = l.filter(x => x.n);
+  if (D.eSolta(d)) { const ha = new Set(d.l.map(x => ch(D.coisa(x).t))); for (const x of l) if (!ha.has(ch(x.n))) { ha.add(ch(x.n)); novos.push({de: tipo, id: '', so: 1, ...x}); } }
+  else { const bib = M.itens(tipo), ha = new Set(d.l.map(x => x.id)), porN = new Map(bib.map(y => [ch(y.nome), y])); l.forEach((x, i) => {
+    const ja = porN.get(ch(x.n)), k = ja ? ja.id : M.poeItem({tipo, nome: x.n, [tipo === 'filme' ? 'nota' : 'autor']: x.s || '', ...(x.u ? {u: x.u} : {}), ...(x.capa ? {capa: x.capa} : {}), ...(x.serie ? {serie: 1} : {}), ordem: bib.length + i});
+    if (ja && x.capa && !ja.capa) M.poeItem({id: k, tipo, capa: x.capa}); if (!ja) porN.set(ch(x.n), {id: k, capa: x.capa}); if (!ha.has(k)) { ha.add(k); novos.push({de: tipo, id: k, ...(x.nota ? {nota: x.nota} : {})}); } }); }
+  if (novos.length) D.junta(id, novos); return novos.length;
+};
 function juntar(c, m, id, volta) {
   const g = MUNDO[m]; if (g.palco) { procurador(c, m, x => { D.junta(id, [x]); volta(); M.avisa('Está no fim do programa.'); }); return; }
-  const tem = () => new Set(D.le(id).l.map(x => x.id));
-  const bib = () => { const t = tem(), l = M.itens(g.tipo).filter(x => x.nome && !t.has(x.id)); $('[data-bib]', c).innerHTML = l.length ? `<summary>Escolher do que já tens <small>${l.length}</small></summary><ul class="d-r">${l.map(x => `<li><button data-id="${esc(x.id)}"><span><b>${esc(x.nome)}</b><small>${esc(x.autor || x.nota || '')}</small></span>${ic('mais')}</button></li>`).join('')}</ul>` : ''; $('[data-bib]', c).hidden = !l.length; };
-  c.innerHTML = `<form class="form"><label>Um por linha, com o autor depois de uma vírgula<textarea name="t" rows="3" required placeholder="${{filme: 'Playtime, Jacques Tati', livro: 'Os Maias, Eça de Queirós', musica: 'Verdes anos, Carlos Paredes'}[g.tipo]}"></textarea></label><button class="bt cheio" style="justify-self:start">Juntar</button></form><details data-bib></details>`; bib();
-  $('form', c).onsubmit = e => { e.preventDefault(); const ls = M.campos(e.target).t.split('\n').map(x => x.trim()).filter(Boolean), bibl = M.itens(g.tipo), t = tem(), novos = [];
-    /* o que já existe na biblioteca não se repete: aponta-se para ele */
-    ls.forEach((x, i) => { const u = (x.match(/https?:\/\/\S+/) || [])[0], [nome, ...r] = x.replace(u || '', '').trim().split(/,\s+/), a = r.join(', ').trim(), n = nome || u, ja = bibl.find(y => E.sem(y.nome || '') === E.sem(n)), k = ja ? ja.id : M.poeItem({tipo: g.tipo, nome: n, [g.tipo === 'filme' ? 'nota' : 'autor']: a, ...(u ? {u} : {}), ordem: bibl.length + i}); if (!t.has(k)) { t.add(k); novos.push({de: g.tipo, id: k}); } });
-    D.junta(id, novos); e.target.reset(); volta(); bib(); M.avisa(novos.length === 1 ? 'Junto à lista.' : novos.length ? `${novos.length} juntos à lista.` : 'Já lá estavam.'); };
+  const livre = g.tipo === 'coisa', tem = () => new Set(D.le(id).l.map(D.ficha0)), mete = l => D.mete(id, l);
+  const bib = () => { if (livre) return; const t = tem(), l = M.itens(g.tipo).filter(x => x.nome && !t.has(x.id)); $('[data-bib]', c).innerHTML = l.length ? `<summary>Escolher do que já tens <small>${l.length}</small></summary><ul class="d-r">${l.map(x => `<li><button data-id="${esc(x.id)}"><span><b>${esc(x.nome)}</b><small>${esc(x.autor || x.nota || '')}</small></span>${ic('mais')}</button></li>`).join('')}</ul>` : ''; $('[data-bib]', c).hidden = !l.length; };
+  const cat = M.catalogo?.serve(g.tipo);
+  c.innerHTML = `${cat ? '<div data-cat></div><details data-mao><summary>Escrever ou colar vários</summary>' : ''}<form class="form"><label>${livre ? 'Um por linha' : 'Um por linha, com o autor depois de uma vírgula'}<textarea name="t" rows="3" required placeholder="${{filme: 'Playtime, Jacques Tati', livro: 'Os Maias, Eça de Queirós', musica: 'Verdes anos, Carlos Paredes', coisa: 'Luvas para a avó'}[g.tipo]}"></textarea></label><button class="bt cheio" style="justify-self:start">Juntar</button></form>${cat ? '</details>' : ''}${livre ? '' : '<details data-bib></details>'}`; bib();
+  if (cat) M.catalogo.monta($('[data-cat]', c), g.tipo, x => { const n = mete([x]); volta(); bib(); M.avisa(n ? 'Junto à lista.' : 'Já lá estava.'); });
+  $('form', c).onsubmit = e => { e.preventDefault(); const n = mete(D.linhas(M.campos(e.target).t, g.tipo)); e.target.reset(); volta(); bib(); M.avisa(n === 1 ? 'Junto à lista.' : n ? `${n} juntos à lista.` : 'Já lá estavam.'); };
   c.onclick = e => { const b = e.target.closest('[data-id]'); if (b) { D.junta(id, [{de: g.tipo, id: b.dataset.id}]); volta(); b.closest('li').remove(); } };
 }
 
 /* ---------- uma entrada: páginas, tom e nota, só neste dossier ---------- */
 function entrada(id, k, volta) {
-  const d = D.le(id), x = d.l.find(y => y.k === k), g = MUNDO[d.m], c = D.coisa(x), f = D.folha(x), it = f && E.item(f), ix = it ? E.indice(f) : [], tira = () => { const antes = D.le(id).l; muda(id, y => { y.l = y.l.filter(z => z.k !== k); }); volta(); M.avisa(`Tirada ${g.deste}. Continua na biblioteca.`, 'Desfazer', () => { M.poeItem({id, tipo: 'dossier', l: antes}); M.rota(); }); };
+  const d = D.le(id), x = d.l.find(y => y.k === k), g = MUNDO[d.m], c = D.coisa(x), f = D.folha(x), it = f && E.item(f), ix = it ? E.indice(f) : [], tira = () => { const antes = D.le(id).l; muda(id, y => { y.l = y.l.filter(z => z.k !== k); }); volta(); M.avisa(`Tirada ${g.deste}.${x.so ? '' : ' Continua na biblioteca.'}`, 'Desfazer', () => { muda(id, y => { if (!y.l.some(z => z.k === k)) y.l.splice(antes.findIndex(z => z.k === k), 0, antes.find(z => z.k === k)); }); M.rota(); }); };
   M.folha(c.t, `<form class="form">${g.palco ? `${ix.length ? `<label>Do índice deste livro<select data-ix><option value="">Escolher…</option>${ix.map(([t, p], i) => `<option value="${i}">${esc(t)}, p. ${p}</option>`).join('')}</select></label>` : ''}${it?.k === 'pdf' ? `<div class="par"><label>Da página<input name="p0" type="number" min="1" inputmode="numeric" value="${x.p?.[0] || ''}" placeholder="primeira"></label><label>Até à página<input name="p1" type="number" min="1" inputmode="numeric" value="${x.p?.[1] || ''}" placeholder="última"></label></div>` : ''}
-    <label>Tom<span class="d-tm"><input name="tom" maxlength="30" value="${esc(x.tom || '')}" placeholder="${esc(D.tom(x) || 'ré menor')}"><button type="button" class="bt" data-da>${ic('som')} Ouvir</button></span></label>` : ''}<label>Título ${g.no}<input name="t" maxlength="120" value="${esc(x.t || '')}" placeholder="${esc(c.t)}"></label><label>Nota<textarea name="nota" rows="3" placeholder="${g.palco ? 'Sem repetição. Virar depressa na segunda página.' : ''}">${esc(x.nota || '')}</textarea></label><button class="bt cheio">Guardar</button></form>
-    <p class="nota">Isto fica só ${g.palco ? 'neste espectáculo. A partitura não muda.' : 'nesta lista.'}</p><div class="menu">${g.palco && x.de !== 'partitura' ? `<button data-x="liga">${f ? 'Trocar a partitura ligada' : 'Ligar uma partitura'}</button>${f ? '<button data-x="desliga">Desligar a partitura</button>' : ''}` : ''}<button data-x="tira">Tirar ${g.deste}</button></div>`, (el, fecha) => {
+    <label>Tom<span class="d-tm"><input name="tom" maxlength="30" value="${esc(x.tom || '')}" placeholder="${esc(D.tom(x) || 'ré menor')}"><button type="button" class="bt" data-da>${ic('som')} Ouvir</button></span></label>` : ''}${x.so ? `<label>Nome<input name="n" required maxlength="300" value="${esc(x.t || x.n || '')}"></label>${x.de === 'coisa' ? '' : `<label>${x.de === 'filme' ? 'Realizador, ano' : 'Autor'}<input name="s" maxlength="300" value="${esc(x.s || '')}"></label>`}${x.de === 'coisa' || x.de === 'musica' ? `<label>Ligação<input name="u" type="url" value="${esc(x.u || '')}" placeholder="https://…"></label>` : ''}` : `<label>Título ${g.no}<input name="t" maxlength="120" value="${esc(x.t || '')}" placeholder="${esc(c.t)}"></label>`}<label>Nota<textarea name="nota" rows="3" placeholder="${g.palco ? 'Sem repetição. Virar depressa na segunda página.' : ''}">${esc(x.nota || '')}</textarea></label><button class="bt cheio">Guardar</button></form>
+    <p class="nota">${d.fich ? 'Quem partilha esta lista vê o que mudares aqui.' : `Isto fica só ${g.palco ? 'neste espectáculo. A partitura não muda.' : 'nesta lista.'}`}</p><div class="menu">${g.palco && x.de !== 'partitura' ? `<button data-x="liga">${f ? 'Trocar a partitura ligada' : 'Ligar uma partitura'}</button>${f ? '<button data-x="desliga">Desligar a partitura</button>' : ''}` : ''}<button data-x="tira">Tirar ${g.deste}</button></div>`, (el, fecha) => {
     const fm = $('form', el), sx = $('[data-ix]', el); if (sx) sx.onchange = () => { const y = ix[+sx.value]; if (sx.value === '' || !y) return; const p = ate(f, y[1]); fm.p0.value = p[0]; fm.p1.value = p[1] || ''; fm.t.value = y[0]; };
     const bd = $('[data-da]', el); if (bd) bd.onclick = () => { const t = fm.tom.value || D.tom(x); if (D.nota(t) == null) M.avisa('Escreve a nota: «ré menor», «Si♭» ou «F#».'); else da(d.m, t); };
-    fm.onsubmit = e => { e.preventDefault(); const v = M.campos(fm), a = +v.p0 || 0, b = +v.p1 || 0, o = {t: v.t.trim(), nota: v.nota.trim()}; if ('tom' in v) o.tom = v.tom.trim(); if ('p0' in v) o.p = a || b ? [Math.max(1, b && a > b ? b : a || 1), ...(b ? [Math.max(a, b)] : [])] : null; mudaE(id, k, o); fecha(); volta(); };
+    fm.onsubmit = e => { e.preventDefault(); const v = M.campos(fm), a = +v.p0 || 0, b = +v.p1 || 0, o = {nota: v.nota.trim(), ...(x.so ? {t: null, n: v.n.trim(), ...('s' in v ? {s: v.s.trim()} : {}), ...('u' in v ? {u: v.u.trim()} : {})} : {t: v.t.trim()})}; if ('tom' in v) o.tom = v.tom.trim(); if ('p0' in v) o.p = a || b ? [Math.max(1, b && a > b ? b : a || 1), ...(b ? [Math.max(a, b)] : [])] : null; mudaE(id, k, o); fecha(); volta(); };
     el.onclick = e => { const q = e.target.closest('[data-x]')?.dataset.x; if (!q) return; fecha(); if (q === 'tira') tira(); else if (q === 'desliga') { mudaE(id, k, {f: null, p: null}); volta(); } else liga(id, k, volta); }; });
 }
 function liga(id, k, volta) { M.folha('Ligar uma partitura', '<div data-c></div>', (x, fecha) => { procurador($('[data-c]', x), 'coro', y => { mudaE(id, k, {f: y.id, p: y.p || null}); fecha(); volta(); }, {so: 1}).focus(); }); }

@@ -138,15 +138,15 @@ let desde = 0;
 const conta = () => { if (!actual || document.visibilityState !== 'visible') { desde = Date.now(); return; } const n = Math.floor((Date.now() - desde) / 6e4); if (n >= 1) { const m = actual; M.mudaDia(x => { (x.min = x.min || {})[m] = (x.min[m] || 0) + n; }); desde = Date.now(); } };
 setInterval(() => { if (Date.now() - desde >= 18e4) conta(); }, 3e4);
 M.rota = () => {
-  const {m, v, id} = M.parte(), el = $('#vista'), w = !['painel', 'semana', 'definicoes'].includes(m) && M.mundo(m);
+  const {m, v, id} = M.parte(), el = $('#vista'), w = !['painel', 'semana', 'definicoes', 'listas'].includes(m) && M.mundo(m);
   if (w && (!v || !w.seps.some(s => s[0] === v))) { const p = M.pos(m), ok = p?.h && p.h.startsWith(`#${m}-`) && Date.now() - p.ts < 14 * 864e5; location.replace(ok ? p.h : `#${m}-${w.seps[0][0]}`); return; }
   const muda = (w ? m : null) !== actual || !w, veio = actual; conta();
   const faz = () => {
     M.limpaVista(); M.voz.para(); M.teclas = null; M.$('#busca').hidden = true; if (!$('#folha').hidden) M.fechaFolha?.();
     actual = w ? m : null; desde = Date.now(); document.body.dataset.onde = w ? 'mundo' : m; document.body.style.cssText = w ? M.cores(w) : '';
     document.title = w ? `${w.nome} · Mundos` : 'Mundos';
-    if (w) abreMundo(el, w, v, id); else (m === 'semana' ? semana : m === 'definicoes' ? definicoes : painel)(el);
-    if (muda) scrollTo(0, 0); doca();
+    if (w) abreMundo(el, w, v, id); else (m === 'semana' ? semana : m === 'definicoes' ? definicoes : m === 'listas' ? M.vistaListas : painel)(el);
+    if (muda) scrollTo(0, 0); doca(); const f = M.aoChegar; M.aoChegar = null; f?.();
   };
   if (!document.startViewTransition || reduz.matches || !muda || document.visibilityState !== 'visible') return faz();
   const de = veio && !w ? null : $(`.janela[data-m="${m}"] svg`); if (de) de.style.viewTransitionName = 'cena';
@@ -171,7 +171,7 @@ setInterval(doca, 20000); M.doca = doca;
 /* ---------- pesquisa ---------- */
 function abreBusca() {
   const b = $('#busca'); if (!b.hidden) { b.hidden = true; return; }
-  const itens = [...M.todos().flatMap(m => [{t: m.nome, s: m.sub, h: `#${m.id}`, m: m.id}, ...m.seps.map(([k, n]) => ({t: `${m.nome}: ${n}`, s: '', h: `#${m.id}-${k}`, m: m.id}))]), {t: 'Semana', s: 'O plano semanal', h: '#semana'}, {t: 'Definições', s: M.lig ? 'Tempo, som, séries, instalar' : 'Calendários, som, atalho', h: '#definicoes'}, ...(M.lig ? [{t: 'Ligações', s: 'Calendários, Google, Outlook, Nextcloud, drives, assistente', h: '#definicoes-ligacoes'}, {t: 'Dados e cópia de segurança', s: '', h: '#definicoes-dados'}] : []), ...M.indice.flatMap(f => typeof f === 'function' ? f() : [f])];
+  const itens = [...M.todos().flatMap(m => [{t: m.nome, s: m.sub, h: `#${m.id}`, m: m.id}, ...m.seps.map(([k, n]) => ({t: `${m.nome}: ${n}`, s: '', h: `#${m.id}-${k}`, m: m.id}))]), {t: 'Semana', s: 'O plano semanal', h: '#semana'}, {t: 'As minhas listas', s: 'Filmes, livros, música e o que quiseres', h: '#listas'}, {t: 'Definições', s: M.lig ? 'Tempo, som, séries, instalar' : 'Calendários, som, atalho', h: '#definicoes'}, ...(M.lig ? [{t: 'Ligações', s: 'Calendários, Google, Outlook, Nextcloud, drives, assistente', h: '#definicoes-ligacoes'}, {t: 'Dados e cópia de segurança', s: '', h: '#definicoes-dados'}] : []), ...M.indice.flatMap(f => typeof f === 'function' ? f() : [f])];
   const lisa = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   b.innerHTML = `<div class="busca-c" role="dialog" aria-label="Pesquisar"><label class="busca-i">${ic('lupa')}<input id="q-busca" type="search" placeholder="Mundo, exercício, técnica, receita, projecto…" autocomplete="off"></label><ul></ul></div>`; b.hidden = false;
   const q = $('input', b), ul = $('ul', b); let sel = 0, res = [];
@@ -276,5 +276,5 @@ function dados(el) {
 }
 
 /* ---------- barra de cima ---------- */
-$('#b-busca').innerHTML = `${ic('lupa')}<span>Pesquisar</span><kbd>Ctrl K</kbd>`; $('#b-busca').onclick = abreBusca; $('#b-semana').innerHTML = ic('agenda'); $('#b-def').innerHTML = ic('roda');
+$('#b-busca').innerHTML = `${ic('lupa')}<span>Pesquisar</span><kbd>Ctrl K</kbd>`; $('#b-busca').onclick = abreBusca; $('#b-semana').innerHTML = ic('agenda'); $('#b-listas').innerHTML = ic('indice'); $('#b-def').innerHTML = ic('roda');
 })();

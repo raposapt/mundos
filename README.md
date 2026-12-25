@@ -118,6 +118,16 @@ nada se apaga nem se muda, e ficam guardados apenas o nome da peça, a loja, as 
 No site é preciso activar também a Gmail API no projecto da Google; a autorização abrange o correio todo, embora o
 Mundos só peça os e-mails destas duas lojas.
 
+## Filmes, livros, cozinha e vídeo
+
+Nas **séries** guardas a temporada e o episódio, e nos filmes a meio o minuto; o que estás a ver aparece em
+*Cinema → Hoje*. Os **livros** por ler juntam-se por prioridade. Um jantar marcado como **marmita** no menu da semana
+abre com as doses a dobrar e aparece como almoço do dia seguinte. Em cada técnica de ténis, jiu-jitsu e dança podes
+guardar **excertos de vídeo**: endereço, começo e duração. No site tocam na página (YouTube ou ficheiro); dentro do
+Claude abrem no YouTube, já no ponto.
+
+As ligações de cada mundo aceitam também `obsidian://open` e `zotero://select`, que abrem o programa no computador.
+
 ## Pauta e sons
 
 Em Instrumentos, a **Pauta** toca e mostra os dedos nos seis instrumentos: peças, exercícios,

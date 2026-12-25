@@ -102,7 +102,7 @@ function falaClaude(el) {
 
 /* ---------- viagem ---------- */
 M.vistas.viagem = (el, v, id) => {
-  if (v === 'licao') return licao(el);
+  if (v === 'licao') return licao(el); if (v === 'listas') return M.vistaDossiers(el, 'viagem', id);
   if (v === 'noticias') return noticias(el);
   const L = M.LINGUAS[M.cfg('lingua', 'it')], p = M.pos('leitura'), b = M.itens('livro').find(x => x.ouvindo);
   el.innerHTML = `<div class="cartao cor"><h2>30 a 60 minutos de caminho</h2><p style="margin:0">Escolhe uma coisa só e carrega antes de arrancares. Com o telemóvel no suporte e os olhos na estrada.</p></div>

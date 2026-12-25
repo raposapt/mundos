@@ -134,7 +134,7 @@ const recebe = (achados, nome) => { /* achados: [caminho, tamanho, ficheiro ou p
   E.escreve([...nova, ...antes.filter(x => !tem.has(idDe(x)) && (x[2] || !mesma || E.naNuvem(idDe(x)) || aqui.has(idDe(x))))].sort((a, b) => a[0].localeCompare(b[0], 'pt', {numeric: true})));
   trataPedidos(); return {total: naPasta.size, novos};
 };
-const muda = (de, para) => { for (const d of ['estado/estante', 'estado/estante-nomes', NV]) { const o = M.le(d, {}); if (o[de] && !o[para]) { const n = {...o, [para]: o[de]}; delete n[de]; M.poe(d, n); } } };
+const muda = (de, para) => { M.dossiers?.troca(de, para); for (const d of ['estado/estante', 'estado/estante-nomes', NV]) { const o = M.le(d, {}); if (o[de] && !o[para]) { const n = {...o, [para]: o[de]}; delete n[de]; M.poe(d, n); } } };
 E.varre = h => aVarrer = aVarrer || (async () => { try { const s = []; await anda(h, '', s, 0); return recebe(s, h.name); } finally { aVarrer = null; } })();
 E.ligaPasta = async () => { const h = await window.showDirectoryPicker({id: 'musica', mode: 'read'}); try { await op('pastas', 'readwrite', s => s.put(h, 'musica')); } catch { /* fica só para esta visita */ } return E.varre(h); };
 E.pastaGuardada = async () => { if (!E.podePasta()) return null; try { return await op('pastas', 'readonly', s => s.get('musica')) || null; } catch { return null; } };
@@ -153,6 +153,7 @@ let aqui = new Set(); E.pronto = (async () => { try { aqui = new Set(await op('f
 const poeAqui = async (id, b) => { await op('ficheiros', 'readwrite', s => s.put(b, id)); aqui.add(id); };
 E.largaAqui = async id => { try { await op('ficheiros', 'readwrite', s => s.delete(id)); } catch {} aqui.delete(id); };
 E.guardaAqui = async id => { if (aqui.has(id)) return; const b = await E.abre(id); await poeAqui(id, b); navigator.storage?.persist?.().catch(() => {}); };
+E.temAqui = id => aqui.has(id);
 E.quantosAqui = () => aqui.size;
 
 /* ---------- a nuvem da própria pessoa ----------

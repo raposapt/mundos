@@ -38,7 +38,7 @@ M.barras.instrumentos = el => {
   if (!el.firstChild) {
     el.setAttribute('aria-label', 'Instrumento'); el.innerHTML = ORDEM.map(k => `<button data-k="${k}" aria-pressed="false">${M.ins.fig(k)}<span>${esc(NOMES[k][0])}</span></button>`).join('');
     el.onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return; const {v} = M.parte(); M.ins.escolhe(k); if (M.cfg('partituras', '') !== 'ins') M.poeCfg('partituras', 'ins'); pintaBarra();
-      if (v === 'estante') M.estanteMuda(); else M.ir(v === 'sessao' ? 'instrumentos-sessao-ins-' + k : `instrumentos-${v}-${k}`); };
+      if (v === 'estante') M.estanteMuda(); else if (v !== 'espectaculos') M.ir(v === 'sessao' ? 'instrumentos-sessao-ins-' + k : `instrumentos-${v}-${k}`); };
   }
   pintaBarra();
 };
@@ -120,7 +120,7 @@ const INS = () => {
 M.vistas.instrumentos = (el, v, id, m) => {
   if (v === 'pauta') return abrePauta(el, id);
   if (area(v)) return abreEstudio(el, v, id);
-  if (v === 'estante') return M.vistaEstante(el, 'instrumentos', id);
+  if (v === 'estante') return M.vistaEstante(el, 'instrumentos', id); if (v === 'espectaculos') return M.vistaDossiers(el, 'instrumentos', id);
   if (NOMES[id]) M.ins.escolhe(id); pintaBarra();
   if (v === 'metro') return metro(el);
   if (v === 'docs') return ligacoes(el);

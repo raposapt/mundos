@@ -244,6 +244,7 @@ const juntaIndice = (it, L) => { const p = L.pagina(); M.folha('Juntar ao índic
 const menuDe = (m, it, L) => { const fav = E.meu(it.id).e, onde = E.onde(it.id), nv = E.naNuvem(it.id); return [
   [fav ? 'Tirar das favoritas' : 'Marcar como favorita', () => { E.poeMeu(it.id, {e: fav ? undefined : 1}); M.avisa(fav ? 'Tirada das favoritas.' : 'Nas favoritas.'); }],
   onde === 'aparelho' ? ['Tirar a cópia deste aparelho', () => E.largaAqui(it.id).then(() => M.avisa('Cópia tirada deste aparelho.'))] : ['Guardar neste aparelho, para tocar sem rede', () => E.guardaAqui(it.id).then(() => M.avisa('Guardada neste aparelho.'), () => M.avisa('Não consegui guardar aqui.'))],
+  ...(['pdf', 'imagem', 'som'].includes(it.k) ? [['Juntar a um espectáculo', () => M.dossiers.juntaDe(m, it, L)]] : []),
   ...(nv || !temNuvem ? [] : [['Levar para os outros aparelhos', () => leva([it.id])]]),
   ...(it.k === 'pdf' && L ? [['Juntar esta página ao índice', () => juntaIndice(it, L)]] : []),
   ['Mudar título, autor ou instrumento', () => muda(m, it)],

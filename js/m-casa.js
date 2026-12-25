@@ -59,7 +59,7 @@ function compras(el) {
 
 /* ---------- cinema ---------- */
 M.vistas.cinema = (el, v, id) => {
-  if (v === 'lista') return listaFilmes(el);
+  if (v === 'lista') return listaFilmes(el); if (v === 'listas') return M.vistaDossiers(el, 'cinema', id);
   if (v === 'ideias') return ideias(el);
   const l = M.itens('filme').filter(f => !f.visto), n = M.dia().filme, f = n ? l.find(x => x.id === n) || l[0] : l[0];
   M.marca('cinema', f ? f.nome : 'A lista', '#cinema-hoje');
@@ -87,7 +87,7 @@ function ideias(el) {
 
 /* ---------- leitura ---------- */
 M.vistas.leitura = (el, v, id) => {
-  if (v === 'fila') return fila(el);
+  if (v === 'fila') return fila(el); if (v === 'listas') return M.vistaDossiers(el, 'leitura', id);
   if (v === 'ouvir') return audio(el);
   if (v === 'tabela') return tabela(el);
   const l = M.itens('livro'), a = l.find(x => x.lendo) || l[0];

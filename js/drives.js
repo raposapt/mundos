@@ -34,7 +34,7 @@ M.anexos = {
 /* ler o PDF de uma ficha no leitor do Mundos: lembra a página, e num livro ela conta para o que já se leu */
 M.leAnexo = (el, id, volta, menu) => {
   const a = M.le('itens/' + id); if (!a?.arq) { el.innerHTML = `<div class="cartao"><h2>Não há PDF nesta ficha</h2><a class="lig" href="${volta}">Voltar ${M.ic('seta')}</a></div>`; return; }
-  const m = M.parte().m, t = a.titulo || a.nome; M.leitor(el, {id: 'anexo-' + id, tipo: 'pdf', titulo: t, sub: a.autores || a.autor || a.arq.nome, volta, pagina: a.pagPdf || a.pag, abre: f => M.anexos.abre(a.arq, f), longe: 'Este PDF está noutro aparelho ou numa drive que não está ligada aqui.',
+  const m = M.parte().m, t = a.titulo || a.nome; M.leitor(el, {id: 'anexo-' + id, riscos: 'anexo-' + id, tipo: 'pdf', titulo: t, sub: a.autores || a.autor || a.arq.nome, volta, pagina: a.pagPdf || a.pag, abre: f => M.anexos.abre(a.arq, f), longe: 'Este PDF está noutro aparelho ou numa drive que não está ligada aqui.',
     aoMudar: (p, n) => { const x = M.le('itens/' + id); if (!x || x.pagPdf === p) return; M.poeItem({id, tipo: x.tipo, pagPdf: p, ...(x.tipo === 'livro' ? {pag: p, tot: n} : {})}); M.marca(m, p > 1 ? `${t}, p. ${p}` : t, location.hash); }, menu: () => menu?.() || []});
 };
 })();

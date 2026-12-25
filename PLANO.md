@@ -50,41 +50,45 @@ experimentar. Guarda este plano no repositório como PLANO.md e risca o que for 
 
 ## Fase 2. Ligações (Definições → Ligações)
 
-- Cada pessoa decide quantos fornecedores liga e para quê: calendários, dados do Mundos,
+- ~~Cada pessoa decide quantos fornecedores liga e para quê: calendários, dados do Mundos,
   ficheiros por tipo, assistente. Em cada linha pode ter vários ligados e alternar o activo.
-  Nos calendários ficam activos os que quiser, juntos; nos dados do Mundos só um de cada vez.
-- Primeiro tira o ecrã «Entrar com a conta Google» (M.nuvem.entrada), que aparece mal haja ID.
+  Nos calendários ficam activos os que quiser, juntos; nos dados do Mundos só um de cada vez.~~
+- ~~Primeiro tira o ecrã «Entrar com a conta Google» (M.nuvem.entrada), que aparece mal haja ID.~~
   Só depois me guias, passo a passo, a criar o ID: tipo Externo, em produção.
-- Pede cada autorização só quando a pessoa liga essa coisa.
-- Drive principal, uma: guarda o plano, os mundos, os registos e a ficha de cada coisa. Este
-  aparelho por omissão, ou Google Drive. Ao mudar, copia tudo.
-- Drives de conteúdos, várias: guardam os ficheiros. Uma por omissão, e cada tipo pode ter a
+- ~~Pede cada autorização só quando a pessoa liga essa coisa.~~
+- ~~Drive principal, uma: guarda o plano, os mundos, os registos e a ficha de cada coisa. Este
+  aparelho por omissão, ou Google Drive. Ao mudar, copia tudo.~~
+- ~~Drives de conteúdos, várias: guardam os ficheiros. Uma por omissão, e cada tipo pode ter a
   sua: artigos, partituras, livros, filmes, música. Mudar só conta para ficheiros novos. Os
-  filmes só têm ficha e abrem no Plex ou no Jellyfin.
-- Calendários, vários, com várias contas Google na mesma agenda, sem repetir compromissos.
-  Escreve só no calendário escolhido.
-- Chaves, senhas e tokens ficam só no aparelho, fora do prefixo «mundos1:», para não irem na
-  cópia de segurança.
-- No fim, passa os meus dados e partituras da app para o site.
+  filmes só têm ficha e abrem no Plex ou no Jellyfin.~~
+- ~~Calendários, vários, com várias contas Google na mesma agenda, sem repetir compromissos.
+  Escreve só no calendário escolhido.~~
+- ~~Chaves, senhas e tokens ficam só no aparelho, fora do prefixo «mundos1:», para não irem na
+  cópia de segurança.~~
+- No fim, passa os meus dados e partituras da app para o site. (Os dados estão prontos a trazer, num
+  botão em Ligações. As partituras levam-se da pasta do computador depois de escolhida a drive.)
 
 ## Fase 3. Assistente e investigação
 
-- Assistentes: vários ligados, um principal. Gemini, OpenAI e Claude com chave própria,
-  OpenRouter com login PKCE, Ollama local.
-- Um artigo pode estar em vários projectos. Zotero só de leitura, com chave de API, e cada
-  projecto ligado a uma ou mais colecções.
-- Procura de artigos no site pelo Europe PMC, sem login.
-- «Como chegar» nos compromissos com local, por Maps URL.
+- ~~Assistentes: vários ligados, um principal. Gemini, OpenAI e Claude com chave própria,
+  OpenRouter com login PKCE, Ollama local.~~
+- ~~Um artigo pode estar em vários projectos. Zotero só de leitura, com chave de API, e cada
+  projecto ligado a uma ou mais colecções.~~
+- ~~Procura de artigos no site pelo Europe PMC, sem login.~~
+- ~~«Como chegar» nos compromissos com local, por Maps URL.~~
 
 ## Fase 4. Mais tarde
 
-- Nextcloud, quando o NAS estiver pronto (precisa da app WebAppPassword).
-- Calendário do Outlook/Hotmail por Microsoft Graph, com Calendars.Read.
-- Escrever na partitura: lápis, marcador e texto, à parte do PDF.
-- Abrir e tocar MusicXML e Guitar Pro com o alphaTab. Sem editor: isso fica no MuseScore.
+- ~~Nextcloud, quando o NAS estiver pronto (precisa da app WebAppPassword).~~
+- ~~Calendário do Outlook/Hotmail por Microsoft Graph, com Calendars.Read.~~
+- ~~Escrever na partitura: lápis, marcador e texto, à parte do PDF.~~
+- ~~Abrir e tocar MusicXML e Guitar Pro com o alphaTab. Sem editor: isso fica no MuseScore.~~
+
+Feito quer dizer que está no site e passou nas provas com serviços a fingir. Google, Outlook, Nextcloud,
+Zotero e os assistentes ainda não foram experimentados com contas verdadeiras.
 
 ## No código
 
-No código, os pedidos passam por M.liga.chama e M.claude.pede (js/nucleo.js) e a casa dos dados
-por acheOuCrie, baixa, quando e sobe (js/nuvem.js). Faz de cada fornecedor uma peça com as
-mesmas funções.
+Cada fornecedor é uma peça com as mesmas funções, por uso: `agenda`, `dados`, `ficheiros`, `ia` e
+`artigos`. Estão em js/f-*.js e registam-se com M.lig.fornecedor (js/ligacoes.js). A casa dos dados
+está em js/casa.js, as drives por tipo em js/drives.js, e a página em js/m-ligacoes.js.

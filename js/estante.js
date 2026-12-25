@@ -18,7 +18,7 @@ E.bd = op;
 /* ---------- identidade: nome e tamanho, para mudar de pasta não partir nada ---------- */
 const cifra = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
 E.id = (nome, tam) => 'f' + cifra(nome.normalize('NFC').toLowerCase() + ':' + tam);
-const TIPOS = {pdf: 'pdf', mp3: 'som', m4a: 'som', aac: 'som', ogg: 'som', oga: 'som', opus: 'som', wav: 'som', flac: 'som', mp4: 'video', webm: 'video', mov: 'video', jpg: 'imagem', jpeg: 'imagem', png: 'imagem', webp: 'imagem', gif: 'imagem', docx: 'outro', doc: 'outro', xlsx: 'outro', txt: 'outro', epub: 'outro', odt: 'outro', mid: 'outro', midi: 'outro', mscz: 'outro', gp: 'outro', gp5: 'outro'};
+const TIPOS = {pdf: 'pdf', mp3: 'som', m4a: 'som', aac: 'som', ogg: 'som', oga: 'som', opus: 'som', wav: 'som', flac: 'som', mp4: 'video', webm: 'video', mov: 'video', jpg: 'imagem', jpeg: 'imagem', png: 'imagem', webp: 'imagem', gif: 'imagem', docx: 'outro', doc: 'outro', xlsx: 'outro', txt: 'outro', epub: 'outro', odt: 'outro', mid: 'outro', midi: 'outro', mscz: 'outro', gp: 'notas', gp3: 'notas', gp4: 'notas', gp5: 'notas', gpx: 'notas', gp7: 'notas', gp8: 'notas', musicxml: 'notas', mxl: 'notas'};
 E.tipo = nome => TIPOS[(nome.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase()] || '';
 const MIME = {pdf: 'application/pdf', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac', mp4: 'video/mp4', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif'};
 const comTipo = (b, nome) => { const t = MIME[(nome.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase()]; return t && b.type !== t ? new Blob([b], {type: t}) : b; };
@@ -134,7 +134,7 @@ const recebe = (achados, nome) => { /* achados: [caminho, tamanho, ficheiro ou p
   E.escreve([...nova, ...antes.filter(x => !tem.has(idDe(x)) && (x[2] || !mesma || E.naNuvem(idDe(x)) || aqui.has(idDe(x))))].sort((a, b) => a[0].localeCompare(b[0], 'pt', {numeric: true})));
   trataPedidos(); return {total: naPasta.size, novos};
 };
-const muda = (de, para) => { M.dossiers?.troca(de, para); for (const d of ['estado/estante', 'estado/estante-nomes', NV]) { const o = M.le(d, {}); if (o[de] && !o[para]) { const n = {...o, [para]: o[de]}; delete n[de]; M.poe(d, n); } } };
+const muda = (de, para) => { M.dossiers?.troca(de, para); M.riscosTroca?.(de, para); for (const d of ['estado/estante', 'estado/estante-nomes', NV]) { const o = M.le(d, {}); if (o[de] && !o[para]) { const n = {...o, [para]: o[de]}; delete n[de]; M.poe(d, n); } } };
 E.varre = h => aVarrer = aVarrer || (async () => { try { const s = []; await anda(h, '', s, 0); return recebe(s, h.name); } finally { aVarrer = null; } })();
 E.ligaPasta = async () => { const h = await window.showDirectoryPicker({id: 'musica', mode: 'read'}); try { await op('pastas', 'readwrite', s => s.put(h, 'musica')); } catch { /* fica só para esta visita */ } return E.varre(h); };
 E.pastaGuardada = async () => { if (!E.podePasta()) return null; try { return await op('pastas', 'readonly', s => s.get('musica')) || null; } catch { return null; } };
@@ -247,11 +247,11 @@ E.junta = async (ficheiros, extra = {}) => {
   if (novos.length) { E.escreve(linhas); navigator.storage?.persist?.().catch(() => {}); }
   return {novos, recusados};
 };
-E.tira = async id => { await E.largaAqui(id); try { await E.largaNuvem(id); } catch {} E.escreve(E.linhas().filter(x => !(x[2] && E.id(x[0].slice(x[0].lastIndexOf('/') + 1), x[1]) === id))); };
+E.tira = async id => { M.itens('risco').forEach(x => x.f === id && M.tiraItem(x.id)); await E.largaAqui(id); try { await E.largaNuvem(id); } catch {} E.escreve(E.linhas().filter(x => !(x[2] && E.id(x[0].slice(x[0].lastIndexOf('/') + 1), x[1]) === id))); };
 /* o que chegou pelo menu «Partilhar» do telemóvel ou por «Abrir com» no computador */
 E.chegados = async () => { let l = []; try { const k = await op('chegada', 'readonly', s => s.getAllKeys()); for (const x of k) l.push(await op('chegada', 'readonly', s => s.get(x))); await op('chegada', 'readwrite', s => s.clear()); } catch { return []; } return l.filter(Boolean).length ? (await E.junta(l.filter(Boolean).map(x => new File([x.b], x.nome, {type: x.b.type})))).novos : []; };
 
 /* a pesquisa do Mundos também encontra as tuas partituras */
-M.indice.push(() => E.lista().filter(x => x.k === 'pdf' && !E.meu(x.id).x).map(x => ({t: `${x.t}${x.v ? ', ' + x.v : ''}`, s: [x.a, x.n, x.g].filter(Boolean).join(' · '), h: `#${x.i === 'voz' ? 'coro' : 'instrumentos'}-estante-${x.id}`, m: x.i === 'voz' ? 'coro' : 'instrumentos'})));
+M.indice.push(() => E.lista().filter(x => ['pdf', 'notas'].includes(x.k) && !E.meu(x.id).x).map(x => ({t: `${x.t}${x.v ? ', ' + x.v : ''}`, s: [x.a, x.n, x.g].filter(Boolean).join(' · '), h: `#${x.i === 'voz' ? 'coro' : 'instrumentos'}-estante-${x.id}`, m: x.i === 'voz' ? 'coro' : 'instrumentos'})));
 M.indice.push(() => todosIx().filter(x => !E.meu(x.it.id).x).map(x => ({t: x.t, s: `em «${x.it.t}» · p. ${x.p}`, h: `#${x.it.i === 'voz' ? 'coro' : 'instrumentos'}-estante-${x.it.id}~p${x.p}`, m: x.it.i === 'voz' ? 'coro' : 'instrumentos'})));
 })();

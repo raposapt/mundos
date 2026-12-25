@@ -9,11 +9,8 @@ Página única, sem framework, sem servidor.
 **1. Um ficheiro, no teu computador.** Abre `Mundos.html` com dois cliques. Guarda tudo nesse
 browser, nesse aparelho. Não precisa de internet nem de conta.
 
-**2. O teu site, com a tua conta Google.** Publicado no GitHub Pages, cada pessoa entra com a
-conta dela e os mundos dela ficam numa pasta escondida da Drive dela
-(`appDataFolder`): uma pasta que só esta aplicação consegue ler, que não aparece na Drive e que
-ninguém mais vê — nem quem publicou o site. É o que faz os mundos seguirem do computador para o
-telemóvel.
+**2. O teu site.** Publicado no GitHub Pages, abre sem login e guarda tudo no aparelho. Quem quiser
+liga serviços em *Definições → Ligações*, cada um à sua escolha e tantos quantos quiser (ver em baixo).
 
 **3. Dentro do Claude**, como artefacto, onde ganha os conectores (Google Agenda, Gmail, Drive,
 artigos) e a IA dentro da página.
@@ -23,22 +20,33 @@ artigos) e a IA dentro da página.
 1. Faz um *fork* deste repositório para a tua conta.
 2. **Settings → Pages →** origem: a tua ramificação principal, pasta `/ (root)`. Ao fim de um
    minuto o site está em `https://<a-tua-conta>.github.io/mundos/`.
-3. Vai a <https://console.cloud.google.com/>, cria um projecto e, em **APIs e serviços →
-   Credenciais**, cria um **ID de cliente OAuth** do tipo *Aplicação Web*. Em **Origens
-   JavaScript autorizadas** põe só o domínio, sem caminho nem barra no fim —
-   `https://<a-tua-conta>.github.io`, e não o endereço completo do site. Uma origem é o
-   protocolo mais o domínio; com `/mundos/` ao fim, a Google recusa.
-4. No ecrã de consentimento, escolhe **Externo**, preenche nome e email, e acrescenta os
-   âmbitos `drive.appdata`, `drive.file` e `userinfo.email`. São todos dos que a Google
-   classifica como não sensíveis: o ecrã de «aplicação não verificada» e o tecto de 100
-   pessoas são para os âmbitos sensíveis e restritos, por isso não deves dar com eles. Passa a
-   aplicação de *Teste* para *Em produção* quando a quiseres dar a outras pessoas.
-5. Em **APIs e serviços → Biblioteca**, activa a **Google Drive API**.
-6. Edita `js/config.js` e põe o identificador do passo 3 entre as aspas. Mais nada muda.
+3. Está pronto a usar. Para ligar a Google, abre *Definições → Ligações* no teu site: os passos para
+   criar o identificador estão lá, com os endereços já escritos para copiar. É do tipo **Externo**,
+   **em produção**. Podes colá-lo em cada aparelho ou pô-lo em `js/config.js`, que serve para todos.
 
-Para também lerem o calendário, acrescenta o âmbito `calendar.readonly` e activa a
-**Google Calendar API**. Para o Gmail, conta que a Google exige verificação com auditoria de
-segurança paga para ires além de um grupo pequeno — num *fork* teu, só para ti, não precisas.
+## Ligações
+
+Tudo é opcional, e cada autorização só se pede quando se liga essa coisa.
+
+| Para quê | Serviços | Quantos |
+|---|---|---|
+| Calendários | Google (várias contas), Outlook e Hotmail (só ler), Nextcloud | todos juntos na mesma agenda, sem repetir compromissos |
+| Dados do Mundos | este aparelho, Google Drive (pasta escondida), Nextcloud, um repositório privado do GitHub | um de cada vez; ao mudar, copia tudo |
+| Ficheiros | Google Drive, Nextcloud | uma drive por tipo: partituras, música, artigos, livros |
+| Assistente | Gemini, OpenAI, Claude (com chave), OpenRouter (com login), Ollama | vários, um principal |
+| Artigos | Europe PMC, sem conta; Zotero, só de leitura | cada projecto com as suas colecções |
+
+- As chaves, senhas e tokens ficam **só no aparelho**, fora da cópia de segurança e da casa dos dados.
+- A Google não dá chaves duradouras a um site sem servidor: a autorização renova-se sozinha enquanto a
+  conta estiver aberta no browser, e às vezes pede um toque.
+- O Nextcloud precisa da aplicação **WebAppPassword**, com o endereço do teu site autorizado.
+- O Outlook precisa de um registo no Microsoft Entra, que pede um directório do Azure.
+- O Ollama precisa de `OLLAMA_ORIGINS` com o endereço do teu site.
+- As assinaturas do ChatGPT, do Claude e do Gemini não servem para outros sites. Sem assistente ligado,
+  cada pergunta pode ser levada para a tua conversa, já escrita.
+
+A casa dos dados guarda fatias em JSON, e cada registo traz a hora em que mudou: ganha o mais recente e,
+se dois aparelhos mexeram na mesma coisa sem se verem, juntam-se os dois.
 
 ## Partituras
 
@@ -58,8 +66,8 @@ abrir:
 
 - **As tuas.** No Chrome ou no Edge do computador, *Ligar a pasta do computador* lê uma pasta
   tua sem copiar nada. Em qualquer aparelho, junta ficheiros com o botão, largando-os na página,
-  ou, com o site instalado no Android, pelo menu *Partilhar*. Com conta Google, *Levar para os
-  outros aparelhos* põe-nas numa pasta «Mundos, partituras» da tua Drive.
+  ou, com o site instalado no Android, pelo menu *Partilhar*. *Levar para os outros aparelhos*
+  põe-nas na drive que escolheres em Ligações.
 - **Mutopia.** A procura inclui o índice do [Mutopia Project](https://www.mutopiaproject.org/),
   com cerca de 2100 peças em domínio público ou Creative Commons, que abrem logo no leitor. A
   licença e quem fez a edição aparecem no fundo de cada uma.
@@ -72,11 +80,17 @@ abrir:
 Este repositório não tem partituras nenhumas, nem deve ter. As de cada pessoa ficam na pasta,
 no aparelho ou na Drive dela.
 
+**Escrever na folha.** O lápis no cimo do leitor abre lápis, marcador, texto e borracha. O PDF não muda:
+o que escreves guarda-se à parte, página a página, e segue para os outros aparelhos com os teus dados.
+
+**MusicXML e Guitar Pro** (`.musicxml`, `.mxl`, `.gp`, `.gp3` a `.gp5`, `.gpx`) abrem com som, cursor,
+velocidade, repetição e tablatura. Para escrever música usa o MuseScore e exporta de lá.
+
 ## Brief da manhã
 
 O brief traz coisas pessoais, por isso nunca entra neste repositório. O site lê-o de `brief.json`,
 num repositório **privado** teu, com uma chave do GitHub que só lê esse repositório. Liga-se em
-*Definições → Brief da manhã*, em cada aparelho; a chave fica só no aparelho. O ficheiro tem
+*Definições → Ligações → Brief da manhã*, em cada aparelho; a chave fica só no aparelho. O ficheiro tem
 `dia`, `titulo`, `actos`, `atencao`, `resolvido`, `seccoes` e `gerado`, só em texto.
 Os anteriores ficam em `briefs/AAAA-MM-DD.json` e abrem na mesma janela: setas, calendário ou procura.
 
@@ -117,11 +131,9 @@ as partituras que tiveres guardado no aparelho.
 
 ## Onde ficam os dados
 
-Nunca no repositório. O repositório tem só código, é público, e cada gravação seria uma
-alteração registada para sempre. Os dados de cada pessoa ficam na conta dela: na Drive, se usar
-a conta Google; no browser, se escolher «continuar sem conta». Quem publica o site não recebe,
-não guarda e não consegue ler nada de ninguém — não há servidor pelo meio: o browser fala
-directamente com a Google.
+Nunca neste repositório, que tem só código e é público. Os dados de cada pessoa ficam no aparelho dela ou
+na casa que ela escolher. Quem publica o site não recebe, não guarda e não consegue ler nada de ninguém:
+não há servidor pelo meio, o browser fala directamente com cada serviço.
 
 Nas Definições há **Guardar cópia** e **Repor de um ficheiro**, para levares tudo de uma
 instalação para outra, e **Semana em .ics**, para pores os teus blocos em qualquer calendário.
@@ -133,6 +145,12 @@ Rosen e Gregory Dyke) — ver `js/abcjs_basic.LICENSE.txt`.
 
 Os PDF são desenhados pelo [pdf.js](https://mozilla.github.io/pdf.js/) 4.10.38 (licença
 Apache-2.0, © Mozilla Foundation) — ver `js/pdfjs.LICENSE.txt`.
+
+MusicXML e Guitar Pro são desenhados e tocados pelo [alphaTab](https://alphatab.net) 1.9.0 (MPL-2.0,
+© Daniel Kuschny e colaboradores), com a letra Bravura (SIL OFL 1.1, © Steinberg) e os sons Sonivox
+(Apache-2.0). Está em `libs/`, sem alterações, e o crédito que ele põe na folha tem de ficar à vista.
+
+Os artigos vêm do [Europe PMC](https://europepmc.org).
 
 O índice de partituras em `js/dados-mutopia.js` foi feito a partir dos cabeçalhos dos ficheiros
 do Mutopia Project; cada peça tem a sua licença, indicada no leitor.

@@ -1,0 +1,10 @@
+/* leitor.css — escrever na folha, e as notas do MusicXML e do Guitar Pro */
+.l-pg{position:relative;background:#fff;box-shadow:0 1px 7px rgba(0,0,0,.25)}.l-pg canvas{box-shadow:none!important}
+.l-ri{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}.l-ri path{fill:none;stroke-linecap:round;stroke-linejoin:round}.l-ri .m{opacity:.36;mix-blend-mode:multiply}.l-ri text{font:600 12px Figtree,sans-serif}.leitor[data-semriscos="1"] .l-ri{display:none}
+.leitor[data-riscar="1"] .l-ri{pointer-events:auto;cursor:crosshair}.leitor[data-riscar="1"][data-ferramenta=t] .l-ri{cursor:text}
+.leitor[data-escuro="1"] .l-ri{filter:invert(.92) hue-rotate(180deg)}.leitor[data-escuro="1"] .l-pg{background:#141414}
+.l-rb{gap:8px 12px}.l-rb .seg button{min-height:40px;padding:4px 12px}.l-rc{display:flex;gap:4px}.l-rc button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center}.l-rc button::before{content:"";width:24px;height:24px;border-radius:50%;background:var(--k);border:1px solid rgba(128,128,128,.6)}.l-rc [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--a)}
+.l-nt .l-c{background:#fff;color:#111}.l-nt .l-n{color:#111}.l-at{padding:10px 8px 40vh}.l-nl{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600}.l-nl[hidden]{display:none}.l-nl select{max-width:210px}.l-nt .l-s [aria-pressed=true]{background:var(--a);color:#fff}
+.at-cursor-bar{background:rgba(255,207,92,.28)}.at-selection div{background:rgba(29,79,163,.16)}.at-cursor-beat{background:rgba(29,79,163,.8);width:3px}.at-highlight *{fill:#1d4fa3;stroke:#1d4fa3}
+.l-nt .l-b [data-menos],.l-nt .l-b [data-mais]{display:grid!important}
+@media(max-width:700px){.l-rb{gap:6px}.l-rb .seg button{padding:4px 9px;font-size:15px}.l-rb .bt{padding:0 10px;font-size:15px}.l-rc button{width:36px;height:40px}.l-nl{font-size:0}.l-nl select{font-size:16px;max-width:150px}.leitor[data-riscar="1"] .l-p{opacity:.9}}

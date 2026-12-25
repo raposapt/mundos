@@ -47,7 +47,7 @@ function grupos(l) {
 }
 
 /* ---------- o ecrã ---------- */
-let temNuvem = false;
+let temNuvem = false; const FOLHA = ['pdf', 'imagem', 'notas'];
 const resumo = m => { const l = visiveis(m), o = {pasta: 0, aparelho: 0, nuvem: 0, longe: 0}; l.forEach(x => o[E.onde(x.id)]++); return {l, o, longe: o.longe, porLevar: temNuvem ? l.filter(x => !E.naNuvem(x.id) && E.onde(x.id) !== 'longe') : []}; };
 function estante(fora, m) {
   fora.innerHTML = '<div class="pilha"></div>'; const el = fora.firstChild;
@@ -55,15 +55,15 @@ function estante(fora, m) {
   M.marca(m, 'Partituras', vai(m));
   el.innerHTML = `<div class="e-topo"><label class="e-q">${ic('lupa')}<input type="search" data-q placeholder="Peça ou compositor" value="${esc(s.q)}" aria-label="Procurar partituras" autocomplete="off" enterkeyhint="search"></label><button class="bt" data-junta aria-label="Juntar ficheiros">${ic('mais')}<span>Juntar ficheiros</span></button></div><p class="nota" data-dica style="margin:-6px 0 0">Procura nas tuas, no IMSLP, na Mutopia e noutros sites. Depois escolhes onde abrir.</p>
   ${m !== 'coro' ? '<div class="chips" data-ins></div>' : ''}
-  <div class="pilha" data-l></div><div data-of></div><input type="file" multiple hidden data-f accept=".pdf,.zip,.mp3,.m4a,.aac,.ogg,.wav,.flac,.mp4,.webm,.jpg,.jpeg,.png,.webp">`;
+  <div class="pilha" data-l></div><div data-of></div><input type="file" multiple hidden data-f accept=".pdf,.zip,.mp3,.m4a,.aac,.ogg,.wav,.flac,.mp4,.webm,.jpg,.jpeg,.png,.webp,.musicxml,.mxl,.gp,.gp3,.gp4,.gp5,.gpx">`;
   const L = $('[data-l]', el), q = $('[data-q]', el), dica = $('[data-dica]', el);
   const pinta = () => {
     /* as contagens fazem-se de cada vez: num aparelho novo, a lista chega depois de a página abrir */
-    const todas = visiveis(m), cont = {}; for (const [x] of junta(todas.filter(x => x.k === 'pdf' || x.k === 'imagem'))) cont[x.i] = (cont[x.i] || 0) + 1;
+    const todas = visiveis(m), cont = {}; for (const [x] of junta(todas.filter(x => FOLHA.includes(x.k)))) cont[x.i] = (cont[x.i] || 0) + 1;
     const resto = Object.keys(NI).filter(i => cont[i] && !seis.includes(i)), ins = [...seis, ...resto]; if (m !== 'coro' && todas.length && s.i && !ins.includes(s.i)) s.i = '';
     const w = s.q.trim(); dica.hidden = !!w; const cx = $('[data-ins]', el); if (cx) { const h = ['', ...resto].map(i => `<button data-i="${i}">${i ? `${NI[i]} <small>${cont[i]}</small>` : 'Tudo'}</button>`).join(''); if (cx.h !== h) cx.innerHTML = cx.h = h; cx.hidden = !!w || !resto.length && !s.i; $$('button', cx).forEach(b => b.setAttribute('aria-pressed', b.dataset.i === s.i)); }
     if (w) return resultados(L, m, w); s.f = ''; delete L.dataset.q; L.onclick = null;
-    const si = s.i, l = visiveis(m).filter(x => !si || x.i === si), pdf = l.filter(x => x.k === 'pdf' || x.k === 'imagem'), rec = l.filter(x => E.meu(x.id).q).sort((a, b) => E.meu(b.id).q - E.meu(a.id).q).slice(0, 6), fav = junta(pdf).filter(p => p.some(x => E.meu(x.id).e)), sol = E.sonsSoltos().filter(v => l.includes(v[0]));
+    const si = s.i, l = visiveis(m).filter(x => !si || x.i === si), pdf = l.filter(x => FOLHA.includes(x.k)), rec = l.filter(x => E.meu(x.id).q).sort((a, b) => E.meu(b.id).q - E.meu(a.id).q).slice(0, 6), fav = junta(pdf).filter(p => p.some(x => E.meu(x.id).e)), sol = E.sonsSoltos().filter(v => l.includes(v[0]));
     const out = l.filter(x => x.k === 'outro' || x.k === 'video');
     const semMu = !M.mutopia && m !== 'coro'; if (semMu) mutopia().then(x => x && el.isConnected && !s.q.trim() && pinta());
     if (!todas.length && m === 'coro') { L.innerHTML = vazio(m); return; }
@@ -163,7 +163,7 @@ const ouveLargar = (m, i, sugere = () => ({})) => {
 /* ---------- receber ficheiros: um pede nome, muitos entram todos de uma vez ---------- */
 const opcoesI = i => Object.entries(NI).map(([k, n]) => `<option value="${k}" ${k === i ? 'selected' : ''}>${n}</option>`).join('');
 async function recebe(ficheiros, m, i, sugere = {}) {
-  ficheiros = ficheiros.filter(f => E.tipo(f.name) || /\.zip$/i.test(f.name)); if (!ficheiros.length) return M.avisa('Esses ficheiros não abrem aqui. Aceito PDF, imagens, gravações e .zip com partituras.');
+  ficheiros = ficheiros.filter(f => E.tipo(f.name) || /\.zip$/i.test(f.name)); if (!ficheiros.length) return M.avisa('Esses ficheiros não abrem aqui. Aceito PDF, MusicXML, Guitar Pro, imagens, gravações e .zip com partituras.');
   const um = ficheiros.length === 1 && !/\.zip$/i.test(ficheiros[0].name), g = um ? E.limpa(ficheiros[0].name, E.tipo(ficheiros[0].name)) : null, i0 = i || (m === 'coro' ? 'voz' : sugere.i || (g && g.i !== 'geral' ? g.i : M.le('estado/estudio', {})['musica-estudio-v1']?.course) || 'geral');
   M.folha(um ? 'Juntar à estante' : `Juntar ${ficheiros.length} ficheiros`, `<form class="form">${um ? `<label>Título<input name="t" required value="${esc(sugere.t || g.t)}" autofocus></label><label>Autor<input name="a" value="${esc(sugere.a || g.a)}"></label>` : ''}<div class="par"><label>Instrumento<select name="i">${opcoesI(i0)}</select></label><label>Grupo ou grau<input name="g" placeholder="3.º grau" value="${esc(sugere.g || '')}"></label></div><button class="bt cheio">Guardar</button></form>`, (x, fecha) => {
     $('form', x).onsubmit = async ev => { ev.preventDefault(); const f = M.campos(ev.target), bt = $('button', x); bt.disabled = true; bt.textContent = 'A guardar…';
@@ -231,7 +231,7 @@ function ler(el, m, it, pag) {
   const nome = it.k === 'som' ? it.n ? `${it.a || it.g}, ${it.n.toLowerCase()}` : it.t : it.t;
   M.marca(m, it.t, h);
   if (it.k === 'outro') return outro(el, m, it);
-  const L = M.leitor(el, {id: it.id, tipo: it.k, titulo: nome, sub: [it.a, it.v, it.n].filter(Boolean).join(' · ') || NI[it.i], volta: vai(m), pagina: pag || meu.p, bpm: meu.b, cred: it.cred,
+  const L = M.leitor(el, {id: it.id, riscos: it.id, tipo: it.k, titulo: nome, sub: [it.a, it.v, it.n].filter(Boolean).join(' · ') || NI[it.i], volta: vai(m), pagina: pag || meu.p, bpm: meu.b, cred: it.cred,
     sons: sons.map(x => ({id: x.id, t: varios && x.a ? `${x.t} · ${x.a}` : x.t, p: pagDe(x), abre: () => E.abre(x.id)})), indice: ix, outras: fam.length > 1 ? fam.map((x, i) => ({t: x.v || `Edição ${i + 1}`, h: vai(m, x.id), a: x.id === it.id})) : null,
     abre: f => E.abre(it.id, f), aoMudar: (p, n) => { E.poeMeu(it.id, {p, n, q: Date.now()}); M.marca(m, n > 1 && p > 1 ? `${it.t}, p. ${p}` : it.t, h); }, aoBpm: b => E.poeMeu(it.id, {b}),
     longe: `«${it.t}» está na pasta do teu computador e ainda não foi levada para os outros aparelhos.`,
@@ -244,7 +244,7 @@ const juntaIndice = (it, L) => { const p = L.pagina(); M.folha('Juntar ao índic
 const menuDe = (m, it, L) => { const fav = E.meu(it.id).e, onde = E.onde(it.id), nv = E.naNuvem(it.id); return [
   [fav ? 'Tirar das favoritas' : 'Marcar como favorita', () => { E.poeMeu(it.id, {e: fav ? undefined : 1}); M.avisa(fav ? 'Tirada das favoritas.' : 'Nas favoritas.'); }],
   onde === 'aparelho' ? ['Tirar a cópia deste aparelho', () => E.largaAqui(it.id).then(() => M.avisa('Cópia tirada deste aparelho.'))] : ['Guardar neste aparelho, para tocar sem rede', () => E.guardaAqui(it.id).then(() => M.avisa('Guardada neste aparelho.'), () => M.avisa('Não consegui guardar aqui.'))],
-  ...(['pdf', 'imagem', 'som'].includes(it.k) ? [['Juntar a um espectáculo', () => M.dossiers.juntaDe(m, it, L)]] : []),
+  ...(['pdf', 'imagem', 'som', 'notas'].includes(it.k) ? [['Juntar a um espectáculo', () => M.dossiers.juntaDe(m, it, L)]] : []),
   ...(nv || !temNuvem ? [] : [['Levar para os outros aparelhos', () => leva([it.id])]]),
   ...(it.k === 'pdf' && L ? [['Juntar esta página ao índice', () => juntaIndice(it, L)]] : []),
   ['Mudar título, autor ou instrumento', () => muda(m, it)],
@@ -261,7 +261,7 @@ async function tiraCa(it) {
   catch (e) { if (e?.name !== 'AbortError' && e?.code !== 'declined') M.avisa(e?.pt || 'Não consegui tirar o ficheiro daqui.'); }
 }
 function outro(el, m, it) {
-  const r = M.ecraCheio(el, barra(m, it.t, it.a || NI[it.i], '') + `<div class="l-c"><div class="l-n"><h2>${esc(it.t)}</h2><p>Este ficheiro (${esc(it.nome.split('.').pop().toUpperCase())}) abre noutra aplicação.</p><div class="acoes"><button class="bt cheio" data-d>Descarregar</button></div></div></div></section>`); $('[data-d]', r).onclick = () => tiraCa(it);
+  const r = M.ecraCheio(el, barra(m, it.t, it.a || NI[it.i], '') + `<div class="l-c"><div class="l-n"><h2>${esc(it.t)}</h2><p>Este ficheiro (${esc(it.nome.split('.').pop().toUpperCase())}) abre noutra aplicação.${/\.mscz$/i.test(it.nome) ? ' É do MuseScore: exporta-o de lá em MusicXML e já abre aqui, com som.' : ''}</p><div class="acoes"><button class="bt cheio" data-d>Descarregar</button></div></div></div></section>`); $('[data-d]', r).onclick = () => tiraCa(it);
 }
 
 /* ---------- partituras da Mutopia, dentro do leitor ---------- */
@@ -273,7 +273,7 @@ async function mutopiaPeca(el, m, cam) {
   if (p[6]) { try { partes = (await E.abreZip(await traz())).filter(z => /\.pdf$/i.test(z.nome)); } catch (e) { partes = null; console.warn('mutopia', e); } if (!el.isConnected) return; }
   const so = z => z.nome.split('/').pop().replace(/-?a4\.pdf$/i, '').replace(/[-_]+/g, ' ').trim() || 'Partitura', actual = partes?.[Math.min(n, partes.length - 1)];
   M.marca(m, p[1], h);
-  M.leitor(el, {id: 'mu', tipo: 'pdf', titulo: p[1], sub: [a, opusDe(p), tipoMu(p)].filter(Boolean).join(' · '), volta: vai(m), cred, sons: [], abre: () => actual ? actual.abre() : traz(),
+  M.leitor(el, {id: 'mu', riscos: 'mu-' + cam.replace(/\W+/g, '_') + (n ? '-' + n : ''), tipo: 'pdf', titulo: p[1], sub: [a, opusDe(p), tipoMu(p)].filter(Boolean).join(' · '), volta: vai(m), cred, sons: [], abre: () => actual ? actual.abre() : traz(),
     outras: partes?.length > 1 ? partes.map((z, k) => ({t: so(z), h: '#', a: z === actual, n: k})) : null,
     aoFalhar: x => { x.innerHTML = `<a class="bt cheio" href="${esc(u)}" target="_blank" rel="noopener">Abrir na Mutopia ${ic('fora')}</a><a class="bt" href="${vai(m)}">Voltar</a>`; },
     menu: () => [['Guardar na minha estante', async () => { try { const b = actual ? await actual.abre() : await traz(), nome = (actual ? actual.nome : u).split('/').pop(), r = await E.junta([new File([b], nome, {type: 'application/pdf'})], {pasta: 'Mutopia'}); E.renomeia(r.novos[0], [p[1], a, i, null, 'Mutopia', actual && partes.length > 1 ? so(actual) : null, cred]); M.avisa('Está na estante.'); E.nuvem().then(k => k?.sobe && E.leva(r.novos)).catch(() => {}); M.ir(vai(m, r.novos[0])); } catch (e) { M.avisa(e?.pt || 'Não consegui guardar.'); } }],

@@ -219,3 +219,12 @@ body[data-leitor] #doca{display:none}body[data-leitor]{overflow:hidden}
 /* em ecrãs largos as janelas já dizem onde ficaste */
 @media(min-width:1021px){.p-cont{display:none}}@media(min-width:1021px) and (max-width:1200px){.janelas{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:600px){.p-topo:has(.t-r){display:block}.p-topo:has(.t-r) [data-ban]{display:none}.p-hora:has(.t-r){min-height:104px}.p-lista{max-height:none}}
+/* roupa: os sites em cima, os tipos ao lado e a lista */
+.r-lojas{display:grid;grid-template-columns:1fr 1fr;gap:12px}.r-lojas .bt{min-height:64px;font:600 20px/1.2 var(--tit)}
+.r-corpo{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;align-items:start;margin-top:18px}
+.r-tipos{display:grid;gap:4px}.r-tipos button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:6px 13px;border-radius:9px;text-align:left;font-weight:500}.r-tipos button:hover{background:color-mix(in oklab,var(--c) 22%,transparent)}.r-tipos [aria-pressed=true],.r-tipos [aria-pressed=true]:hover{background:var(--a);color:#fff}.r-tipos [aria-pressed=true] small{color:inherit}
+@media(max-width:760px){.r-corpo{grid-template-columns:minmax(0,1fr)}.r-tipos{display:flex;overflow-x:auto;padding-bottom:4px}.r-tipos button{flex:none;border:1.5px solid var(--line);background:var(--card)}}
+@media(max-width:480px){.r-lojas .bt{font-size:17px;padding-inline:8px}}
+.r-clima{width:auto}.r-conjunto{margin:4px 0 10px;padding:0;list-style:none;font:600 24px/1.3 var(--tit)}.r-cidade{display:flex;gap:10px;align-items:end}.r-cidade label{flex:1 1 auto;max-width:340px}
+.p-br a.p-brief{text-decoration:none}
+.p-br a.p-brief:not(:first-child){margin-top:8px}

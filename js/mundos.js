@@ -15,6 +15,7 @@ M.MUNDOS = [
   ['jiujitsu', 'Jiu-jitsu', 'Técnicas da semana', '#6b6a2e', '#ffffff', '#f6f5e6', '#1d1d0d', '#5a5a20', [['semana', 'Esta semana'], ['tecnicas', 'Todas as técnicas'], ['treino', 'Registo']]],
   ['danca', 'Dança', 'Lindy hop, flamenco, salsa', '#c2255c', '#ffffff', '#fdeff4', '#2c0a17', '#b01e51', [['passos', 'Passos'], ['compas', 'Compás'], ['bailes', 'Bailes']]],
   ['cozinha', 'Cozinha', 'Jantar e marmita', '#cf3b22', '#ffffff', '#fdf1ed', '#2b0e08', '#b83019', [['hoje', 'Hoje'], ['semana', 'Semana'], ['receitas', 'Receitas'], ['compras', 'Compras']]],
+  ['roupa', 'Roupa', 'Vestir, comprar, vender', '#e79a84', '#3a140b', '#fdf2ee', '#26120d', '#9a4630', [['hoje', 'O que vestir'], ['armario', 'Guarda-roupa'], ['comprar', 'Comprar'], ['vender', 'Vender']]],
   ['cinema', 'Cinema', 'O filme de hoje', '#1b1613', '#f7f1e1', '#f3efe8', '#12100e', '#5c1a1e', [['hoje', 'Hoje'], ['lista', 'A minha lista'], ['listas', 'Listas'], ['ideias', 'Sugestões']]],
   ['leitura', 'Leitura', 'Livros e audiolivros', '#1f5a4a', '#ffffff', '#eef6f2', '#0d211b', '#1f5a4a', [['agora', 'A ler'], ['fila', 'A seguir'], ['listas', 'Listas'], ['ouvir', 'Audiolivro'], ['tabela', 'Biblioteca']]],
   ['viagem', 'Viagem', 'Aprender no caminho', '#34749b', '#ffffff', '#edf5f9', '#0d1f2a', '#2a6488', [['agora', 'Pôr a tocar'], ['listas', 'Listas de música'], ['licao', 'Mini-lição'], ['noticias', 'Resumo do mundo']]],

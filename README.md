@@ -1,7 +1,7 @@
 # Mundos
 
 Um painel de controlo pessoal: uma fachada de janelas, cada janela um mundo (agenda, corpo,
-desporto, música, línguas, estudo, casa), e uma porta que mostra o que vem a seguir no dia.
+desporto, música, línguas, estudo, casa, roupa), e uma porta que mostra o que vem a seguir no dia.
 Página única, sem framework, sem servidor.
 
 ## Três maneiras de o usar
@@ -103,6 +103,13 @@ uma peça para a seguinte, com o dedo, o teclado ou um pedal. *Levar para o palc
 aparelho e avisa do que faltar, e um compromisso da agenda, ou a série toda, pode abrir o
 espectáculo certo. Nos filmes, nos livros e na música para ouvir, o mesmo chama-se **listas**.
 O código está em `js/dossiers.js`; outro mundo ganha dossiers com uma linha em `MUNDO`.
+
+## Roupa
+
+Botões para a Vinted e a OLX, listas do que queres comprar e vender, e o teu guarda-roupa. Com pelo menos
+três peças registadas, a cidade escolhida e um assistente ligado, o Mundos propõe um conjunto por dia, também
+na página inicial. No site, a previsão vem dos serviços do cartão do tempo, que recebem só a cidade; o assistente
+recebe as peças, o tempo e a agenda do dia. Dentro do Claude, a previsão vem de uma pesquisa na Web.
 
 ## Pauta e sons
 

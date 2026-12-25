@@ -15,6 +15,8 @@ const ok = u => /^https:\/\//.test(u || '') ? u : '';
 const briefBotao = () => { const b = brief(), fora = M.briefFora?.ligado(), ant = fora ? '<button class="p-ant" data-antes>Briefs anteriores</button>' : '';
   if (!b) return fora ? `<div class="p-br"><p class="p-brief"><span>Brief da manhã</span>${[0, 6].includes(new Date().getDay()) ? 'Ao fim-de-semana não há brief.' : 'O brief de hoje ainda não chegou.'}</p>${ant}</div>` : ''; const n = (b.atencao || []).length;
   return `<div class="p-br"><button class="p-brief" data-brief><span>Brief da manhã</span><b>${esc(b.titulo)}</b><small>${n ? `${n} ${n > 1 ? 'coisas pedem' : 'coisa pede'} atenção` : 'Nada urgente'} · ${(b.seccoes || []).length} secções de notícias</small></button>${ant}</div>`; };
+/* por cima da agenda: o brief e o que vestir */
+const topoPorta = () => { const b = briefBotao(), v = M.vestirHoje?.() || ''; return !v ? b : b ? b.replace(/<\/div>$/, v + '</div>') : `<div class="p-br">${v}</div>`; };
 M.briefHtml = b => {
   const item = x => `<li>${ok(x.u) ? `<a href="${esc(ok(x.u))}" target="_blank" rel="noopener"><b>${esc(x.t)}</b></a>` : `<b>${esc(x.t)}</b>`}<p>${esc(x.s)}</p></li>`;
   const lista = (tit, l) => l?.length ? `<h3>${esc(tit)}</h3><ol>${l.map(item).join('')}</ol>` : '';
@@ -44,7 +46,7 @@ M.mapa = l => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIC
 const onde = b => b ? [ok(b.r) ? `<a href="${esc(b.r)}" target="_blank" rel="noopener">Entrar na reunião ${ic('fora')}</a>` : '', sitio(b.l) ? `<a href="${esc(M.mapa(b.l))}" target="_blank" rel="noopener">Como chegar ${ic('fora')}</a><span>${esc(b.l)}</span>` : ''].filter(Boolean).map(x => `<p class="p-onde">${x}</p>`).join('') : '';
 function porta() {
   const {l, actual: b, seguinte: s} = A.agora(), m = b && M.mundo(b.m), t = M.agoraMin(), td = A.todoDia(), porFazer = l.filter(x => !x.feito && !x.cal && x.f <= t && x.m);
-  return `${briefBotao()}
+  return `${topoPorta()}
   ${td.length ? `<p class="todo-dia">${td.map(e => esc(e.t)).join(' · ')}</p>` : ''}
   <div class="p-lado">${b ? `<div class="p-agora" style="${m ? M.cores(m) : ''}"><span>Agora, até às ${M.hora(b.f)}</span><h2>${esc(b.t)}</h2>${onde(b) || (b.n ? `<p>${esc(b.n)}</p>` : '')}<div class="barra"><i style="width:${Math.min(100, (t - b.i) / (b.f - b.i) * 100)}%"></i></div><div class="acoes">${A.rota(b) ? `<a class="bt cheio" href="${esc(A.rota(b))}" ${A.rota(b)[0] === '#' ? '' : 'target="_blank" rel="noopener"'}>Entrar ${ic('seta')}</a>` : ''}<button class="bt" data-seguir>Feito, seguir</button></div></div>`
     : `<div class="p-agora livre"><span>${s ? `A seguir, às ${M.hora(s.i)}` : 'O dia está fechado'}</span><h2>${s ? esc(s.t) : 'Boa noite'}</h2>${onde(s)}<div class="acoes">${s && A.rota(s) ? `<a class="bt cheio" href="${esc(A.rota(s))}">Adiantar ${ic('seta')}</a>` : '<a class="bt cheio" href="#noite-amanha">Preparar amanhã</a>'}</div></div>`}</div>

@@ -38,7 +38,7 @@ D.troca = (de, para) => { for (const d of D.todos()) if (d.l.some(x => x.id === 
 const REQ = () => M.requiem.map(r => ({de: 'andamento', id: r.id, n: r.nome}));
 /* o concerto único e o Requiem fixo passam a espectáculo, uma vez só. As marcas ficam onde estavam (itens/peca-req…) e nada se apaga. */
 D.migra = () => {
-  if (!['sim', 'local'].includes(M.sinc) || !M.le('estado/geral') || M.cfg('dossiersV')) return;
+  if (!['sim', 'local'].includes(M.sinc) || M.casa?.pronta('musica') === false || !M.le('estado/geral') || M.cfg('dossiersV')) return;
   const c = M.cfg('concerto'), marcas = M.requiem.some(r => M.le('itens/peca-' + r.id));
   if ((c || marcas) && !M.le('itens/dossier-requiem')) M.poeItem({id: 'dossier-requiem', tipo: 'dossier', m: 'coro', nome: c?.n || 'Requiem de Mozart', data: c?.d || '', l: REQ().map(x => ({k: x.id, ...x}))});
   M.poeCfg('dossiersV', 1);

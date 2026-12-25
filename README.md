@@ -32,7 +32,7 @@ Tudo é opcional, e cada autorização só se pede quando se liga essa coisa.
 |---|---|---|
 | Calendários | Google (várias contas), Outlook e Hotmail (só ler), Nextcloud | todos juntos na mesma agenda, sem repetir compromissos |
 | Vendas da Vinted e da OLX | Gmail, Outlook e Hotmail (ler; arquivar, se quiseres) | o e-mail de cada loja |
-| Dados do Mundos | este aparelho, Google Drive (pasta escondida), Nextcloud, um repositório privado do GitHub | um de cada vez; ao mudar, copia tudo |
+| Dados do Mundos | este aparelho, Google Drive (pasta escondida), Nextcloud, um repositório privado do GitHub | um por omissão, e outro para cada lista que quiseres (filmes, leitura, música, roupa, investigação, cozinha) |
 | Ficheiros | Google Drive, Nextcloud | uma drive por tipo: partituras, música, artigos, livros |
 | Assistente | Gemini, OpenAI, Claude (com chave), OpenRouter (com login), Ollama | vários, um principal |
 | Artigos | Europe PMC, sem conta; Zotero, só de leitura | cada projecto com as suas colecções |
@@ -47,7 +47,9 @@ Tudo é opcional, e cada autorização só se pede quando se liga essa coisa.
   cada pergunta pode ser levada para a tua conversa, já escrita.
 
 A casa dos dados guarda fatias em JSON, e cada registo traz a hora em que mudou: ganha o mais recente e,
-se dois aparelhos mexeram na mesma coisa sem se verem, juntam-se os dois.
+se dois aparelhos mexeram na mesma coisa sem se verem, juntam-se os dois. Cada lista tem a sua fatia. Ao mudá-la de
+sítio, vai para o novo tudo o que há no aparelho, junta-se ao que lá houver, e no antigo fica uma cópia que deixa de mudar.
+A escolha de cada lista acompanha-te; num aparelho novo só tens de entrar na conta.
 
 ## Partituras
 

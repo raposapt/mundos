@@ -4,11 +4,11 @@
 (() => {
 const M = window.M, L = M.lig; if (!L) return;
 const {falha} = L, G = 'https://www.googleapis.com/', A = G + 'auth/', KID = 'mundos-google-id';
-const AMB = {agenda: A + 'calendar.readonly', escreve: A + 'calendar.events', dados: A + 'drive.appdata', ficheiros: A + 'drive.file', correio: A + 'gmail.readonly', arruma: A + 'gmail.modify'};
-const PARA = {agenda: 'ler os teus calendários', escreve: 'escrever no calendário', dados: 'guardar os dados do Mundos', ficheiros: 'guardar ficheiros na tua Drive', correio: 'ler os e-mails da Vinted e da OLX', arruma: 'arquivar e-mails'};
+const AMB = {agenda: A + 'calendar.readonly', escreve: A + 'calendar.events', dados: A + 'drive.appdata', ficheiros: A + 'drive.file', correio: A + 'gmail.readonly', arruma: A + 'gmail.modify'}; AMB.tudo = `${AMB.dados} ${AMB.ficheiros}`;   /* a Drive para tudo: os dados e os ficheiros, num pedido só */
+const PARA = {agenda: 'ler os teus calendários', escreve: 'escrever no calendário', dados: 'guardar os dados do Mundos', ficheiros: 'guardar ficheiros na tua Drive', correio: 'ler os e-mails da Vinted e da OLX', arruma: 'arquivar e-mails', tudo: 'guardar na tua Drive os dados e os ficheiros do Mundos'};
 /* a cada uso, um pedido pequeno que diz de quem é a conta, e a peça da Google que tem de estar activada */
 const GM = 'https://gmail.googleapis.com/gmail/v1/users/me/', CALE = [G + 'calendar/v3/calendars/primary?fields=id', 'Google Calendar API'], DRI = [G + 'drive/v3/about?fields=user(emailAddress)', 'Google Drive API'];
-const QUEM = {agenda: CALE, escreve: CALE, dados: DRI, ficheiros: DRI, correio: [GM + 'profile?fields=emailAddress', 'Gmail API']}; QUEM.arruma = QUEM.correio;
+const QUEM = {agenda: CALE, escreve: CALE, dados: DRI, ficheiros: DRI, correio: [GM + 'profile?fields=emailAddress', 'Gmail API']}; QUEM.arruma = QUEM.correio; QUEM.tudo = DRI;
 const cid = () => (window.MUNDOS_GOOGLE || L.le(KID, '') || '').trim();
 
 /* ---------- entrar ---------- */
@@ -23,11 +23,11 @@ const janela = async (amb, dica, uso) => {
   if (r.error) throw r.error === 'access_denied' ? falha('cancelled', '') : falha('google', `A Google recusou: ${r.error_description || r.error}`); return r;
 };
 const fica = async (r, uso) => {
-  const amb = String(r.scope || '').split(' ').filter(Boolean); if (amb.length && !amb.includes(AMB[uso])) throw falha('sem', `Faltou a autorização para ${PARA[uso]}. Tenta outra vez e deixa essa caixa marcada.`);
+  const amb = String(r.scope || '').split(' ').filter(Boolean); if (amb.length && !AMB[uso].split(' ').every(a => amb.includes(a))) throw falha('sem', `Faltou a autorização para ${PARA[uso]}. Tenta outra vez e deixa essa caixa marcada.`);
   const c = {Authorization: 'Bearer ' + r.access_token}, q = await L.busca(QUEM[uso][0], {headers: c}, 'Google'), x = await q.json().catch(() => ({}));
   if (!q.ok) throw falha('google', /has not been used|is disabled/i.test(x.error?.message || '') ? `Falta activar a ${QUEM[uso][1]} no teu projecto da Google.` : `A Google respondeu: ${x.error?.message || q.status}`);
   const nome = x.id || x.user?.emailAddress || x.emailAddress || 'conta Google', id = 'google:' + nome, antes = L.uma(id); if (uso === 'escreve' && !antes) throw falha('outra', `Essa é a conta ${nome}, que ainda não tens aqui. Liga primeiro os calendários dela.`);
-  return L.poe({id, f: 'google', nome, amb: [...new Set([...(antes?.amb || []), ...amb, AMB[uso]])], tok: r.access_token, ate: Date.now() + (Math.max(300, +r.expires_in || 3600) - 120) * 1000, falta: null});
+  return L.poe({id, f: 'google', nome, amb: [...new Set([...(antes?.amb || []), ...amb, ...AMB[uso].split(' ')])], tok: r.access_token, ate: Date.now() + (Math.max(300, +r.expires_in || 3600) - 120) * 1000, falta: null});
 };
 /* ---------- a chave de uma hora ---------- */
 const aRenovar = {}, falhouEm = {};
@@ -119,7 +119,7 @@ const guia = () => L.formulario('Ligar a Google', `<p>A Google só deixa um site
   <ol class="resp lg-passos"><li>Abre <a href="${C}projectcreate" target="_blank" rel="noopener">um projecto novo</a>, com o nome «Mundos», e carrega em «Criar».</li>
   <li>Activa as duas peças: <a href="${C}apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Google Calendar API</a> e <a href="${C}apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API</a>. Para o Mundos ler as vendas da Vinted e da OLX, junta a <a href="${C}apis/library/gmail.googleapis.com" target="_blank" rel="noopener">Gmail API</a>. Em cada uma, confirma que o projecto lá em cima é o «Mundos» e carrega em «Activar».</li>
   <li>Abre a <a href="${C}auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> e carrega em «Começar». Nome da aplicação: Mundos. Em «Público-alvo» escolhe <b>Externo</b>. Põe o teu e-mail nos dois contactos.</li>
-  <li>Em <a href="${C}auth/audience" target="_blank" rel="noopener">Público-alvo</a>, carrega em «Publicar aplicação», para ficar <b>em produção</b>. Assim a autorização não caduca ao fim de sete dias.</li>
+  <li>Em <a href="${C}auth/audience" target="_blank" rel="noopener">Público-alvo</a>, carrega em «Publicar aplicação», para ficar <b>em produção</b>. Assim a autorização não caduca ao fim de sete dias. Se o botão estiver apagado, preenche primeiro a <a href="${C}auth/branding" target="_blank" rel="noopener">Marca</a>: página inicial ${L.copiavel(origem + location.pathname)} e domínio autorizado ${L.copiavel(location.hostname)}. Se mesmo assim não der, junta o teu e-mail em «Utilizadores de teste»: funciona na mesma, mas pode pedir que voltes a autorizar todas as semanas.</li>
   <li>Em <a href="${C}auth/clients" target="_blank" rel="noopener">Clientes</a>, «Criar cliente», tipo <b>Aplicação Web</b>. Em «Origens JavaScript autorizadas» junta ${L.copiavel(origem)}. Em «URIs de redireccionamento autorizados» junta ${L.copiavel(L.volta)}.</li>
   <li>Carrega em «Criar» e copia o «ID de cliente», que acaba em «.apps.googleusercontent.com». O segredo não faz falta.</li></ol>
   <label>ID de cliente<input name="id" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="123…apps.googleusercontent.com" pattern="\\s*[\\w.\\-]+\\.apps\\.googleusercontent\\.com\\s*"></label><button class="bt cheio">Guardar e continuar</button>
@@ -135,7 +135,7 @@ L.fornecedor('google', {
     return fica(await janela(AMB[uso], l?.nome, uso), uso);
   },
   entra: async l => { delete falhouEm[l.id]; const uso = ['agenda', 'dados', 'ficheiros', 'correio'].find(u => l.amb.includes(AMB[u])); return fica(await janela(l.amb.join(' '), l.nome, uso), uso); },
-  chega: (r, p) => fica(r, p.uso), tem: (l, uso) => (l.amb || []).includes(AMB[uso]),
+  chega: (r, p) => fica(r, p.uso), tem: (l, uso) => !!AMB[uso] && AMB[uso].split(' ').every(a => (l.amb || []).includes(a)),
   /* desligar aqui não tira o acesso aos outros aparelhos; quem quiser cortar tudo fá-lo na conta */
   cortar: 'https://myaccount.google.com/permissions'
 });

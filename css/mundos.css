@@ -194,7 +194,7 @@ body[data-leitor] #doca{display:none}body[data-leitor]{overflow:hidden}
 /* ---------- daqui para baixo, só blocos novos: um por assunto ---------- */
 
 /* ---------- o tempo: uma aguarela por cidade, ao lado da hora ---------- */
-.p-resto{display:contents}.p-hora .p-rel span{font-size:14px;white-space:nowrap;margin-top:3px}.p-hora:has(.t-r){display:grid;grid-template-columns:116px minmax(0,1fr);gap:12px;align-items:center;text-align:left;padding:8px 14px}
+.p-resto{display:contents}.p-hora:has(.t-r) .p-rel b{font-size:38px;letter-spacing:0}.p-hora .p-rel span{font-size:14px;white-space:nowrap;margin-top:3px}.p-hora:has(.t-r){display:grid;grid-template-columns:116px minmax(0,1fr);gap:12px;align-items:center;text-align:left;padding:8px 14px}
 .tempo{position:relative;height:84px;border-radius:9px;overflow:hidden}.tempo:empty{display:none}
 .t-r{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}.t-r::-webkit-scrollbar{display:none}
 .t-c{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;text-align:left}.t-c:disabled{cursor:default}.t-c:focus-visible{outline-offset:-4px}

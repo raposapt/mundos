@@ -31,16 +31,18 @@ M.ecraCheio = (el, html) => {
   el.innerHTML = html; return el.firstElementChild;
 };
 
-/* o = {id, titulo, sub, volta, abre(progresso) -> Blob, cred, indice:[[título, página]], sons:[{id,t,p}], outras:[{t,h}], tipo, pagina, bpm, aoMudar(p,n), menu()} */
+/* o = {id, titulo, sub, volta, abre(progresso) -> Blob, cred, indice:[[título, página]], sons:[{id,t,p}], outras:[{t,h}], tipo, pagina, bpm, aoMudar(p,n), menu(),
+   num espectáculo: de, ate (só estas páginas), faixa (html com o programa), antes(), depois() (passar de peça), lista() (o programa)} */
 M.leitor = (el, o) => {
   const estreito = innerWidth < 700, r = M.ecraCheio(el, `<section class="leitor" aria-label="${esc(o.titulo)}"><header class="l-b"><a class="ic" data-volta href="${esc(o.volta)}" aria-label="Voltar" title="Voltar">${ic('esq')}</a><div class="l-t"><b>${esc(o.titulo)}</b><small>${esc(o.sub || '')}</small></div>
     <div class="l-p" data-pdf hidden><button class="ic" data-ant aria-label="Página anterior">${ic('esq')}</button><label><input type="text" inputmode="numeric" data-pag aria-label="Página" value="1"><span data-tot></span></label><button class="ic" data-seg aria-label="Página seguinte">${ic('dir')}</button></div>
     <div class="l-f"><button class="ic" data-ix hidden aria-label="Índice" title="Índice">${ic('indice')}</button><button class="bt" data-modo data-pdf hidden></button><button class="ic" data-menos data-pdf hidden aria-label="Mais pequeno" title="Mais pequeno">−</button><button class="ic" data-mais data-pdf hidden aria-label="Maior" title="Maior">+</button>${o.sons?.length ? `<button class="ic" data-som aria-label="Gravações" title="Gravações" aria-pressed="false">${ic('som')}</button>` : ''}<button class="ic" data-met aria-label="Metrónomo" title="Metrónomo" aria-pressed="false">${ic('relogio')}</button>${o.menu ? `<button class="ic" data-menu aria-label="Mais opções" title="Mais opções">⋯</button>` : ''}</div></header>
     ${o.outras?.length > 1 ? `<nav class="l-o" aria-label="Partes">${o.outras.map(x => `<a href="${esc(x.h)}" ${x.a ? 'aria-current="page"' : ''}>${esc(x.t)}</a>`).join('')}</nav>` : ''}
+    ${o.faixa || ''}
     <div class="l-s" data-barra-som hidden></div><div class="l-s" data-barra-met hidden></div>
     <div class="l-c" tabindex="0"><p class="l-n">A abrir…</p></div>${o.cred ? `<p class="l-cr">${esc(o.cred)}</p>` : ''}</section>`);
   const C = $('.l-c', r), campo = $('[data-pag]', r);
-  let vivo = true, doc = null, n = 0, p = Math.max(1, +o.pagina || 1), modo = guarda('leitor-modo') || '', z = +(guarda('leitor-z') || 1), corta = guarda('leitor-corta'), escuro = guarda('leitor-escuro') === '1', geracao = 0, obs = null, tarefa = null;
+  let vivo = true, doc = null, n = 0, lo = 1, hi = 1, p = Math.max(1, +o.pagina || 1), modo = guarda('leitor-modo') || '', z = +(guarda('leitor-z') || 1), corta = guarda('leitor-corta'), escuro = guarda('leitor-escuro') === '1', geracao = 0, obs = null, tarefa = null;
   corta = corta == null ? estreito : corta === '1'; const caixas = new Map(), feitas = new Map(), limpa = [];
   M.aoSair(() => { vivo = false; geracao++; obs?.disconnect(); tarefa?.destroy?.(); limpa.forEach(f => f()); feitas.clear(); });
 
@@ -61,27 +63,30 @@ M.leitor = (el, o) => {
     feitas.set(k, c); while (feitas.size > 8) feitas.delete(feitas.keys().next().value); return c;
   };
   const cabem = () => modo === 'duas' ? 2 : 1;
-  const conta = () => { campo.value = p; $('[data-tot]', r).textContent = `/ ${n}`; $('[data-ant]', r).disabled = p <= 1; $('[data-seg]', r).disabled = p + (modo === 'duas' ? 1 : 0) >= n; clearTimeout(conta.t); conta.t = setTimeout(() => vivo && o.aoMudar?.(p, n), 900); };
+  const conta = () => { campo.value = p; $('[data-tot]', r).textContent = `/ ${hi}`; $('[data-ant]', r).disabled = p <= lo; $('[data-seg]', r).disabled = p + (modo === 'duas' ? 1 : 0) >= hi; clearTimeout(conta.t); conta.t = setTimeout(() => vivo && o.aoMudar?.(p, n), 900); };
   async function folhas() { /* uma ou duas páginas, à altura do ecrã */
-    const g = ++geracao, W = C.clientWidth - 16, H = C.clientHeight - 12, q = cabem(), l = []; for (let i = 0; i < q && p + i <= n; i++) l.push(p + i); conta();
+    const g = ++geracao, W = C.clientWidth - 16, H = C.clientHeight - 12, q = cabem(), l = []; for (let i = 0; i < q && p + i <= hi; i++) l.push(p + i); conta();
     try { const cs = []; for (const x of l) cs.push(await desenha(x, (W - (l.length - 1) * 10) / l.length * z, H * z)); if (g !== geracao || !vivo) return; C.replaceChildren(Object.assign(document.createElement('div'), {className: 'l-par'})); C.firstChild.append(...cs); C.scrollTop = 0;
-      for (const x of [p + q, p - q]) if (x >= 1 && x <= n && g === geracao) { await desenha(x, (W - (l.length - 1) * 10) / l.length * z, H * z); if (q === 2 && x + 1 <= n && g === geracao) await desenha(x + 1, (W - (l.length - 1) * 10) / l.length * z, H * z); } }
+      for (const x of [p + q, p - q]) if (x >= lo && x <= hi && g === geracao) { await desenha(x, (W - (l.length - 1) * 10) / l.length * z, H * z); if (q === 2 && x + 1 <= hi && g === geracao) await desenha(x + 1, (W - (l.length - 1) * 10) / l.length * z, H * z); } }
     catch (e) { if (g === geracao && vivo) console.warn('página', e); }
   }
   async function rolo() { /* todas as páginas em fila, desenhadas à medida que se aproximam */
     const g = ++geracao; obs?.disconnect(); const W = Math.min(C.clientWidth - (estreito ? 4 : 20), 1500), larg = Math.max(160, Math.min(W, estreito ? W : 940) * z), b1 = await caixa(await doc.getPage(p)); if (g !== geracao || !vivo) return;
-    const razao = b1.h / b1.w; C.innerHTML = `<div class="l-fila">${Array.from({length: n}, (_, i) => `<div class="l-fl" data-n="${i + 1}" style="width:${Math.floor(larg)}px;height:${Math.floor(larg * razao)}px"></div>`).join('')}</div>`;
+    const razao = b1.h / b1.w; C.innerHTML = `<div class="l-fila">${Array.from({length: hi - lo + 1}, (_, i) => `<div class="l-fl" data-n="${lo + i}" style="width:${Math.floor(larg)}px;height:${Math.floor(larg * razao)}px"></div>`).join('')}</div>`;
     const fl = $$('.l-fl', C), vis = new Set(); let ligado = false;
     const pinta = async d => { const x = +d.dataset.n; try { const c = await desenha(x, larg); if (g !== geracao || !vis.has(d)) return; const antes = d.offsetTop + d.offsetHeight < C.scrollTop, h0 = d.offsetHeight; d.style.height = 'auto'; d.replaceChildren(c); if (antes) C.scrollTop += d.offsetHeight - h0; } catch (e) { if (g === geracao) console.warn('página', x, e); } };
     obs = new IntersectionObserver(l => { for (const e of l) { if (e.isIntersecting) { vis.add(e.target); if (!e.target.firstChild) pinta(e.target); } else { vis.delete(e.target); if (e.target.firstChild) { e.target.style.height = e.target.offsetHeight + 'px'; e.target.replaceChildren(); } } } }, {root: C, rootMargin: '900px 0px'}); fl.forEach(d => obs.observe(d));
-    C.scrollTop = fl[p - 1].offsetTop - 4 + fr * fl[p - 1].offsetHeight; conta(); requestAnimationFrame(() => { ligado = true; });
+    C.scrollTop = fl[p - lo].offsetTop - 4 + fr * fl[p - lo].offsetHeight; conta(); requestAnimationFrame(() => { ligado = true; });
     C.onscroll = () => { if (!ligado || g !== geracao) return; const m = C.scrollTop + C.clientHeight * .4; let x = p; for (const d of fl) if (d.offsetTop <= m) x = +d.dataset.n; else break; if (x !== p) { p = x; conta(); } };
   }
   let fr = 0; /* que parte da página já passou para cima do ecrã */
   const vista = () => { const a = $(`.l-fl[data-n="${p}"]`, C); fr = a ? Math.max(0, (C.scrollTop - a.offsetTop) / a.offsetHeight) : 0; C.onscroll = null; obs?.disconnect(); r.dataset.modo = modo; r.dataset.escuro = escuro ? '1' : ''; $('[data-modo]', r).textContent = MODOS.find(x => x[0] === modo)[1]; return modo === 'largura' ? rolo() : folhas(); };
-  const vai = x => { x = Math.min(n, Math.max(1, x)); if (modo === 'duas' && x > 1 && x === n && n % 2 === 0) x = n - 1; if (x === p && modo !== 'largura') return; p = x; if (modo === 'largura') { const d = $(`.l-fl[data-n="${p}"]`, C); if (d) C.scrollTo({top: d.offsetTop - 4, behavior: 'instant'}); conta(); } else folhas(); };
+  const vai = x => { x = Math.min(hi, Math.max(lo, x)); if (modo === 'duas' && x > lo && x === hi && (hi - lo) % 2) x = hi - 1; if (x === p && modo !== 'largura') return; p = x; if (modo === 'largura') { const d = $(`.l-fl[data-n="${p}"]`, C); if (d) C.scrollTo({top: d.offsetTop - 4, behavior: 'instant'}); conta(); } else folhas(); };
   /* virar: nas folhas soltas é a página; no rolo é quase um ecrã, para um pedal servir */
-  const vira = s => { if (modo !== 'largura') return vai(p + s * cabem()); C.scrollBy({top: s * C.clientHeight * .86, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth'}); };
+  /* no fim da peça passa-se à seguinte do programa, e no princípio à anterior */
+  const passar = s => { const f = s > 0 ? o.depois : o.antes; if (f) f(); return !!f; };
+  const vira = s => { if (modo !== 'largura') return (s > 0 ? p + cabem() > hi : p <= lo) && passar(s) ? undefined : vai(p + s * cabem());
+    if ((s > 0 ? C.scrollTop + C.clientHeight >= C.scrollHeight - 4 : C.scrollTop <= 4) && passar(s)) return; C.scrollBy({top: s * C.clientHeight * .86, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth'}); };
   const zoom = f => { z = Math.min(3, Math.max(.5, Math.round(z * f * 100) / 100)); guarda('leitor-z', z); return vista(); };
 
   /* ---------- gravações: mais devagar e em repetição ---------- */
@@ -119,7 +124,7 @@ M.leitor = (el, o) => {
   $('[data-modo]', r).onclick = () => muda();
   $('[data-menos]', r).onclick = () => zoom(1 / 1.15); $('[data-mais]', r).onclick = () => zoom(1.15);
   $('[data-met]', r).onclick = abreMet; const bs = $('[data-som]', r); if (bs) bs.onclick = abreSom;
-  const muda = () => { const l = MODOS.map(x => x[0]).filter(x => x !== 'duas' || C.clientWidth > 620 && n > 1); modo = l[(l.indexOf(modo) + 1) % l.length]; guarda('leitor-modo', modo); z = 1; guarda('leitor-z', 1); vista(); };
+  const muda = () => { const l = MODOS.map(x => x[0]).filter(x => x !== 'duas' || C.clientWidth > 620 && hi > lo); modo = l[(l.indexOf(modo) + 1) % l.length]; guarda('leitor-modo', modo); z = 1; guarda('leitor-z', 1); vista(); };
   /* índice: o que o próprio PDF traz, ou o que a estante sabe do livro ([título, página]) */
   let indice = (o.indice || []).map(x => ({t: x[0], p: x[1], k: 0}));
   const LIXO = /\.(tiff?|jpe?g|png|pdf)$|^[\d\s._-]+$|_Image_|^(untitled|cover page|content|table of contents|last page.*)$/i, plano = (l, k = 0) => (l || []).flatMap(x => [...(x.dest && x.title?.trim() ? [{t: x.title.trim(), d: x.dest, k}] : []), ...plano(x.items, k + 1)]);
@@ -129,13 +134,13 @@ M.leitor = (el, o) => {
   const abreIndice = () => M.folha('Índice', `${indice.length > 12 ? '<input type="search" data-q placeholder="Procurar neste livro" aria-label="Procurar neste livro" autocomplete="off">' : ''}<div class="menu l-ix">${indice.map((x, i) => `<button data-i="${i}" ${x.k ? `style="padding-left:${14 + Math.min(3, x.k) * 16}px"` : ''}><span>${esc(x.t)}</span>${x.p ? `<small>${x.p}</small>` : ''}</button>`).join('')}</div>`, (f, fecha) => {
     f.onclick = e => { const b = e.target.closest('[data-i]'); if (b) { fecha(); salta(indice[+b.dataset.i]); } }; const q = $('[data-q]', f), sem = M.estante?.sem || (z => z.toLowerCase());
     if (q) q.oninput = () => { const w = sem(q.value).split(/\s+/).filter(Boolean); $$('[data-i]', f).forEach(b => { b.hidden = !w.every(k => sem(b.textContent).includes(k)); }); }; });
-  const extras = () => doc ? [...(indice.length ? [['Índice', abreIndice]] : []), ...(innerWidth <= 700 ? [[modo === 'largura' ? 'Uma página de cada vez' : 'Correr as páginas de seguida', muda]] : []), [corta ? 'Mostrar as margens da folha' : 'Cortar as margens brancas', () => { corta = !corta; guarda('leitor-corta', corta ? '1' : '0'); caixas.clear(); feitas.clear(); vista(); }], [escuro ? 'Folha branca' : 'Folha escura, para a noite', () => { escuro = !escuro; guarda('leitor-escuro', escuro ? '1' : '0'); r.dataset.escuro = escuro ? '1' : ''; }]] : [];
-  $('[data-ix]', r).onclick = abreIndice;
+  const extras = () => doc ? [...(indice.length && !o.lista ? [['Índice', abreIndice]] : []), ...(innerWidth <= 700 ? [[modo === 'largura' ? 'Uma página de cada vez' : 'Correr as páginas de seguida', muda]] : []), [corta ? 'Mostrar as margens da folha' : 'Cortar as margens brancas', () => { corta = !corta; guarda('leitor-corta', corta ? '1' : '0'); caixas.clear(); feitas.clear(); vista(); }], [escuro ? 'Folha branca' : 'Folha escura, para a noite', () => { escuro = !escuro; guarda('leitor-escuro', escuro ? '1' : '0'); r.dataset.escuro = escuro ? '1' : ''; }]] : [];
+  $('[data-ix]', r).onclick = () => o.lista ? o.lista() : abreIndice(); if (o.lista) Object.assign($('[data-ix]', r), {hidden: false, title: 'Programa'}).setAttribute('aria-label', 'Programa');
   const bm = $('[data-menu]', r); if (bm) bm.onclick = () => { const l = [...extras(), ...o.menu()]; M.folha(o.titulo, `<div class="menu">${l.map((x, i) => `<button data-i="${i}">${esc(x[0])}</button>`).join('')}</div>`, (f, fecha) => { f.onclick = e => { const b = e.target.closest('[data-i]'); if (b) { fecha(); l[+b.dataset.i][1](); } }; }); };
   let dx = null; C.addEventListener('pointerdown', e => { dx = e.isPrimary ? [e.clientX, e.clientY, Date.now()] : null; });
   C.addEventListener('pointerup', e => { if (!dx || !doc || modo === 'largura') return; const x = e.clientX - dx[0], y = e.clientY - dx[1], q = C.getBoundingClientRect(), f = (e.clientX - q.left) / q.width; if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y) && z <= 1.02) vira(x < 0 ? 1 : -1); else if (Math.abs(x) < 9 && Math.abs(y) < 9 && Date.now() - dx[2] < 450) { if (f > .66) vira(1); else if (f < .34) vira(-1); } dx = null; });
-  M.teclas = e => { if (e.key === 'm') { abreMet(); return true; } if (e.key === 'i' && doc && indice.length) { abreIndice(); return true; } if (e.key === 'g' && o.sons?.length) { abreSom(); return true; } if (!doc) { if (e.key === ' ' && audio) { $('[data-toca]', S).click(); return true; } return false; }
-    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { vira(e.key === ' ' && e.shiftKey ? -1 : 1); return true; } if (['ArrowLeft', 'PageUp'].includes(e.key)) { vira(-1); return true; } if (e.key === 'Home') { vai(1); return true; } if (e.key === 'End') { vai(n); return true; } if (e.key === '+' || e.key === '=') { zoom(1.15); return true; } if (e.key === '-') { zoom(1 / 1.15); return true; } return false; };
+  M.teclas = e => { if (e.key === 'n' && o.depois) { o.depois(); return true; } if (e.key === 'p' && o.antes) { o.antes(); return true; } if (e.key === 'm') { abreMet(); return true; } if (e.key === 'i' && (o.lista || doc && indice.length)) { o.lista ? o.lista() : abreIndice(); return true; } if (e.key === 'g' && o.sons?.length) { abreSom(); return true; } if (!doc) { if (['ArrowRight', 'PageDown'].includes(e.key) && passar(1) || ['ArrowLeft', 'PageUp'].includes(e.key) && passar(-1)) return true; if (e.key === ' ' && audio) { $('[data-toca]', S).click(); return true; } return false; }
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { vira(e.key === ' ' && e.shiftKey ? -1 : 1); return true; } if (['ArrowLeft', 'PageUp'].includes(e.key)) { vira(-1); return true; } if (e.key === 'Home') { vai(lo); return true; } if (e.key === 'End') { vai(hi); return true; } if (e.key === '+' || e.key === '=') { zoom(1.15); return true; } if (e.key === '-') { zoom(1 / 1.15); return true; } return false; };
   /* beliscar: mostra logo a escala e só redesenha quando largas os dedos */
   let g = null; const dd = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), alvo = () => C.firstElementChild;
   C.addEventListener('touchstart', e => { if (doc && e.touches.length === 2) { dx = null; const q = C.getBoundingClientRect(); g = {d: dd(e.touches), f: 1, x: (e.touches[0].clientX + e.touches[1].clientX) / 2 - q.left + C.scrollLeft, y: (e.touches[0].clientY + e.touches[1].clientY) / 2 - q.top + C.scrollTop}; } }, {passive: true});
@@ -159,8 +164,8 @@ M.leitor = (el, o) => {
       if (o.tipo === 'imagem' || o.tipo === 'video') { const u = URL.createObjectURL(b); limpa.push(() => URL.revokeObjectURL(u)); C.innerHTML = o.tipo === 'video' ? '<video controls playsinline></video>' : '<img alt="">'; C.firstChild.src = u; C.firstChild.className = 'l-img'; if (o.tipo === 'imagem') C.firstChild.alt = o.titulo; o.aoMudar?.(1, 1); return; }
       const {L, w} = await motor(), dados = new Uint8Array(await b.arrayBuffer()); if (!vivo) return;
       tarefa = L.getDocument({data: dados, worker: w, isEvalSupported: false, disableAutoFetch: true, verbosity: 0}); doc = await tarefa.promise; if (!vivo) return;
-      n = doc.numPages; p = Math.min(p, n); if (!MODOS.some(x => x[0] === modo) || (modo === 'duas' && (C.clientWidth <= 620 || n < 2))) modo = estreito || n === 1 && C.clientWidth < 900 ? 'largura' : C.clientWidth > C.clientHeight * 1.25 && n > 1 ? 'duas' : 'pagina';
-      $$('[data-pdf]', r).forEach(x => { x.hidden = false; }); C.focus({preventScroll: true}); await vista(); leIndice().then(() => { const b = $('[data-ix]', r); if (b) b.hidden = !indice.length; });
+      n = doc.numPages; hi = Math.min(n, o.ate || n); lo = Math.min(hi, Math.max(1, o.de || 1)); if (o.ate && o.de > n) { lo = 1; hi = n; } p = Math.min(hi, Math.max(lo, p)); const so = hi === lo; if (!MODOS.some(x => x[0] === modo) || (modo === 'duas' && (C.clientWidth <= 620 || so))) modo = estreito || so && C.clientWidth < 900 ? 'largura' : C.clientWidth > C.clientHeight * 1.25 && !so ? 'duas' : 'pagina';
+      $$('[data-pdf]', r).forEach(x => { x.hidden = false; }); C.focus({preventScroll: true}); await vista(); leIndice().then(() => { const b = $('[data-ix]', r); if (b && !o.lista) b.hidden = !indice.length; });
     } catch (e) { falhou(e); }
   })();
   return {pagina: () => p, indice: async () => { const l = []; for (const x of indice) try { l.push([x.t, await resolve(x)]); } catch {} return l; },

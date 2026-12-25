@@ -4,7 +4,7 @@
 const M = window.M, L = M.lig; if (!L) return;
 const {$, $$, esc, ic} = M, A = M.agenda, D = M.drives, enc = encodeURIComponent;
 const tem = L.tem = (l, uso) => { const f = L.f(l); return !!f?.[uso] && (!f.tem || !!f.tem(l, uso)); };
-const USOS = {agenda: 'calendários', dados: 'dados do Mundos', ficheiros: 'ficheiros', ia: 'assistente', artigos: 'artigos', correio: 'correio'};
+const USOS = {agenda: 'calendários', dados: 'dados do Mundos', ficheiros: 'ficheiros', ia: 'assistente', artigos: 'artigos', correio: 'correio', arruma: 'arquivar e-mails'};
 const sigla = l => `<i class="lg-s" aria-hidden="true">${esc(L.f(l).sigla || L.f(l).nome[0])}</i>`, hora = t => { const d = new Date(t), h = M.hora(d.getHours() * 60 + d.getMinutes()); return M.iso(d) === M.iso() ? 'às ' + h : `a ${d.getDate()} de ${M.MESES[d.getMonth()]}, às ${h}`; };
 const aviso = (txt, bt = '') => `<div class="lg-av"><p>${txt}</p>${bt}</div>`;
 const falta = l => l.falta ? aviso(`${esc(L.f(l).nome)} pede que entres outra vez com ${esc(l.nome)}.`, `<button class="bt" data-entra="${esc(l.id)}">Voltar a entrar</button>`) : '';

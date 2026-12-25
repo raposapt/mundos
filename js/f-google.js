@@ -4,11 +4,11 @@
 (() => {
 const M = window.M, L = M.lig; if (!L) return;
 const {falha} = L, G = 'https://www.googleapis.com/', A = G + 'auth/', KID = 'mundos-google-id';
-const AMB = {agenda: A + 'calendar.readonly', escreve: A + 'calendar.events', dados: A + 'drive.appdata', ficheiros: A + 'drive.file', correio: A + 'gmail.readonly'};
-const PARA = {agenda: 'ler os teus calendários', escreve: 'escrever no calendário', dados: 'guardar os dados do Mundos', ficheiros: 'guardar ficheiros na tua Drive', correio: 'ler os e-mails da Vinted e da OLX'};
+const AMB = {agenda: A + 'calendar.readonly', escreve: A + 'calendar.events', dados: A + 'drive.appdata', ficheiros: A + 'drive.file', correio: A + 'gmail.readonly', arruma: A + 'gmail.modify'};
+const PARA = {agenda: 'ler os teus calendários', escreve: 'escrever no calendário', dados: 'guardar os dados do Mundos', ficheiros: 'guardar ficheiros na tua Drive', correio: 'ler os e-mails da Vinted e da OLX', arruma: 'arquivar e-mails'};
 /* a cada uso, um pedido pequeno que diz de quem é a conta, e a peça da Google que tem de estar activada */
 const GM = 'https://gmail.googleapis.com/gmail/v1/users/me/', CALE = [G + 'calendar/v3/calendars/primary?fields=id', 'Google Calendar API'], DRI = [G + 'drive/v3/about?fields=user(emailAddress)', 'Google Drive API'];
-const QUEM = {agenda: CALE, escreve: CALE, dados: DRI, ficheiros: DRI, correio: [GM + 'profile?fields=emailAddress', 'Gmail API']};
+const QUEM = {agenda: CALE, escreve: CALE, dados: DRI, ficheiros: DRI, correio: [GM + 'profile?fields=emailAddress', 'Gmail API']}; QUEM.arruma = QUEM.correio;
 const cid = () => (window.MUNDOS_GOOGLE || L.le(KID, '') || '').trim();
 
 /* ---------- entrar ---------- */
@@ -97,18 +97,21 @@ const ficheiros = {
   async uso(l) { const q = (await json(l, 'drive/v3/about?fields=storageQuota(limit,usage)')).storageQuota || {}; return {limite: +q.limit || 0, usado: +q.usage || 0}; }
 };
 
-/* ---------- correio, só para ler ---------- */
+/* ---------- correio ---------- */
 const deB64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
 const partes = p => p ? [p, ...(p.parts || []).flatMap(partes)] : [];
 /* o HTML passa a texto num documento à parte, que não corre nem vai buscar nada */
 const semHtml = h => { const d = new DOMParser().parseFromString(h.replace(/<(?:br|\/p|\/div|\/tr|\/h\d|\/li)\b[^>]*>/gi, '$&\n'), 'text/html'); d.querySelectorAll('style,script,title').forEach(x => x.remove()); return (d.body?.textContent || '').replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n[ \n]*/g, '\n').trim(); };
 const correio = {
-  procura: async (l, q) => ((await json(l, GM + 'messages?' + new URLSearchParams({q, maxResults: '100', fields: 'messages(id)'}))).messages || []).map(m => m.id),
-  async le(l, id) {
-    const m = await json(l, `${GM}messages/${enc(id)}?format=full&fields=id,internalDate,snippet,payload`), c = n => (m.payload?.headers || []).find(h => h.name.toLowerCase() === n)?.value || '', ps = partes(m.payload), de = t => ps.find(p => p.mimeType === t && p.body?.data)?.body.data;
-    const t = de('text/plain'), h = de('text/html'); return {id: m.id, de: c('from'), assunto: c('subject'), data: new Date(+m.internalDate), texto: t ? deB64(t) : h ? semHtml(deB64(h)) : m.snippet || ''};
+  procura: async (l, de, dias) => (await json(l, GM + 'messages?' + new URLSearchParams({q: `from:(${de.join(' OR ')}) newer_than:${dias}d`, maxResults: '300', fields: 'messages(id)'}))).messages || [],
+  async le(l, {id}) {
+    const m = await json(l, `${GM}messages/${enc(id)}?format=full&fields=id,internalDate,labelIds,snippet,payload`), c = n => (m.payload?.headers || []).find(h => h.name.toLowerCase() === n)?.value || '', ps = partes(m.payload), de = t => ps.find(p => p.mimeType === t && p.body?.data)?.body.data;
+    const t = de('text/plain'), h = de('text/html'); return {de: c('from'), assunto: c('subject'), data: new Date(+m.internalDate), texto: t ? deB64(t) : h ? semHtml(deB64(h)) : m.snippet || '', entrada: (m.labelIds || []).includes('INBOX'), pub: (m.labelIds || []).includes('CATEGORY_PROMOTIONS') || !!c('list-unsubscribe')};
   }
 };
+/* arquivar é tirar da caixa de entrada; a autorização da Google para isto não deixa apagar de vez */
+const etiqueta = (l, id, o) => api(l, `${GM}messages/${enc(id)}/modify?fields=id`, {method: 'POST', ...corpo(o)});
+const arruma = {arquiva: async (l, {id}) => { await etiqueta(l, id, {removeLabelIds: ['INBOX']}); return id; }, repoe: async (l, {id}) => { await etiqueta(l, id, {addLabelIds: ['INBOX']}); return id; }};
 
 /* ---------- o ID: enquanto não houver, mostram-se os passos ---------- */
 const origem = location.origin, C = 'https://console.cloud.google.com/';
@@ -123,7 +126,7 @@ const guia = () => L.formulario('Ligar a Google', `<p>A Google só deixa um site
   <p class="nota">Não é uma senha: fica neste aparelho e, se o puseres em js/config.js, serve para todos os teus aparelhos. Ao entrar, a Google avisa que não verificou esta aplicação. É a tua: «Avançadas» e «Aceder a Mundos».</p>`, async v => { L.grava(KID, v.id.trim()); return true; });
 
 L.fornecedor('google', {
-  nome: 'Google', sigla: 'G', agenda, dados, ficheiros, correio, diz: {agenda: 'Google Agenda, uma conta de cada vez, quantas quiseres.', dados: 'Uma pasta escondida da tua Drive.', ficheiros: 'A pasta «Mundos» da tua Drive.', correio: 'O Gmail onde recebes os e-mails da Vinted e da OLX.'},
+  nome: 'Google', sigla: 'G', agenda, dados, ficheiros, correio, arruma, diz: {agenda: 'Google Agenda, uma conta de cada vez, quantas quiseres.', dados: 'Uma pasta escondida da tua Drive.', ficheiros: 'A pasta «Mundos» da tua Drive.', correio: 'O Gmail onde recebes os e-mails da Vinted e da OLX.'},
   temId: () => !!cid(), prepara: () => { if (cid()) gis().catch(() => {}); }, guia,
   /* l: uma conta que já cá está, para lhe juntar um uso ou voltar a entrar */
   async liga(uso, l) {

@@ -230,3 +230,5 @@ body[data-leitor] #doca{display:none}body[data-leitor]{overflow:hidden}
 .linhas.r-vendas input[type=date],.linhas.r-vendas select{flex:0 1 auto;width:auto;max-width:100%}
 .p-br a.p-brief{text-decoration:none}
 .p-br a.p-brief:not(:first-child){margin-top:8px}
+/* cinema: temporada, episódio e minuto numa linha da lista */
+.linhas .nt{display:inline-flex;align-items:center;gap:6px;font-size:14px}.linhas .nt input{width:72px!important;flex:none}.linhas select[data-p]{flex:0 1 auto;width:auto;max-width:140px}.linhas select[data-d]{flex:1 1 200px;width:auto;min-width:0}

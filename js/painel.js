@@ -71,7 +71,7 @@ function encaixa() {
 function janela(m, luz, agora) { const p = M.pos(m.id), s = p?.t || m.sub;
   return `<a class="janela${luz.has(m.id) ? ' acesa' : ''}${agora === m.id ? ' agora' : ''}" href="#${m.id}" data-m="${m.id}" style="${M.cores(m)}"><span class="vidro"><svg preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></span><span class="placa"><b>${esc(m.nome)}</b><small>${esc(s)}</small></span></a>`; }
 function painel(el) {
-  el.innerHTML = `<div class="parede"><section class="porta" aria-label="Agenda de hoje"><div class="p-topo"><div data-ban></div><div class="p-hora"><div class="p-rel"></div><div class="tempo" role="group" aria-label="Tempo nas tuas cidades"></div></div></div><div class="p-resto"></div></section><section class="fachada" aria-label="Todos os mundos"><header class="cornija"><h1 class="oculto">Todos os mundos</h1><p data-luz></p></header><div class="janelas"></div></section></div>`;
+  el.innerHTML = `<div class="parede"><section class="porta" aria-label="Agenda de hoje"><div class="p-topo"><div data-ban></div><div class="p-hora"><div class="p-rel"></div><div class="tempo" role="group" aria-label="Tempo nas tuas cidades"></div></div></div><section class="t-prev" aria-label="Previsão do tempo"></section><div class="p-resto"></div></section><section class="fachada" aria-label="Todos os mundos"><header class="cornija"><h1 class="oculto">Todos os mundos</h1><p data-luz></p></header><div class="janelas"></div></section></div>`;
   const pt = $('.porta', el), js = $('.janelas', el);
   const resto = $('.p-resto', pt);
   /* a hora e a agenda refazem-se de 20 em 20 segundos; o tempo, ao lado da hora, fica quieto para não perder o deslize */

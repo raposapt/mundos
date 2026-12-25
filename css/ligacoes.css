@@ -16,3 +16,4 @@
 .lg-form>p{margin:0;line-height:1.5}.lg-form .lg-passos{list-style:decimal;margin:0;padding-left:24px;display:grid;gap:9px;line-height:1.5}.lg-form .lg-passos a{font-weight:600;text-decoration:underline}
 .lg-cp{display:inline-flex;align-items:center;max-width:100%;padding-left:9px;border-radius:7px;background:light-dark(#eef1f6,#2a3140);vertical-align:middle}.lg-cp code{font-size:14px;overflow-wrap:anywhere}.lg-cp .ic{min-width:40px;min-height:36px}.lg-cp .i{width:18px;height:18px}
 @media(max-width:600px){.lg-abas{width:100%}.lg-abas a{flex:1 1 auto;justify-content:center;padding:6px 8px}.lg-l{grid-template-columns:1fr}.lg-t li>select,.lg-t li>input{flex-basis:100%;max-width:none}.lg-e{width:100%;justify-content:space-between}.lg-e .int{margin-right:4px}.lg-e select{max-width:none;flex:1 1 130px}}
+.lg-h{font:600 18px var(--tit);margin:20px 0 4px;padding-top:14px;border-top:1px solid var(--line)}

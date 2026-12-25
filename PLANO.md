@@ -68,6 +68,9 @@ experimentar. Guarda este plano no repositório como PLANO.md e risca o que for 
 - No fim, passa os meus dados e partituras da app para o site. (Os dados estão prontos a trazer, num
   botão em Ligações. As partituras levam-se da pasta do computador depois de escolhida a drive.)
 
+- ~~Cada lista pode ter a sua casa: Google Drive, Nextcloud ou GitHub. O Google Drive é a escolha de partida, para tudo.~~
+  O OneDrive fica para depois.
+
 ## Fase 3. Assistente e investigação
 
 - ~~Assistentes: vários ligados, um principal. Gemini, OpenAI e Claude com chave própria,

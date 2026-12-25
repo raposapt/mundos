@@ -142,7 +142,7 @@ const doClaude = async ja => {
 /* uma conta que falhe não tapa as outras */
 const doSite = async ja => { const out = []; let n = 0, mau = null; for (const l of contas()) try { const c = L.f(l).correio, xs = await c.procura(l, REMETENTES, DIAS); n += xs.length; for (const x of xs) if (!ja.has(x.id)) out.push({...await c.le(l, x), id: x.id, ref: x.ref, conta: l.nome}); } catch (e) { mau = e; console.warn('vendas', l.nome, e); } return {n, out, mau}; };
 let aLer = null, erro = '', lido = 0, quantos = 0;
-const pronto = () => CLAUDE ? M.chegou.has('itens') : ['sim', 'local'].includes(M.sinc);   /* antes de chegarem os dados, uma venda já tratada parecia nova */
+const pronto = () => CLAUDE ? M.chegou.has('itens') : ['sim', 'local'].includes(M.sinc) && M.casa.pronta('roupa');   /* antes de chegarem os dados, uma venda já tratada parecia nova */
 const le = () => aLer = aLer || (async () => {
   try {
     if (!pronto()) throw {pt: 'Ainda estou à espera dos teus dados. Tenta daqui a pouco.'};

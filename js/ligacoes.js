@@ -14,7 +14,7 @@ const M = window.M; if (window.claude?.use) return;
 const KL = 'mundos-ligacoes', KP = 'mundos-pedido', KV = 'mundos-volta', KU = 'mundos-usos', F = {};
 const le = (k, d = null) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const grava = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
-let lista = le(KL, []); const ouvem = new Set(), toca = () => { for (const f of [...ouvem]) f(); };
+let lista = le(KL, []); const ouvem = new Set(), toca = () => { for (const f of [...ouvem]) f(); L.sempre?.(); };
 addEventListener('storage', e => { if (e.key === KL) { lista = le(KL, []); toca(); } });   /* o outro separador renovou ou ligou qualquer coisa */
 
 const L = M.lig = {

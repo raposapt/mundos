@@ -40,8 +40,11 @@ M.ligacoes = m => [...(M.le('estado/ligacoes', {})[m] || []), ...(L[m] || []).ma
 /* o que se pode guardar como ligação: páginas, notas do Obsidian e artigos do Zotero. As duas últimas abrem o programa no computador. */
 M.ligBoa = u => /^(https?:\/\/|obsidian:\/\/open\b|zotero:\/\/(select|open-pdf)\b)/i.test(u || '');
 M.ligAlvo = u => /^https?:/i.test(u) ? 'target="_blank" rel="noopener"' : '';
+/* dentro da app do Claude, um endereço que não é da Web pode não abrir: fica sempre à mão copiá-lo */
+M.ligCopia = u => /^https?:/i.test(u) ? '' : `<button class="ic" data-cl="${M.esc(u)}" title="Copiar o endereço" aria-label="Copiar o endereço">${M.ic('copia')}</button>`;
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-cl]'); if (b) M.copia(b.dataset.cl); });
 /* desenha as ligações de um mundo, com botão para juntar e tirar */
-M.barraLigacoes = (m, f = () => true) => `<div class="atalhos" data-atalhos="${m}">${M.ligacoes(m).filter(f).map((l, i) => `<span class="atalho"><a href="${M.esc(l.u)}" ${M.ligAlvo(l.u)}>${M.esc(l.n)}</a>${/claude\.ai\/(code\/)?artifact\//.test(l.u) ? `<button data-dentro="${M.esc(l.u)}" data-n="${M.esc(l.n)}" title="Abrir dentro do painel" aria-label="Abrir ${M.esc(l.n)} dentro do painel">${M.ic('grelha')}</button>` : ''}<button data-tira="${M.esc(l.u)}" aria-label="Tirar ${M.esc(l.n)}">${M.ic('x')}</button></span>`).join('')}<button class="lig" data-junta>${M.ic('mais')} Ligação</button></div>`;
+M.barraLigacoes = (m, f = () => true) => `<div class="atalhos" data-atalhos="${m}">${M.ligacoes(m).filter(f).map((l, i) => `<span class="atalho"><a href="${M.esc(l.u)}" ${M.ligAlvo(l.u)}>${M.esc(l.n)}</a>${/claude\.ai\/(code\/)?artifact\//.test(l.u) ? `<button data-dentro="${M.esc(l.u)}" data-n="${M.esc(l.n)}" title="Abrir dentro do painel" aria-label="Abrir ${M.esc(l.n)} dentro do painel">${M.ic('grelha')}</button>` : ''}${M.ligCopia(l.u)}<button data-tira="${M.esc(l.u)}" aria-label="Tirar ${M.esc(l.n)}">${M.ic('x')}</button></span>`).join('')}<button class="lig" data-junta>${M.ic('mais')} Ligação</button></div>`;
 document.addEventListener('click', e => {
   const cx = e.target.closest?.('[data-atalhos]'); if (!cx) return; const m = cx.dataset.atalhos, b = e.target.closest('button'); if (!b) return;
   const todas = M.le('estado/ligacoes', {});

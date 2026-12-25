@@ -14,14 +14,17 @@ const brief = () => { const c = M.le('estado/brief'), f = M.briefFora?.le(), b =
 const ok = u => /^https:\/\//.test(u || '') ? u : '';
 const briefBotao = () => { const b = brief(); if (!b) return ''; const n = (b.atencao || []).length;
   return `<button class="p-brief" data-brief><span>Brief da manhã</span><b>${esc(b.titulo)}</b><small>${n ? `${n} ${n > 1 ? 'coisas pedem' : 'coisa pede'} atenção` : 'Nada urgente'} · ${(b.seccoes || []).length} secções de notícias</small></button>`; };
-function abreBrief() {
-  const b = brief(); if (!b) return M.avisa('O brief de hoje ainda não chegou.');
+M.briefHtml = b => {
   const item = x => `<li>${ok(x.u) ? `<a href="${esc(ok(x.u))}" target="_blank" rel="noopener"><b>${esc(x.t)}</b></a>` : `<b>${esc(x.t)}</b>`}<p>${esc(x.s)}</p></li>`;
   const lista = (tit, l) => l?.length ? `<h3>${esc(tit)}</h3><ol>${l.map(item).join('')}</ol>` : '';
-  M.folha('Brief da manhã', `<div class="br"><p class="nota">${esc(M.porExtenso(M.deIso(b.dia)))}</p><p class="br-tit">${esc(b.titulo)}</p>
+  return `<p class="br-tit">${esc(b.titulo)}</p>
     ${(b.actos || []).length ? `<ul class="br-actos">${b.actos.map(a => `<li><b>${esc(a.h)}</b><span>${esc(a.t)}</span></li>`).join('')}</ul>` : ''}
-    ${(b.atencao || []).length || (b.resolvido || []).length ? lista('Pede atenção', b.atencao) + lista('Resolvido', b.resolvido) : '<p class="nota">Nada te espera esta manhã.</p>'}
-    ${(b.seccoes || []).map(s => lista(s.nome, s.itens)).join('')}</div>`);
+    ${(b.atencao || []).length || (b.resolvido || []).length ? lista('Pede atenção', b.atencao) + lista('Resolvido', b.resolvido) : '<p class="nota">Nada te esperava nessa manhã.</p>'.replace('esperava nessa', b.dia === M.iso() ? 'espera esta' : 'esperava nessa')}
+    ${(b.seccoes || []).map(s => lista(s.nome, s.itens)).join('')}`;
+};
+function abreBrief() {
+  const b = brief(); if (M.briefFora?.ligado()) return M.briefFora.abre(b); if (!b) return M.avisa('O brief de hoje ainda não chegou.');
+  M.folha('Brief da manhã', `<div class="br"><p class="nota">${esc(M.porExtenso(M.deIso(b.dia)))}</p>${M.briefHtml(b)}</div>`);
 }
 M.abreBrief = abreBrief;
 function porta() {
@@ -32,7 +35,7 @@ function porta() {
   ${b ? `<div class="p-agora" style="${m ? M.cores(m) : ''}"><span>Agora, até às ${M.hora(b.f)}</span><h2>${esc(b.t)}</h2>${b.n ? `<p>${esc(b.n)}</p>` : ''}<div class="barra"><i style="width:${Math.min(100, (t - b.i) / (b.f - b.i) * 100)}%"></i></div><div class="acoes">${A.rota(b) ? `<a class="bt cheio" href="${esc(A.rota(b))}" ${A.rota(b)[0] === '#' ? '' : 'target="_blank" rel="noopener"'}>Entrar ${ic('seta')}</a>` : ''}<button class="bt" data-seguir>Feito, seguir</button></div></div>`
     : `<div class="p-agora livre"><span>${s ? `Livre até às ${M.hora(s.i)}` : 'O dia está fechado'}</span><h2>${s ? 'A seguir: ' + esc(s.t) : 'Boa noite'}</h2><div class="acoes">${s && A.rota(s) ? `<a class="bt cheio" href="${esc(A.rota(s))}">Adiantar ${ic('seta')}</a>` : '<a class="bt cheio" href="#noite-amanha">Preparar amanhã</a>'}</div></div>`}
   <ol class="p-lista">${l.map(linha).join('') || '<li class="vazio">Hoje não há nada marcado. Junta um bloco ou entra num mundo à escolha.</li>'}</ol>
-  <div class="p-pe"><button class="lig" data-novo>${ic('mais')} Só hoje</button>${porFazer.length ? `<button class="lig" data-encaixa>${ic('repetir')} Encaixar ${porFazer.length} por fazer</button>` : ''}<a class="lig" href="#semana">${ic('agenda')} Semana</a></div>
+  <div class="p-pe"><button class="lig" data-novo>${ic('mais')} Só hoje</button>${porFazer.length ? `<button class="lig" data-encaixa>${ic('repetir')} Encaixar ${porFazer.length} por fazer</button>` : ''}<a class="lig" href="#semana">${ic('agenda')} Semana</a>${M.briefFora?.ligado() && !brief() ? '<button class="lig" data-antes>Briefs anteriores</button>' : ''}</div>
   ${A.ligado() ? (A.falha ? `<p class="p-cal">${esc(A.falha)}</p>` : '') : `<button class="p-cal" data-cal>${ic('agenda')} Ligar a Google Agenda, para veres aqui os teus compromissos</button>`}`;
 }
 /* põe o que ficou por fazer nos espaços livres até às 23:15 */
@@ -57,6 +60,7 @@ function painel(el) {
   M.quando('dias/', () => { pinta(); luzes(); }); M.quando('estado/', p => { pinta(); if (/posicoes/.test(p)) vidros(); else luzes(); }); M.quando('itens/mundo', vidros);
   pt.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
+    if ('antes' in b.dataset) return abreBrief();
     if ('brief' in b.dataset) abreBrief();
     else if (b.dataset.k) A.faz(b.dataset.k, b.getAttribute('aria-pressed') !== 'true');
     else if (b.dataset.op) opcoes(A.doDia().find(x => x.k === b.dataset.op));

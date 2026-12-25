@@ -72,6 +72,14 @@ abrir:
 Este repositório não tem partituras nenhumas, nem deve ter. As de cada pessoa ficam na pasta,
 no aparelho ou na Drive dela.
 
+## Pauta e sons
+
+Em Instrumentos, a **Pauta** toca e mostra os dedos nos seis instrumentos: peças, exercícios,
+escalas, arpejos, acordes e todas as notas, uma a uma. As dedilhações são calculadas em
+`js/dedos.js`; podes escolher outra em cada nota. O som é o do próprio instrumento, e troca-se em
+cada página (dez timbres), tal como o lá de referência, de 415 a 446 Hz. Cada timbre
+(`js/som-*.js`) só se descarrega quando se usa, e depois toca sem rede.
+
 ## Tempo
 
 No painel, uma tira de cidades que se desliza com o dedo: temperatura em graus Celsius, índice UV e
@@ -106,3 +114,16 @@ Apache-2.0, © Mozilla Foundation) — ver `js/pdfjs.LICENSE.txt`.
 
 O índice de partituras em `js/dados-mutopia.js` foi feito a partir dos cabeçalhos dos ficheiros
 do Mutopia Project; cada peça tem a sua licença, indicada no leitor.
+
+Os sons dos instrumentos são gravações reduzidas e convertidas para `js/som-*.js`:
+
+- guitarra (nylon) e violoncelo: Freesound, de *quartertone* e *flcellogrl*, pela colecção
+  [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments), CC BY 3.0;
+- guitarra de aço: University of Iowa Electronic Music Studios, pela mesma colecção;
+- piano: Salamander Grand Piano, de Alexander Holm, CC BY 3.0;
+- violino e flauta: VSCO 2 Community Edition, de Versilian Studios, CC0;
+- acordeão, vozes e órgão: FluidR3 GM, de Frank Wen, por
+  [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts).
+
+A tabela de dedos da flauta foi conferida com o
+[Woodwind Fingering Guide](https://www.wfg.woodwind.org/), de Timothy Reichard.

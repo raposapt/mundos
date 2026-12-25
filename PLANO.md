@@ -21,6 +21,12 @@ experimentar. Guarda este plano no repositório como PLANO.md e risca o que for 
 - ~~Compara com o site original do ChatGPT (está nas Ligações) e diz-me se falta alguma coisa da
   guitarra. Aqui há 11 aulas e 8 graus.~~
 
+## Antes da fase 1: sons e Pauta
+
+- ~~Vários sons para afinar e para tocar os exercícios. Por omissão, o do instrumento da página.~~
+- ~~A pauta que toca e mostra os dedos em qualquer instrumento, com as posições de todas as notas,
+  escalas, arpejos e acordes.~~
+
 ## Fase 1. Dossiers: um só mecanismo para todos os mundos
 
 - Cada coisa existe uma vez na biblioteca. Um dossier é uma lista ordenada que aponta para
@@ -38,6 +44,9 @@ experimentar. Guarda este plano no repositório como PLANO.md e risca o que for 
 
 ## Fase 2. Ligações (Definições → Ligações)
 
+- Cada pessoa decide quantos fornecedores liga e para quê: calendários, dados do Mundos,
+  ficheiros por tipo, assistente. Em cada linha pode ter vários ligados e alternar o activo.
+  Nos calendários ficam activos os que quiser, juntos; nos dados do Mundos só um de cada vez.
 - Primeiro tira o ecrã «Entrar com a conta Google» (M.nuvem.entrada), que aparece mal haja ID.
   Só depois me guias, passo a passo, a criar o ID: tipo Externo, em produção.
 - Pede cada autorização só quando a pessoa liga essa coisa.

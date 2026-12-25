@@ -4,7 +4,7 @@
 const M = window.M, L = M.lig; if (!L) return;
 const {$, $$, esc, ic} = M, A = M.agenda, D = M.drives, enc = encodeURIComponent;
 const tem = L.tem = (l, uso) => { const f = L.f(l); return !!f?.[uso] && (!f.tem || !!f.tem(l, uso)); };
-const USOS = {agenda: 'calendários', dados: 'dados do Mundos', ficheiros: 'ficheiros', ia: 'assistente', artigos: 'artigos'};
+const USOS = {agenda: 'calendários', dados: 'dados do Mundos', ficheiros: 'ficheiros', ia: 'assistente', artigos: 'artigos', correio: 'correio'};
 const sigla = l => `<i class="lg-s" aria-hidden="true">${esc(L.f(l).sigla || L.f(l).nome[0])}</i>`, hora = t => { const d = new Date(t), h = M.hora(d.getHours() * 60 + d.getMinutes()); return M.iso(d) === M.iso() ? 'às ' + h : `a ${d.getDate()} de ${M.MESES[d.getMonth()]}, às ${h}`; };
 const aviso = (txt, bt = '') => `<div class="lg-av"><p>${txt}</p>${bt}</div>`;
 const falta = l => l.falta ? aviso(`${esc(L.f(l).nome)} pede que entres outra vez com ${esc(l.nome)}.`, `<button class="bt" data-entra="${esc(l.id)}">Voltar a entrar</button>`) : '';
@@ -85,7 +85,7 @@ function sFicheiros() {
 M.verFilme = nome => { const v = M.cfg('cinemaEm', '').trim(); if (/^plex$/i.test(v) || /app\.plex\.tv/i.test(v)) return {u: 'https://app.plex.tv/desktop/#!/search?pivot=top&query=' + enc(nome), n: 'Plex'}; if (!/^https?:\/\//.test(v)) return null; return {u: v.replace(/\/(web\/?.*)?$/, '') + '/web/#/search.html?query=' + enc(nome), n: 'Jellyfin'}; };
 
 /* ---------- as contas deste aparelho ---------- */
-const usosDe = l => { const c = A.cfg().calendarios.filter(x => x.lig === l.id && x.on).length, d = D.cfg(), s = []; if (c) s.push(c === 1 ? '1 calendário' : c + ' calendários'); if (M.casa.lig() === l.id) s.push('dados do Mundos'); const t = Object.entries(d).filter(([, v]) => v === l.id).map(([k]) => k === '*' ? 'ficheiros por omissão' : D.TIPOS.find(x => x[0] === k)?.[1].toLowerCase()).filter(Boolean); s.push(...t); if (L.f(l).ia) s.push(L.uso('ia') === l.id ? 'assistente principal' : 'assistente'); if (L.f(l).artigos) s.push('artigos'); return s; };
+const usosDe = l => { const c = A.cfg().calendarios.filter(x => x.lig === l.id && x.on).length, d = D.cfg(), s = []; if (c) s.push(c === 1 ? '1 calendário' : c + ' calendários'); if (M.casa.lig() === l.id) s.push('dados do Mundos'); const t = Object.entries(d).filter(([, v]) => v === l.id).map(([k]) => k === '*' ? 'ficheiros por omissão' : D.TIPOS.find(x => x[0] === k)?.[1].toLowerCase()).filter(Boolean); s.push(...t); if (L.f(l).ia) s.push(L.uso('ia') === l.id ? 'assistente principal' : 'assistente'); if (L.f(l).artigos) s.push('artigos'); if (tem(l, 'correio')) s.push('vendas da Vinted e da OLX'); return s; };
 function sContas() {
   const l = L.todas(), ids = [['google', 'da Google'], ['microsoft', 'da Microsoft']].filter(([f]) => L.F[f]?.temId?.());
   return l.length || ids.length ? `<h2>Contas neste aparelho</h2><p class="nota">As chaves e as senhas ficam só aqui. Não vão na cópia de segurança nem para a casa dos dados, por isso em cada aparelho entra-se uma vez.</p>
@@ -110,7 +110,7 @@ M.vistaLigacoes = el => {
     else if ('escreve' in x) escolheEscrita(t.value); else if (t.name === 'casa') mudaCasa(t.value); else if (x.tipo) { const v = t.value; t.blur(); Promise.resolve(poeDrive(x.tipo, v)).finally(() => pinta('ficheiros')); }
     else if ('cinema' in x) { M.poeCfg('cinemaEm', t.value.trim()); M.avisa(t.value.trim() ? 'Guardado. Cada filme da lista passa a ter esse botão.' : 'Guardado.'); } };
   el.onclick = async e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset; if (L.accoes.some(f => f(e, x))) return;
-    if (x.junta) { if (x.junta === 'ficheiros') L.poeUso('drive', null); L.junta(x.junta, {agenda: 'Ligar calendários', dados: 'Onde guardar os dados', ficheiros: 'Juntar uma drive', ia: 'Juntar um assistente', artigos: 'Ligar uma biblioteca'}[x.junta]); }
+    if (x.junta) { if (x.junta === 'ficheiros') L.poeUso('drive', null); L.junta(x.junta, {agenda: 'Ligar calendários', dados: 'Onde guardar os dados', ficheiros: 'Juntar uma drive', ia: 'Juntar um assistente', artigos: 'Ligar uma biblioteca', correio: 'Ler as vendas no correio'}[x.junta]); }
     else if ('ler' in x) { b.disabled = true; for (const l of L.todas('agenda').filter(l => tem(l, 'agenda'))) await juntaCalendarios(l).catch(y => console.warn(y)); await leAgenda(); }
     else if (x.entra) { const l = L.uma(x.entra); b.disabled = true; try { await L.f(l).entra(l); M.avisa('De volta.'); if (tem(l, 'agenda')) A.carrega().catch(() => {}); if (M.casa.lig() === l.id) M.casa.agora(); } catch (y) { if (y?.code !== 'cancelled') M.avisa(y?.pt || 'Não consegui.'); } pinta(); }
     else if (x.fora) { const p = pseudo(x.fora); if (x.uso === 'ficheiros') L.poeUso('drive', Object.entries(D.cfg()).find(([, v]) => v === x.fora)?.[0] || '*'); L.liga(p.f, x.uso, p); }

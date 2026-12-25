@@ -111,6 +111,13 @@ três peças registadas, a cidade escolhida e um assistente ligado, o Mundos pro
 na página inicial. No site, a previsão vem dos serviços do cartão do tempo, que recebem só a cidade; o assistente
 recebe as peças, o tempo e a agenda do dia. Dentro do Claude, a previsão vem de uma pesquisa na Web.
 
+Em *Vender*, o Mundos pode ler no Gmail os e-mails de venda e de envio da Vinted e da OLX (`js/vendas.js`). Uma
+venda marca a peça como vendida, se só houver uma peça possível, e fica no cimo da agenda até seguir. O prazo é o do
+e-mail; na Vinted, se não vier escrito, contam-se cinco dias úteis e diz-se que é calculado. O correio só se lê:
+nada se apaga nem se muda, e ficam guardados apenas o nome da peça, a loja, as datas e o identificador do e-mail.
+No site é preciso activar também a Gmail API no projecto da Google; a autorização abrange o correio todo, embora o
+Mundos só peça os e-mails destas duas lojas.
+
 ## Pauta e sons
 
 Em Instrumentos, a **Pauta** toca e mostra os dedos nos seis instrumentos: peças, exercícios,

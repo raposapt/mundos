@@ -45,9 +45,9 @@ const sitio = l => l && !/^https?:|zoom|teams|meet\.google|webex|online|remoto/i
 M.mapa = l => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(l);
 const onde = b => b ? [ok(b.r) ? `<a href="${esc(b.r)}" target="_blank" rel="noopener">Entrar na reunião ${ic('fora')}</a>` : '', sitio(b.l) ? `<a href="${esc(M.mapa(b.l))}" target="_blank" rel="noopener">Como chegar ${ic('fora')}</a><span>${esc(b.l)}</span>` : ''].filter(Boolean).map(x => `<p class="p-onde">${x}</p>`).join('') : '';
 function porta() {
-  const {l, actual: b, seguinte: s} = A.agora(), m = b && M.mundo(b.m), t = M.agoraMin(), td = A.todoDia(), porFazer = l.filter(x => !x.feito && !x.cal && x.f <= t && x.m);
+  const {l, actual: b, seguinte: s} = A.agora(), m = b && M.mundo(b.m), t = M.agoraMin(), td = A.todoDia(), env = M.vendas?.linhas() || '', porFazer = l.filter(x => !x.feito && !x.cal && x.f <= t && x.m);
   return `${topoPorta()}
-  ${td.length ? `<p class="todo-dia">${td.map(e => esc(e.t)).join(' · ')}</p>` : ''}
+  ${td.length || env ? `<div class="todo-dia">${td.length ? `<p>${td.map(e => esc(e.t)).join(' · ')}</p>` : ''}${env}</div>` : ''}
   <div class="p-lado">${b ? `<div class="p-agora" style="${m ? M.cores(m) : ''}"><span>Agora, até às ${M.hora(b.f)}</span><h2>${esc(b.t)}</h2>${onde(b) || (b.n ? `<p>${esc(b.n)}</p>` : '')}<div class="barra"><i style="width:${Math.min(100, (t - b.i) / (b.f - b.i) * 100)}%"></i></div><div class="acoes">${A.rota(b) ? `<a class="bt cheio" href="${esc(A.rota(b))}" ${A.rota(b)[0] === '#' ? '' : 'target="_blank" rel="noopener"'}>Entrar ${ic('seta')}</a>` : ''}<button class="bt" data-seguir>Feito, seguir</button></div></div>`
     : `<div class="p-agora livre"><span>${s ? `A seguir, às ${M.hora(s.i)}` : 'O dia está fechado'}</span><h2>${s ? esc(s.t) : 'Boa noite'}</h2>${onde(s)}<div class="acoes">${s && A.rota(s) ? `<a class="bt cheio" href="${esc(A.rota(s))}">Adiantar ${ic('seta')}</a>` : '<a class="bt cheio" href="#noite-amanha">Preparar amanhã</a>'}</div></div>`}</div>
   <ol class="p-lista">${l.map(linha).join('') || '<li class="vazio">Hoje não há nada marcado. Junta um bloco ou entra num mundo à escolha.</li>'}</ol>
@@ -83,12 +83,13 @@ function painel(el) {
   pinta(); vidros(); M.tempo?.($('.tempo', el)); /* sem ele, se o browser ainda tiver o index antigo */ { const {v, id} = M.parte(); if (v === 'tempo') M.tempoAbre?.(id); }
   const saltoAgora = () => { const l = $('.p-lista', pt), i = $$('li', l).find(x => !x.classList.contains('feito') && !x.classList.contains('passou')); if (i) l.scrollTop = Math.max(0, i.offsetTop - l.offsetTop - 60); }; saltoAgora();
   A.ouve = [pinta]; const rel = setInterval(() => { if (!resto.contains(document.activeElement)) pinta(); else relogio(); luzes(); }, 20000); M.aoSair(() => { clearInterval(rel); A.ouve = []; });
-  M.quando('dias/', () => { pinta(); luzes(); }); M.quando('estado/', p => { pinta(); if (/posicoes/.test(p)) vidros(); else luzes(); }); M.quando('itens/mundo', vidros);
+  M.quando('dias/', () => { pinta(); luzes(); }); M.quando('estado/', p => { pinta(); if (/posicoes/.test(p)) vidros(); else luzes(); }); M.quando('itens/mundo', vidros); M.quando('itens/venda', pinta);
   pt.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if ('antes' in b.dataset) return abreBrief();
     if ('brief' in b.dataset) abreBrief();
     else if (b.dataset.k) A.faz(b.dataset.k, b.getAttribute('aria-pressed') !== 'true');
+    else if (b.dataset.enviei) M.vendas.enviei(b.dataset.enviei);
     else if (b.dataset.op) opcoes(A.doDia().find(x => x.k === b.dataset.op));
     else if ('seguir' in b.dataset) A.seguir(); else if ('novo' in b.dataset) A.edita(null, {hoje: true, d: M.iso(), i: Math.ceil(M.agoraMin() / 15) * 15, f: Math.ceil(M.agoraMin() / 15) * 15 + 45}); else if ('encaixa' in b.dataset) encaixa();
     else if (b.dataset.reentra) { const l = M.lig.uma(b.dataset.reentra); b.disabled = true; M.lig.f(l).entra(l).then(() => A.carrega()).catch(x => x?.code !== 'cancelled' && M.avisa(x?.pt || 'Não consegui.')).finally(pinta); }

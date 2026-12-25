@@ -22,10 +22,10 @@ function listas(el, v) {
   const p = PARTES[v], tenho = v === 'armario';
   el.innerHTML = `${lojas()}
   <div class="r-corpo"><nav class="r-tipos" aria-label="Tipos de roupa"></nav>
-  <div class="pilha"><div class="cartao" data-lista></div>
+  <div class="pilha">${v === 'vender' && M.vendas ? '<div class="cartao" data-vendas></div>' : ''}<div class="cartao" data-lista></div>
   <div class="cartao"><h2>${p.juntar}</h2><form class="form">${tenho ? `<label>Peças, uma por linha<textarea name="nome" rows="4" required placeholder="${p.ex}"></textarea></label>` : `<label>Peça<input name="nome" required maxlength="80" placeholder="${p.ex}"></label>`}<div class="par"><label>Tipo<select name="cat">${TIPOS.map(t => `<option ${t === tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${tenho ? `<label>Para que tempo<select name="clima">${CLIMAS.map(c => `<option>${c}</option>`).join('')}</select></label>` : `<label>${p.preco}<input name="preco" type="number" min="0" step="0.5" inputmode="decimal"></label>`}</div><button class="bt" style="justify-self:start">${ic('mais')} Juntar</button></form></div></div></div>`;
   const linha = x => {
-    const sub = [x.cat, x.preco && !tenho ? String(x.preco).replace('.', ',') + ' €' : '', tenho && x.usada ? 'vestida a ' + M.deIso(x.usada).toLocaleDateString('pt-PT', {day: 'numeric', month: 'numeric'}) : ''].filter(Boolean).join(' · ');
+    const sub = [x.cat, x.preco && !tenho ? String(x.preco).replace('.', ',') + ' €' : '', x.fim && x.onde ? 'na ' + x.onde : '', tenho && x.usada ? 'vestida a ' + M.deIso(x.usada).toLocaleDateString('pt-PT', {day: 'numeric', month: 'numeric'}) : ''].filter(Boolean).join(' · ');
     const bt = (a, t) => `<button class="bt" data-a="${a}" data-id="${esc(x.id)}">${t}</button>`;
     const accoes = x.fim ? bt('repor', 'Repor') : tenho ? `<select class="r-clima" data-id="${esc(x.id)}" aria-label="Para que tempo é: ${esc(x.nome)}">${CLIMAS.map(c => `<option ${c === (x.clima || CLIMAS[0]) ? 'selected' : ''}>${c}</option>`).join('')}</select>${bt('vender', 'Pôr à venda')}` : v === 'comprar' ? bt('comprei', 'Já comprei') : bt('ficar', 'Ficar com ela') + bt('vendi', 'Já vendi');
     return `<li><span><b>${esc(x.nome)}</b><small>${esc(sub)}</small></span>${accoes}<button class="ic" data-a="tirar" data-id="${esc(x.id)}" aria-label="Tirar ${esc(x.nome)}">${ic('lixo')}</button></li>`;
@@ -36,7 +36,7 @@ function listas(el, v) {
     $('.r-tipos', el).innerHTML = ['', ...TIPOS].map(t => `<button data-t="${t}" aria-pressed="${t === tipo}"><span>${t || 'Tudo'}</span>${conta(t) ? `<small>${conta(t)}</small>` : ''}</button>`).join('');
     $('[data-lista]', el).innerHTML = `<h2>${p.titulo}${tipo ? ': ' + tipo.toLowerCase() : ''}</h2>${abertos.length ? `<ul class="linhas">${abertos.map(linha).join('')}</ul>` : `<p>${tipo && por.length ? 'Não há nada deste tipo na lista.' : p.vazio}</p>`}${fechados.length ? `<details><summary>${p.fim} (${fechados.length})</summary><ul class="linhas">${fechados.map(linha).join('')}</ul></details>` : ''}`;
   };
-  pinta(); M.quando('itens/roupa', pinta);
+  pinta(); M.quando('itens/roupa', pinta); if ($('[data-vendas]', el)) M.vendas.monta($('[data-vendas]', el));
   $('form', el).onsubmit = e => {
     e.preventDefault(); const f = M.campos(e.target), nomes = f.nome.split('\n').map(x => x.trim().slice(0, 80)).filter(Boolean); if (!nomes.length) return;
     if (tipo && f.cat !== tipo) tipo = '';
@@ -52,7 +52,7 @@ function listas(el, v) {
     else if (a === 'vendi') muda({fim: M.iso()}, 'Marcada como vendida.');
     else if (a === 'vender') muda({lista: 'vender'}, 'Passou para a lista de vender.');
     else if (a === 'ficar') muda({lista: 'armario'}, 'Voltou ao guarda-roupa.');
-    else if (a === 'repor') muda({fim: ''}, 'Voltou à lista.');
+    else if (a === 'repor') muda({fim: '', venda: '', onde: ''}, 'Voltou à lista.');
     else if (a === 'tirar') muda(null, 'Peça tirada.');
   };
 }

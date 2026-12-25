@@ -27,7 +27,7 @@ M.nSemana = (d = new Date()) => Math.floor((M.mais(d, 1 - M.diaSem(d)) - new Dat
 
 /* ---------- dados: memória + localStorage + base de dados do artefacto ---------- */
 const K = 'mundos1:', mem = {}, sujos = new Set(), ouvintes = new Set(), filas = {};
-let db = null, cheio = false; M.sinc = 'local';
+let db = null, cheio = false; M.sinc = 'local'; M.chegou = new Set();   /* chegou: as colecções da base de dados do artefacto que já vieram inteiras */
 /* cada registo lê-se à parte: um estragado não leva os outros atrás. O que começa por «~» é deste aparelho e não é um registo. */
 try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(K) && k[K.length] !== '~') try { mem[k.slice(K.length)] = JSON.parse(localStorage.getItem(k)); } catch (e) { console.warn('registo estragado', k, e); } } } catch {}
 try { (JSON.parse(localStorage.getItem(K + '~sujos')) || []).forEach(p => sujos.add(p)); } catch {}
@@ -61,7 +61,7 @@ function ouve(q, col, tudo) {
   q.onSnapshot(s => {
     const vistos = new Set();
     for (const d of s.docs) { const p = `${col}/${d.id}`; vistos.add(p); if (sujos.has(p)) continue; const v = JSON.stringify(d.data()); if (JSON.stringify(mem[p]) !== v) { mem[p] = JSON.parse(v); local(p); avisa(p); } }
-    if (!s.metadata.fromCache) { if (tudo) for (const p in mem) if (p.startsWith(col + '/') && !vistos.has(p) && !sujos.has(p)) { delete mem[p]; local(p); avisa(p); } if (M.sinc !== 'sim') { M.sinc = 'sim'; avisa('~sinc'); } }
+    if (!s.metadata.fromCache) { M.chegou.add(col); if (tudo) for (const p in mem) if (p.startsWith(col + '/') && !vistos.has(p) && !sujos.has(p)) { delete mem[p]; local(p); avisa(p); } if (M.sinc !== 'sim') { M.sinc = 'sim'; avisa('~sinc'); } }
   }, e => { M.sinc = 'erro'; avisa('~sinc'); console.warn('dados', col, e?.code); });
 }
 M.ligaDados = async () => {

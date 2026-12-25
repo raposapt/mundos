@@ -337,7 +337,7 @@ M.arteTempo = {
   /* paisagem do cartão, com o lado esquerdo calmo para as palavras */
   cena(tela, w, h, d) {
     const c = prepara(tela, w, h), b = h - 40;
-    scene(c, w, h, air(d), { x: w - 104, b, S: Math.min(1.12, (b - 10)/113), up: { x: w - 44, y: 40, r: 21 }, low: 150, calm: [[0, 0, 150, b - 4], [0, h - 32, 190, h + 20]], n: 9000, words: [152, 104] });
+    scene(c, w, h, air(d), { x: w - 36, b: h - 18, S: (h - 14)/113, up: { x: w - 13, y: 20, r: 10 }, low: w*.52, calm: [[0, 0, w*.5, h]], n: 5000, words: [w*.55, 66] });
   },
   sinal(tela, t, kind, noite) { sign(prepara(tela, t, t), t/2, t/2, t/27, kind, noite, air({ kind, phase: noite ? 'night' : 'day' })); }
 };

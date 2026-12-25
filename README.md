@@ -82,7 +82,7 @@ cada página (dez timbres), tal como o lá de referência, de 415 a 446 Hz. Cada
 
 ## Tempo
 
-No painel, uma tira de cidades que se desliza com o dedo: temperatura em graus Celsius, índice UV e
+No painel, ao lado da hora, um cartão por cidade que se desliza com o dedo: temperatura em graus Celsius, índice UV e
 qualidade do ar, cada uma com a luz da hora que lá é. Tocar num cartão abre as próximas horas, os
 próximos dias e os poluentes. As cidades estão no princípio de `js/tempo.js`. Os dados vêm do
 [Open-Meteo](https://open-meteo.com/) (CC BY 4.0; ar: CAMS), sem conta nem chave.

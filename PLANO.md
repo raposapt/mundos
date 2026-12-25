@@ -45,7 +45,8 @@ experimentar. Guarda este plano no repositório como PLANO.md e risca o que for 
 ## Depois da fase 1: brief da manhã no site
 
 - ~~O site mostra o brief, lido de um repositório privado meu. Nada pessoal no repositório público.~~
-- Criar o repositório privado e a chave, e pôr a tarefa da manhã a escrever também lá.
+- ~~Criar o repositório privado e a chave, e pôr a tarefa da manhã a escrever também lá.~~
+- ~~Guardar os briefs anteriores, um ficheiro por dia, e vê-los de dia em dia, pelo calendário ou por palavras.~~
 
 ## Fase 2. Ligações (Definições → Ligações)
 

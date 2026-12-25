@@ -78,6 +78,7 @@ O brief traz coisas pessoais, por isso nunca entra neste repositório. O site l�
 num repositório **privado** teu, com uma chave do GitHub que só lê esse repositório. Liga-se em
 *Definições → Brief da manhã*, em cada aparelho; a chave fica só no aparelho. O ficheiro tem
 `dia`, `titulo`, `actos`, `atencao`, `resolvido`, `seccoes` e `gerado`, só em texto.
+Os anteriores ficam em `briefs/AAAA-MM-DD.json` e abrem na mesma janela: setas, calendário ou procura.
 
 ## Espectáculos e listas
 

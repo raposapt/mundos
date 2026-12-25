@@ -11,33 +11,53 @@ const dentro = (d, l) => (l || []).some(x => Array.isArray(x) ? d >= x[0] && d <
 A.modo = d => { const p = A.plano(); return dentro(d, p.leves) && p.leve?.length ? 'leve' : dentro(d, p.pausas) && p.ferias?.length ? 'ferias' : 'aulas'; };
 A.nomeModo = {aulas: 'Semana de aulas', ferias: 'Férias', leve: 'Dia leve'};
 
-/* ---------- calendários Google ---------- */
-const CAL = 'Google Calendar'; let ev = [];
+/* ---------- calendários ----------
+   Dentro do Claude lêem-se pelo conector da Google Agenda. No site, cada calendário traz a sua ligação (lig), e podem ser de várias contas e de vários serviços. */
+const CAL = 'Google Calendar', CLAUDE = !!window.claude?.use, L = M.lig; let ev = [];
 try { ev = JSON.parse(localStorage.getItem('mundos1cal')) || []; } catch {}
 A.eventos = () => ev;
 /* repõe os compromissos vindos de uma cópia de segurança: é assim que a cópia local vê a tua agenda */
 A.repoe = l => { if (!Array.isArray(l)) return 0; ev = l; try { localStorage.setItem('mundos1cal', JSON.stringify(ev)); } catch {} A.lido = Date.now(); A.pinta(); return ev.length; };
-A.cfg = () => M.le('estado/agenda') || {calendarios: [{id: 'primary', n: 'O meu calendário', on: true, agenda: true}], series: {}};
+A.cfg = () => M.le('estado/agenda') || {calendarios: CLAUDE ? [{id: 'primary', n: 'O meu calendário', on: true, agenda: true}] : [], series: {}};
 const REGRAS = [[/jiu|bjj|bbj/i, 'jiujitsu'], [/fut|t[ée]nis|ping/i, 'tenis'], [/ensaio|coro|concerto/i, 'coro'], [/guitarr|piano|violin|violoncel|flauta|acorde[ãa]o/i, 'instrumentos'], [/lindy|swing|dan[çc]a|salsa|forr[oó]|flamenc/i, 'danca'], [/\baula|escola|turma|reuni[ãa]o de/i, 'ensino'], [/jantar|almo[çc]o/i, 'conversa']];
 const mundoDe = (e, c) => A.cfg().series?.[e.t]?.m || c?.m || REGRAS.find(r => r[0].test(e.t))?.[1] || '';
-A.carrega = async () => {
-  const hoje = new Date(); hoje.setHours(0, 0, 0, 0); const de = M.iso(hoje), cals = A.cfg().calendarios.filter(c => c.on), out = []; let erro = null, bons = 0;
-  await Promise.all(cals.map(async c => {
-    try {
-      const r = await M.liga.chama(CAL, 'list_events', {...(c.id === 'primary' ? {} : {calendarId: c.id}), startTime: de + 'T00:00:00', endTime: M.iso(M.mais(hoje, c.dias || 9)) + 'T00:00:00', orderBy: 'startTime', pageSize: 150}, {cache: {staleTime: 60000, gcTime: 6e5}});
-      bons++; for (const x of r?.events || []) {
-        if (x.status === 'cancelled' || /\[mundos\]/.test(x.description || '')) continue;
-        const dt = x.start?.dateTime, a = dt ? new Date(dt) : null, b = dt ? new Date(x.end.dateTime) : null, e = {id: x.id, t: String(x.summary || 'Sem título').trim(), l: x.location || '', u: x.htmlLink || '', c: c.id, cn: c.n, ag: c.agenda !== false};
-        if (a) { e.d = M.iso(a); e.i = a.getHours() * 60 + a.getMinutes(); e.f = Math.max(e.i + 10, e.i + Math.round((b - a) / 6e4)); } else { e.d = x.start?.date; e.todo = true; }
-        e.m = mundoDe(e, c); if (e.d) out.push(e);
-      }
-    } catch (x) { erro = x; }
-  }));
-  if (bons) { M.liga.pode(CAL); ev = out.sort((x, y) => (x.d + String(x.i ?? 0).padStart(4, 0)).localeCompare(y.d + String(y.i ?? 0).padStart(4, 0))); try { localStorage.setItem('mundos1cal', JSON.stringify(ev)); } catch {} A.lido = Date.now(); A.pinta(); }
-  if (erro && !bons) throw erro; return ev.length;
+/* os que este aparelho consegue ler agora */
+A.activos = () => A.cfg().calendarios.filter(c => c.on && (CLAUDE ? !c.lig : c.lig && L?.uma(c.lig)));
+/* os de outro aparelho, ou de uma conta que caducou */
+A.porLigar = () => CLAUDE ? [] : [...new Set(A.cfg().calendarios.filter(c => c.on && c.lig && !L?.uma(c.lig)).map(c => c.lig))];
+const doClaude = async (c, de, ate) => {
+  const r = await M.liga.chama(CAL, 'list_events', {...(c.id === 'primary' ? {} : {calendarId: c.id}), startTime: de + 'T00:00:00', endTime: ate + 'T00:00:00', orderBy: 'startTime', pageSize: 150}, {cache: {staleTime: 60000, gcTime: 6e5}});
+  return (r?.events || []).filter(x => x.status !== 'cancelled' && x.start).map(x => { const h = x.start.dateTime; return {id: x.id, uid: x.iCalUID, t: x.summary, l: x.location, u: x.htmlLink, desc: x.description, reuniao: x.hangoutLink, todo: !h, ini: h ? new Date(h) : x.start.date, fim: h ? new Date(x.end?.dateTime || h) : x.end?.date}; });
 };
-A.ligado = () => M.liga.jaPode(CAL);
-A.arranca = () => { if (A.ligado()) { A.carrega().catch(e => { A.falha = e.pt; }); setInterval(() => document.visibilityState === 'visible' && A.carrega().catch(() => {}), 6e5); } };
+/* um compromisso que passa por vários dias dá uma linha por dia; os de dia inteiro acabam na véspera do fim */
+const dias = (x, de, ate) => {
+  if (x.todo) { const s = [], f = x.fim && x.fim > x.ini ? x.fim : M.iso(M.mais(M.deIso(x.ini), 1)); for (let d = x.ini > de ? x.ini : de; d < f && d < ate; d = M.iso(M.mais(M.deIso(d), 1))) s.push({d, todo: true}); return s; }
+  const d = M.iso(x.ini), i = x.ini.getHours() * 60 + x.ini.getMinutes(); return d >= de && d < ate ? [{d, i, f: Math.max(i + 10, i + Math.round((x.fim - x.ini) / 6e4))}] : [];
+};
+const sala = t => (String(t || '').match(/https:\/\/(?:[\w-]+\.)*(?:zoom\.us|teams\.microsoft\.com|teams\.live\.com|meet\.google\.com|webex\.com|whereby\.com)\/[^\s<>"')]+/i) || [])[0] || '';
+A.carrega = async () => {
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0); const de = M.iso(hoje), cals = A.activos(), out = [], maus = new Set(), falhas = new Map(); let erro = null, bons = 0;
+  await Promise.all(cals.map(async (c, n) => {
+    try {
+      const ate = M.iso(M.mais(hoje, c.dias || 9)), l = c.lig ? L.uma(c.lig) : null, r = c.lig ? await L.f(l).agenda.eventos(l, c.id, de, ate) : await doClaude(c, de, ate);
+      bons++; for (const x of r) { if (/\[mundos\]/.test(x.desc || '')) continue;
+        for (const q of dias(x, de, ate)) { const e = {id: x.id, t: String(x.t || 'Sem título').trim(), l: x.l || '', u: x.u || '', c: c.id, cn: c.n, ag: c.agenda !== false, ...q}, r2 = x.reuniao || sala(x.l) || sala(x.desc); if (c.lig) e.lg = c.lig; if (c.cor) e.cor = c.cor; if (r2) e.r = r2; e.m = mundoDe(e, c); out.push({e, n, k: `${x.uid || e.t.toLowerCase()}|${e.d}|${e.i ?? ''}`}); } }
+    } catch (x) { erro = x; maus.add(`${c.lig || ''}|${c.id}`); if (c.lig) falhas.set(c.lig, x); console.warn('calendário', c.n, x); }
+  }));
+  /* o mesmo compromisso em dois calendários aparece uma vez: fica o que está na agenda e, entre iguais, o do primeiro calendário da lista */
+  const um = new Map(); for (const o of out.sort((a, b) => b.e.ag - a.e.ag || a.n - b.n)) { const v = um.get(o.k); if (!v) um.set(o.k, o); else { if (!v.e.m && o.e.m) v.e.m = o.e.m; if (!v.e.l && o.e.l) v.e.l = o.e.l; } }
+  A.falhas = falhas; if (bons || !cals.length) {
+    if (CLAUDE) M.liga.pode(CAL); const antes = ev.filter(e => maus.has(`${e.lg || ''}|${e.c}`) && e.d >= de);   /* de um calendário que hoje não respondeu, fica o que já se sabia */
+    ev = [...[...um.values()].map(o => o.e), ...antes].sort((x, y) => (x.d + String(x.i ?? 0).padStart(4, 0)).localeCompare(y.d + String(y.i ?? 0).padStart(4, 0))); try { localStorage.setItem('mundos1cal', JSON.stringify(ev)); } catch {} A.lido = Date.now(); }
+  A.falha = erro?.pt || ''; A.pinta(); if (erro && !bons) throw erro; return ev.length;
+};
+A.ligado = () => CLAUDE ? M.liga.jaPode(CAL) : A.activos().length > 0;
+A.arranca = () => { const vai = () => A.ligado() && A.carrega().catch(e => { A.falha = e.pt; }); vai(); setInterval(() => document.visibilityState === 'visible' && vai(), 6e5); if (!CLAUDE) document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (A.lido || 0) > 3e5) vai(); }); };
+/* no site, onde se escrevem os compromissos novos: um calendário só, escolhido pela pessoa */
+A.escreveEm = () => { const e = A.cfg().escreve; return e && L?.uma(e.lig) ? e : null; };
+const cria = async e => { if (CLAUDE) { const r = await M.liga.chama(CAL, 'create_event', {summary: e.t, startTime: e.ini, endTime: e.fim, description: e.desc, ...(e.regra ? {recurrenceData: ['RRULE:' + e.regra]} : {}), overrideReminders: [{method: 'popup', minutes: e.aviso || 5}]}); return r?.id; }
+  const x = A.escreveEm(); if (!x) throw {code: 'sem', pt: 'Escolhe primeiro em que calendário se escreve, em Definições, Ligações.'}; const l = L.uma(x.lig); return L.f(l).agenda.cria(l, x.id, {fuso: L.fuso(), ...e}); };
+const apaga = async (id, onde) => { if (CLAUDE) { try { await M.liga.chama(CAL, 'delete_event', {eventId: id}); } catch (e) { if (e.code !== 'tool_error') throw e; } return; } const x = onde || A.escreveEm(), l = L.uma(x?.lig); if (!l) throw {code: 'sem', pt: 'O calendário onde estas séries foram escritas não está ligado neste aparelho.'}; await L.f(l).agenda.apaga(l, x.id, id); };
 
 /* ---------- o dia ---------- */
 A.doDia = (d = M.iso()) => {
@@ -45,7 +65,7 @@ A.doDia = (d = M.iso()) => {
   const cal = ev.filter(e => e.d === d && !e.todo && e.ag && !s[e.t]?.x), tem = new Set(cal.map(e => e.m).filter(Boolean));
   let l = (p[A.modo(d)] || []).filter(b => b.d.includes(ds) && !(b.fx && tem.has(b.m))).map(b => ({...b, k: b.id, i: M.min(b.i), f: M.min(b.f)}));
   l.push(...(dia.extra || []).map(b => ({...b, k: b.id, i: M.min(b.i), f: M.min(b.f), extra: true})));
-  l.push(...cal.map(e => ({k: 'c' + e.id.replace(/[^\w]/g, ''), i: e.i, f: e.f, m: e.m, t: e.t, n: e.l, u: e.u, cal: e.cn, ...(e.m === 'instrumentos' && M.ins?.qual(e.t) ? {v: 'hoje-' + M.ins.qual(e.t)} : {})})));
+  l.push(...cal.map(e => ({k: 'c' + e.id.replace(/[^\w]/g, ''), i: e.i, f: e.f, m: e.m, t: e.t, n: e.l, u: e.u, cal: e.cn, ...(e.l ? {l: e.l} : {}), ...(e.r ? {r: e.r} : {}), ...(e.cor ? {cor: e.cor} : {}), ...(e.m === 'instrumentos' && M.ins?.qual(e.t) ? {v: 'hoje-' + M.ins.qual(e.t)} : {})})));
   l = l.filter(b => !dia.saltado?.[b.k]).map(b => { const h = dia.hora?.[b.k]; if (h) { b.i = h[0]; b.f = h[1]; } if (b.f <= b.i) b.f += 1440; b.feito = dia.feito?.[b.k]; const x = M.dossiers?.doBloco(b, d); if (x) b.dos = x; else delete b.dos; return b; });
   return l.sort((a, b) => a.i - b.i || a.f - b.f);
 };
@@ -88,7 +108,7 @@ A.edita = (b, o = {}) => {
 
 /* ---------- mandar o plano para a Google Agenda, com ligação directa a cada mundo ---------- */
 A.exporta = async (modo, blocos, diz) => {
-  const base = M.cfg('link', ''), p = A.plano(), hoje = new Date(); hoje.setHours(0, 0, 0, 0); const BY = ['', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+  const base = CLAUDE ? M.cfg('link', '') : location.origin === 'null' ? '' : location.href.split(/[?#]/)[0], p = A.plano(), hoje = new Date(); hoje.setHours(0, 0, 0, 0); const BY = ['', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
   /* começa no primeiro dia em que este modo se aplica e pára na véspera da pausa seguinte */
   let ini = null, fim = null; for (let n = 0; n < 260; n++) { const d = M.iso(M.mais(hoje, n)), m = A.modo(d); if (!ini && m === modo) ini = d; if (ini && m !== modo && m !== 'leve') { fim = M.iso(M.mais(hoje, n - 1)); break; } }
   if (!ini) throw {pt: 'Este plano não se aplica a nenhum dia próximo.'}; fim = fim || M.iso(M.mais(M.deIso(ini), 120));
@@ -96,10 +116,10 @@ A.exporta = async (modo, blocos, diz) => {
   for (const b of blocos) {
     let d = M.deIso(ini); while (!b.d.includes(M.diaSem(d))) d = M.mais(d, 1); const dia = M.iso(d); if (dia > fim) continue;
     const vira = M.min(b.f) <= M.min(b.i), link = base && b.m ? `${base}#${b.m}${b.v ? '-' + b.v : ''}` : '';
-    const r = await M.liga.chama(CAL, 'create_event', {summary: b.t, startTime: `${dia}T${b.i}:00`, endTime: `${vira ? M.iso(M.mais(d, 1)) : dia}T${b.f}:00`, description: `${link ? `<a href="${link}">Abrir no painel</a><br>${link}<br>` : ''}${b.n || ''}<br>[mundos]`, recurrenceData: [`RRULE:FREQ=WEEKLY;BYDAY=${b.d.map(x => BY[x]).join(',')};UNTIL=${fim.replace(/-/g, '')}T235959Z`], overrideReminders: [{method: 'popup', minutes: 5}]});
-    n++; if (r?.id) feitos.push(r.id); diz(n, blocos.length); await new Promise(k => setTimeout(k, 250));
+    const id = await cria({t: b.t, ini: `${dia}T${b.i}:00`, fim: `${vira ? M.iso(M.mais(d, 1)) : dia}T${b.f}:00`, desc: `${link ? `<a href="${link}">Abrir no painel</a><br>${link}<br>` : ''}${b.n || ''}<br>[mundos]`, regra: `FREQ=WEEKLY;BYDAY=${b.d.map(x => BY[x]).join(',')};UNTIL=${fim.replace(/-/g, '')}T235959Z`, aviso: 5});
+    n++; if (id) feitos.push(id); diz(n, blocos.length); await new Promise(k => setTimeout(k, 250));
   }
-  M.liga.pode(CAL); M.junta('estado/agenda', {...A.cfg(), exportado: {...(A.cfg().exportado || {}), [modo]: {quando: Date.now(), ids: feitos, ini, fim}}}); return {n, ini, fim};
+  if (CLAUDE) M.liga.pode(CAL); M.junta('estado/agenda', {...A.cfg(), exportado: {...(A.cfg().exportado || {}), [modo]: {quando: Date.now(), ids: feitos, ini, fim, ...(CLAUDE ? {} : {onde: A.escreveEm()})}}}); return {n, ini, fim};
 };
-A.desexporta = async (modo, diz) => { const x = A.cfg().exportado?.[modo]; if (!x) return 0; let n = 0; for (const id of x.ids) { try { await M.liga.chama(CAL, 'delete_event', {eventId: id}); } catch (e) { if (e.code !== 'tool_error') throw e; } n++; diz(n, x.ids.length); } const c = A.cfg(); delete c.exportado[modo]; M.poe('estado/agenda', {...c}); return n; };
+A.desexporta = async (modo, diz) => { const x = A.cfg().exportado?.[modo]; if (!x) return 0; let n = 0; for (const id of x.ids) { await apaga(id, x.onde); n++; diz(n, x.ids.length); } const c = A.cfg(); delete c.exportado[modo]; M.poe('estado/agenda', {...c}); return n; };
 })();

@@ -154,7 +154,7 @@ const poeAqui = async (id, b) => { await op('ficheiros', 'readwrite', s => s.put
 E.largaAqui = async id => { try { await op('ficheiros', 'readwrite', s => s.delete(id)); } catch {} aqui.delete(id); };
 E.guardaAqui = async id => { if (aqui.has(id)) return; const b = await E.abre(id); await poeAqui(id, b); navigator.storage?.persist?.().catch(() => {}); };
 E.temAqui = id => aqui.has(id);
-E.quantosAqui = () => aqui.size;
+E.quantosAqui = () => [...aqui].filter(k => /^f/.test(k)).length;
 
 /* ---------- a nuvem da própria pessoa ----------
    Dentro do Claude: os ficheiros deste artefacto. Cada partitura é um ficheiro ('c'), ou vive dentro de um volume ('v': [volume, princípio, tamanho]):
@@ -184,21 +184,23 @@ const bocado = async ([v, a, n], passo) => {
   if (b.size < a + n) throw {code: 'http', pt: 'O ficheiro veio incompleto. Tenta outra vez.'};
   ultimoVol = {v, b}; return b.slice(a, a + n);
 };
-E.nuvem = () => nuvemP = nuvemP || (async () => {
-  if (!CLAUDE) return M.nuvem?.ficheiros?.() || null;
+/* no site vai para a drive que a pessoa escolheu para cada tipo (drives.js), e abre-se de qualquer uma onde esteja */
+const tipoDe = it => ['som', 'video'].includes(it.k) ? 'musica' : 'partitura';
+const doSite = () => { const D = M.drives; if (!D) return null; const l = D.para('partitura') || D.para('musica'); return {nome: l ? M.lig.f(l).ficheiros.onde : 'nas tuas drives', chave: 'l', max: 5e9, aceita: () => true, ...(l ? {sobe: (b, it) => D.sobe(tipoDe(it), b, it.nome)} : {}), baixa: D.baixa, apaga: D.apaga}; };
+E.nuvem = () => !CLAUDE ? Promise.resolve(doSite()) : nuvemP = nuvemP || (async () => {
   const a = await M.usa('assets'), n = {nome: 'no teu Mundos do Claude', chave: 'c', max: 31 * 1048576, aceita: () => true,
     baixa: async (ref, passo) => { if (Array.isArray(ref)) return bocado(ref, passo); const r = await fetch('/_blob/' + ref); if (!r.ok) throw {code: 'http', http: r.status}; return lePara(r, passo); }};
   if (a) { n.sobe = async (b, it) => { if (['pdf', 'imagem', 'video'].includes(it.k)) return (await a.upload(b)).id; const [p, ini] = embrulha(b, it.nome), id = (await a.upload(p)).id, v = [...(M.le(VL, {}).v || []), id]; M.poe(VL, {v}); return [v.length - 1, ini, b.size]; };
     n.apaga = id => a.delete(id); n.uso = async () => (await a.list()).usage; } return n;
 })().then(n => { if (!n) nuvemP = null; return n; }).catch(() => { nuvemP = null; return null; });
-E.naNuvem = id => { const r = M.le(NV, {})[id]; return r ? (CLAUDE ? r.c || r.v : r.d) || '' : ''; };
+E.naNuvem = id => { const r = M.le(NV, {})[id]; return r ? (CLAUDE ? r.c || r.v : r.l?.length && r.l) || '' : ''; };
 E.leva = async (ids, passo) => {
   const n = await E.nuvem(); if (!n?.sobe) throw {code: 'sem-nuvem', pt: 'Aqui não há onde guardar para os outros aparelhos.'}; let feitos = 0; const falhas = [];
   for (const id of ids) {
     const it = E.item(id); if (passo?.(feitos, ids.length, it) === false) break;
     if (!E.naNuvem(id)) try {
       if (!n.aceita(it.k)) throw {pt: 'este tipo de ficheiro não cabe aqui'}; if (it.s > n.max) throw {pt: 'passa de ' + Math.round(n.max / 1048576) + ' MB'};
-      const r = await n.sobe(comTipo(await E.abre(id), it.nome), it); M.junta(NV, {[id]: {...M.le(NV, {})[id], [Array.isArray(r) ? 'v' : n.chave]: r}});
+      const r = await n.sobe(comTipo(await E.abre(id), it.nome), it); const antes = M.le(NV, {})[id] || {}; M.junta(NV, {[id]: {...antes, ...(CLAUDE ? {[Array.isArray(r) ? 'v' : n.chave]: r} : {l: [...(antes.l || []).filter(x => x[0] !== r[0]), r]})}});
     } catch (e) { console.warn('subir', it?.nome, e); const cheio = ['quota_or_state', 'sem-espaco'].includes(e?.code); falhas.push([it, e?.pt || (cheio ? 'já não há espaço' : e?.message) || 'não subiu']); if (cheio) break; }
     feitos++; tiraPedido(id);
   }
@@ -206,7 +208,7 @@ E.leva = async (ids, passo) => {
 };
 E.largaNuvem = async id => {
   const n = await E.nuvem(), r = E.naNuvem(id), t = {...M.le(NV, {})}; if (!n?.apaga || !r) return; let ch = n.chave;
-  if (Array.isArray(r)) { ch = 'v'; const v = [...(M.le(VL, {}).v || [])]; if (v[r[0]] && !Object.entries(t).some(([k, x]) => k !== id && x.v?.[0] === r[0])) { await n.apaga(v[r[0]]); v[r[0]] = ''; M.poe(VL, {v}); } } else await n.apaga(r);   /* um volume só sai quando já ninguém vive lá */
+  if (CLAUDE && Array.isArray(r)) { ch = 'v'; const v = [...(M.le(VL, {}).v || [])]; if (v[r[0]] && !Object.entries(t).some(([k, x]) => k !== id && x.v?.[0] === r[0])) { await n.apaga(v[r[0]]); v[r[0]] = ''; M.poe(VL, {v}); } } else await n.apaga(r);   /* um volume só sai quando já ninguém vive lá */
   t[id] = {...t[id]}; delete t[id][ch]; if (!Object.keys(t[id]).length) delete t[id]; M.poe(NV, t);
 };
 /* no telemóvel pede-se; o computador, quando abrir a pasta, sobe o que foi pedido */
@@ -217,13 +219,13 @@ const tiraPedido = id => { const l = E.pedidos(); if (l.includes(id)) M.poe(PD, 
 async function trataPedidos() { const l = E.pedidos().filter(id => naPasta.has(id) && !E.naNuvem(id)); if (!l.length) return; try { const r = await E.leva(l); if (r.feitos) M.avisa(`${r.feitos} ${r.feitos === 1 ? 'ficheiro pedido já segue' : 'ficheiros pedidos já seguem'} para os teus aparelhos.`); } catch { /* sem nuvem nesta vista: fica pedido */ } }
 
 /* ---------- abrir, venha de onde vier ---------- */
-E.onde = id => naPasta.has(id) ? 'pasta' : aqui.has(id) ? 'aparelho' : E.naNuvem(id) ? 'nuvem' : 'longe';
+E.onde = id => naPasta.has(id) ? 'pasta' : aqui.has(id) ? 'aparelho' : E.naNuvem(id) && (CLAUDE || M.drives?.abertos(E.naNuvem(id)).length) ? 'nuvem' : 'longe';
 E.abre = async (id, passo) => {
   await E.pronto; const it = E.item(id), p = naPasta.get(id);
   if (p) { try { return comTipo(p.getFile ? await p.getFile() : p, it.nome); } catch (e) { console.warn('pasta', e); naPasta.delete(id); } }
   if (aqui.has(id)) { const b = await op('ficheiros', 'readonly', s => s.get(id)); if (b) return comTipo(b, it.nome); aqui.delete(id); }
   const r = E.naNuvem(id); if (r) { const n = await E.nuvem(); if (n?.baixa) { const b = comTipo(await n.baixa(r, passo), it?.nome || 'x.pdf'); poeAqui(id, b).catch(() => {}); return b; } }
-  throw {code: 'longe', pt: 'Este ficheiro não está neste aparelho.'};
+  throw {code: 'longe', pt: !CLAUDE && r ? `Está em ${M.drives.nomes(r).join(' e ')}. Liga essa conta em Definições, Ligações, para o abrires aqui.` : 'Este ficheiro não está neste aparelho.'};
 };
 
 /* ---------- juntar ficheiros à mão, soltos ou dentro de um .zip ---------- */

@@ -26,18 +26,24 @@ M.nSemana = (d = new Date()) => Math.floor((M.mais(d, 1 - M.diaSem(d)) - new Dat
 
 /* ---------- dados: memória + localStorage + base de dados do artefacto ---------- */
 const K = 'mundos1:', mem = {}, sujos = new Set(), ouvintes = new Set(), filas = {};
-let db = null; M.sinc = 'local';
-let fonte = null; M.registaDados = f => { fonte = f; };  /* outra arrecadação com o mesmo feitio, para fora do Claude */
-try {
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(K)) mem[k.slice(K.length)] = JSON.parse(localStorage.getItem(k)); }
-  (mem['~sujos'] || []).forEach(p => sujos.add(p)); delete mem['~sujos'];
-} catch {}
-const local = p => { try { mem[p] == null ? localStorage.removeItem(K + p) : localStorage.setItem(K + p, JSON.stringify(mem[p])); localStorage.setItem(K + '~sujos', JSON.stringify([...sujos])); } catch {} };
-const avisa = p => { for (const o of [...ouvintes]) if (p.startsWith(o[0])) o[1](p); };
+let db = null, cheio = false; M.sinc = 'local';
+/* cada registo lê-se à parte: um estragado não leva os outros atrás. O que começa por «~» é deste aparelho e não é um registo. */
+try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(K) && k[K.length] !== '~') try { mem[k.slice(K.length)] = JSON.parse(localStorage.getItem(k)); } catch (e) { console.warn('registo estragado', k, e); } } } catch {}
+try { (JSON.parse(localStorage.getItem(K + '~sujos')) || []).forEach(p => sujos.add(p)); } catch {}
+const guardaSujos = () => { try { localStorage.setItem(K + '~sujos', JSON.stringify([...sujos])); } catch {} };
+const local = p => { try { mem[p] == null ? localStorage.removeItem(K + p) : localStorage.setItem(K + p, JSON.stringify(mem[p])); } catch { if (!cheio) { cheio = true; setTimeout(() => M.avisa('O espaço deste browser para o Mundos acabou: o que fizeres agora pode não ficar guardado.', 'Ver', () => M.ir('definicoes-dados')), 50); } } guardaSujos(); };
+const avisa = M.toca = p => { for (const o of [...ouvintes]) if (p.startsWith(o[0])) o[1](p); };
 M.le = (p, def) => mem[p] ?? def;
-M.poe = (p, v) => { mem[p] = v; sujos.add(p); local(p); avisa(p); poeFila(p); return v; };
+M.poe = (p, v) => { mem[p] = v; sujos.add(p); local(p); M.aoMudar?.(p); avisa(p); poeFila(p); return v; };
 M.junta = (p, v) => M.poe(p, {...(mem[p] || {}), ...v});
-M.tira = p => { mem[p] = null; sujos.add(p); local(p); avisa(p); poeFila(p); };
+M.tira = p => { mem[p] = null; sujos.add(p); local(p); M.aoMudar?.(p); avisa(p); poeFila(p); };
+/* o que vem da casa dos dados (casa.js) entra por aqui, sem contar como mudança feita neste aparelho */
+M.recebe = (p, v, calado) => { if (v == null) delete mem[p]; else mem[p] = v; sujos.delete(p); local(p); if (!calado) avisa(p); };
+/* muitos registos de uma vez: cada ouvinte é chamado uma vez por assunto, e não uma por registo */
+M.tocaVarios = l => { const g = new Map(); for (const p of l) { const k = p.startsWith('itens/') ? p.replace(/-.*/, '') : p.startsWith('dias/') ? 'dias/' : p; if (!g.has(k)) g.set(k, p); } g.forEach(p => avisa(p)); };
+M.chaves = () => Object.keys(mem); M.porEnviar = () => sujos; M.enviados = l => { for (const p of l) { sujos.delete(p); if (mem[p] == null) delete mem[p]; } guardaSujos(); };
+/* dois separadores abertos no mesmo browser: o que um guarda chega logo ao outro */
+if (!window.claude?.use) addEventListener('storage', e => { if (!e.key?.startsWith(K) || e.key[K.length] === '~') return; const p = e.key.slice(K.length); try { const v = e.newValue == null ? undefined : JSON.parse(e.newValue); if (JSON.stringify(mem[p]) === JSON.stringify(v)) return; if (v === undefined) delete mem[p]; else mem[p] = v; avisa(p); } catch {} });
 M.quando = (p, f) => { const o = [p, f]; ouvintes.add(o); const sai = () => ouvintes.delete(o); M.aoSair?.(sai); return sai; };
 M.itens = tipo => Object.entries(mem).filter(([p, v]) => v && v.tipo === tipo && p.startsWith('itens/')).map(([p, v]) => ({...v, id: p.slice(6)})).sort((a, b) => (a.ordem ?? 1e9) - (b.ordem ?? 1e9) || (a.criado || 0) - (b.criado || 0));
 M.poeItem = v => { const id = v.id || `${v.tipo}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`; const {id: _, ...r} = v; M.poe('itens/' + id, {criado: Date.now(), ...(mem['itens/' + id] || {}), ...r}); return id; };
@@ -58,8 +64,8 @@ function ouve(q, col, tudo) {
   }, e => { M.sinc = 'erro'; avisa('~sinc'); console.warn('dados', col, e?.code); });
 }
 M.ligaDados = async () => {
-  db = await usa('db') || (fonte ? await fonte().catch(e => (console.warn('nuvem', e), null)) : null);
-  if (!db) { M.sinc = 'local'; avisa('~sinc'); return; }
+  db = await usa('db');
+  if (!db) { if (M.casa) return M.casa.arranca(); M.sinc = 'local'; avisa('~sinc'); return; }   /* fora do Claude, a casa dos dados é a que a pessoa escolheu */
   M.sinc = 'liga'; avisa('~sinc');
   ouve(db.collection('estado'), 'estado', true); ouve(db.collection('itens'), 'itens', true); ouve(db.collection('dias').orderBy('dia', 'desc').limit(70), 'dias', false);
   setTimeout(() => { if (M.sinc === 'liga') { M.sinc = 'lento'; avisa('~sinc'); } }, 10000);

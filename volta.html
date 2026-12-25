@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Mundos</title></head>
+<body style="font:16px system-ui,sans-serif;padding:24px;color-scheme:light dark">
+<p>A voltar ao Mundos…</p>
+<noscript>Esta página precisa de JavaScript.</noscript>
+<script>
+/* Página de regresso das autorizações (Google, Microsoft, OpenRouter). Não lê nem mostra nada: entrega a resposta ao Mundos e sai.
+   Numa moldura escondida, que serve para renovar em silêncio, responde por mensagem; à vista, deixa a resposta neste aparelho e volta. */
+(() => {
+  const r = {}; for (const s of [location.search, location.hash]) for (const [k, v] of new URLSearchParams(s.slice(1))) r[k] = v;
+  history.replaceState(null, '', location.pathname);
+  if (parent !== window) return parent.postMessage({mundos: 'volta', r}, location.origin);
+  try { localStorage.setItem('mundos-volta', JSON.stringify({r, em: Date.now()})); } catch (e) {}
+  location.replace('./');
+})();
+</script>
+</body>
+</html>

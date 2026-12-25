@@ -18,5 +18,6 @@ M.desktop = {
 M.usa('desktop').then(async d => { if (!d?.window) return; dt = d; d.app.dock.setIcon(icone()).catch(() => {}); const s = await d.permissions.state().catch(() => ({})); if (s.shortcuts === 'granted') regista(); });
 /* sem a aplicação instalada, o atalho só funciona com esta página em primeiro plano */
 addEventListener('keydown', e => { if (e.altKey && e.shiftKey && e.code === 'KeyM' && !pronto) { e.preventDefault(); M.ir('painel'); M.avisa('Este atalho só chama o painel de outros programas na aplicação instalada.', 'Como instalar', () => M.ir('definicoes')); } });
-(M.nuvem ? M.nuvem.entrada() : Promise.resolve()).then(() => { M.rota(); return M.ligaDados(); }).then(() => { M.dossiers.arranca(); let f = false; const go = () => { if (f) return; f = true; M.agenda.arranca(); }; const s = setInterval(() => { if (M.sinc === 'sim') { clearInterval(s); go(); } }, 300); setTimeout(() => { clearInterval(s); go(); }, 9000); });
+M.lig?.chega();   /* se se vem de autorizar um serviço, acaba-se de o ligar */
+M.rota(); M.ligaDados().then(() => { M.dossiers.arranca(); let f = false; const go = () => { if (f) return; f = true; clearInterval(s); M.agenda.arranca(); }, s = setInterval(() => { if (!['liga', 'lento'].includes(M.sinc)) go(); }, 300); setTimeout(go, 9000); });
 })();

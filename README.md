@@ -31,6 +31,7 @@ Tudo é opcional, e cada autorização só se pede quando se liga essa coisa.
 | Para quê | Serviços | Quantos |
 |---|---|---|
 | Calendários | Google (várias contas), Outlook e Hotmail (só ler), Nextcloud | todos juntos na mesma agenda, sem repetir compromissos |
+| Vendas da Vinted e da OLX | Gmail, Outlook e Hotmail (ler; arquivar, se quiseres) | o e-mail de cada loja |
 | Dados do Mundos | este aparelho, Google Drive (pasta escondida), Nextcloud, um repositório privado do GitHub | um de cada vez; ao mudar, copia tudo |
 | Ficheiros | Google Drive, Nextcloud | uma drive por tipo: partituras, música, artigos, livros |
 | Assistente | Gemini, OpenAI, Claude (com chave), OpenRouter (com login), Ollama | vários, um principal |
@@ -111,11 +112,18 @@ três peças registadas, a cidade escolhida e um assistente ligado, o Mundos pro
 na página inicial. No site, a previsão vem dos serviços do cartão do tempo, que recebem só a cidade; o assistente
 recebe as peças, o tempo e a agenda do dia. Dentro do Claude, a previsão vem de uma pesquisa na Web.
 
-Em *Vender*, o Mundos pode ler no Gmail os e-mails de venda e de envio da Vinted e da OLX (`js/vendas.js`). Uma
+Em *Vender*, escreves o e-mail que usas em cada loja e liga-lo ali mesmo. O Mundos pode ler no Gmail, no Hotmail
+e no Outlook os e-mails de venda e de envio da Vinted e da OLX (`js/vendas.js`). Uma
 venda marca a peça como vendida, se só houver uma peça possível, e fica no cimo da agenda até seguir. O prazo é o do
-e-mail; na Vinted, se não vier escrito, contam-se cinco dias úteis e diz-se que é calculado. O correio só se lê:
-nada se apaga nem se muda, e ficam guardados apenas o nome da peça, a loja, as datas e o identificador do e-mail.
-No site é preciso activar também a Gmail API no projecto da Google; a autorização abrange o correio todo, embora o
+e-mail; na Vinted, se não vier escrito, contam-se cinco dias úteis e diz-se que é calculado. Para as vendas o
+correio só se lê, e ficam guardados apenas o nome da peça, a loja, as datas e o identificador do e-mail.
+
+Quem recebe a publicidade destas lojas pode ligar as *Novidades das lojas*, que é uma opção à parte e pede outra
+autorização. As que falam de taxas, descontos, portes, regras ou de uma peça da lista *Comprar* aparecem ali; as
+outras são arquivadas. Só se arquiva o que é publicidade à vista: mensagens, compras, pagamentos e avisos da conta
+nunca se mexem. Nada se apaga, e cada uma pode voltar à caixa de entrada. Destas fica guardado o assunto, 30 dias.
+
+No site, o Gmail precisa da Gmail API activada no projecto da Google, e o Hotmail do registo no Microsoft Entra; a autorização abrange o correio todo, embora o
 Mundos só peça os e-mails destas duas lojas.
 
 ## Filmes, livros, cozinha e vídeo

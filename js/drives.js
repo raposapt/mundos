@@ -31,4 +31,10 @@ M.anexos = {
   async leva(item, tipo, passo) { const a = M.le('itens/' + item)?.arq; if (!a) return; const s = await D.sobe(tipo, await M.anexos.abre(a), a.nome, passo); M.poeItem({id: item, arq: {...a, l: [...(a.l || []).filter(x => x[0] !== s[0]), s]}}); },
   async tira(item) { const a = M.le('itens/' + item)?.arq; if (!a) return; M.poeItem({id: item, arq: null}); await bd('readwrite', s => s.delete(a.id)).catch(() => {}); await D.apaga(a.l).catch(e => console.warn('anexo', e)); }
 };
+/* ler o PDF de uma ficha no leitor do Mundos: lembra a página, e num livro ela conta para o que já se leu */
+M.leAnexo = (el, id, volta, menu) => {
+  const a = M.le('itens/' + id); if (!a?.arq) { el.innerHTML = `<div class="cartao"><h2>Não há PDF nesta ficha</h2><a class="lig" href="${volta}">Voltar ${M.ic('seta')}</a></div>`; return; }
+  const m = M.parte().m, t = a.titulo || a.nome; M.leitor(el, {id: 'anexo-' + id, tipo: 'pdf', titulo: t, sub: a.autores || a.autor || a.arq.nome, volta, pagina: a.pagPdf || a.pag, abre: f => M.anexos.abre(a.arq, f), longe: 'Este PDF está noutro aparelho ou numa drive que não está ligada aqui.',
+    aoMudar: (p, n) => { const x = M.le('itens/' + id); if (!x || x.pagPdf === p) return; M.poeItem({id, tipo: x.tipo, pagPdf: p, ...(x.tipo === 'livro' ? {pag: p, tot: n} : {})}); M.marca(m, p > 1 ? `${t}, p. ${p}` : t, location.hash); }, menu: () => menu?.() || []});
+};
 })();

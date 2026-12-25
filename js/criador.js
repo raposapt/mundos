@@ -65,7 +65,7 @@ M.pecas = {
   ligacoes: {nome: 'Ligações', desc: 'Os sites e documentos deste mundo.',
     pinta(el, b, ctx) { el.innerHTML = `<div class="cartao"><h2>${esc(b.t)}</h2>${M.barraLigacoes(ctx.k)}</div>`; }},
 
-  perguntar: {nome: 'Perguntar ao Claude', desc: 'Um botão que faz sempre a mesma pergunta, à tua maneira.',
+  perguntar: {nome: 'Perguntar ao ' + M.IA, desc: 'Um botão que faz sempre a mesma pergunta, à tua maneira.',
     pinta(el, b, ctx) {
       el.innerHTML = `<div class="cartao"><h2>${esc(b.t)}</h2>${b.nota ? `<p>${esc(b.nota)}</p>` : ''}<form class="form"><input name="x" placeholder="${esc(b.dica || 'Escreve aqui')}" aria-label="${esc(b.t)}"><button class="bt cheio" style="justify-self:start">Perguntar</button></form><div data-r hidden></div></div>`;
       el.onsubmit = e => { e.preventDefault(); const v = M.campos(e.target).x.trim();
@@ -105,9 +105,9 @@ Regras: 1 a 4 separadores, 1 a 6 blocos cada. Português europeu com a ortografi
 M.pedeMundo = async (chaveExistente) => {
   const it = chaveExistente ? M.le('itens/' + chaveExistente, {}) : null, mudar = !!it?.spec;
   M.folha(mudar ? `Mudar «${it.nome}»` : 'Novo mundo', `<form class="form"><label>${mudar ? 'O que queres mudar ou acrescentar' : 'Descreve o mundo que queres, como se falasses comigo'}
-   <textarea name="d" rows="4" required autofocus placeholder="${mudar ? 'Acrescenta uma lista do que levar, e tira o caderno.' : 'Um mundo para a manutenção de piscinas: lista do que levar na carrinha, registo diário de cada cliente com o que fiz, e um botão para perguntar ao Claude o que fazer quando a água fica turva.'}"></textarea></label>
+   <textarea name="d" rows="4" required autofocus placeholder="${mudar ? 'Acrescenta uma lista do que levar, e tira o caderno.' : 'Um mundo para a manutenção de piscinas: lista do que levar na carrinha, registo diário de cada cliente com o que fiz, e um botão para perguntar o que fazer quando a água fica turva.'}"></textarea></label>
    <div class="acoes"><button class="bt cheio">${M.ic('estrela')} Montar</button><button type="button" class="bt" data-voz hidden>${M.ic('som')} Ditar</button></div>
-   <p class="nota" data-e>O Claude monta com peças prontas: listas, sessões com cronómetro, cartas, contadores, cadernos, registos, ligações e botões de pergunta. Podes mudar tudo depois.</p></form>
+   <p class="nota" data-e>O ${M.IA} monta com peças prontas: listas, sessões com cronómetro, cartas, contadores, cadernos, registos, ligações e botões de pergunta. Podes mudar tudo depois.</p></form>
    <div data-pre hidden></div>`, (el, fecha) => {
     const ta = $('textarea', el), vb = $('[data-voz]', el), est = $('[data-e]', el);
     /* ditar, se o aparelho deixar */

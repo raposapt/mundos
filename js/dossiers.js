@@ -119,6 +119,7 @@ function um(el, m, d) {
     else if (x.ler) { M.itens('livro').forEach(y => y.lendo && M.poeItem({id: y.id, tipo: 'livro', lendo: 0})); M.poeItem({id: x.ler, tipo: 'livro', lendo: 1}); M.ir('leitura-agora'); } };
 }
 /* mudar a ordem: arrasta-se pela pega, ou usam-se as setas do teclado */
+M.arrasta = arrasta;
 function arrasta(ol, fim) {
   let li = null, y0 = 0; const lis = () => $$('[data-k]', ol);
   ol.addEventListener('pointerdown', e => { const h = e.target.closest('.d-h'); if (!h || e.button > 0) return; e.preventDefault(); li = h.closest('li'); y0 = e.clientY; li.classList.add('arrasta'); h.setPointerCapture(e.pointerId); });

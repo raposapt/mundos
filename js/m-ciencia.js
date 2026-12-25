@@ -4,11 +4,11 @@ const M = window.M, {$, $$, esc, ic} = M;
 const area = id => M.areas.find(a => a[0] === id), pub = q => `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(q)}&sort=date`;
 
 /* ---------- Investigação ---------- */
-M.vistas.investigacao = (el, v, id) => ({mesa, projectos, artigos, areas, protocolos, docs: docsInv}[v] || mesa)(el, id);
+M.vistas.investigacao = (el, v, id) => ({mesa, projectos, artigos: M.abreArtigos, areas, protocolos, docs: docsInv}[v] || mesa)(el, id);
 
 function mesa(el) {
   const d = new Date(), fs = (M.foco[M.diaSem(d)] || []).map(area).filter(Boolean), f = fs[M.nSemana() % Math.max(fs.length, 1)];
-  const prj = M.itens('projecto').filter(p => !p.fim), tar = M.itens('tarefa').filter(t => !t.fim), ler = M.itens('artigo').filter(a => a.estado !== 'lido');
+  const prj = M.itens('projecto').filter(p => !p.fim), tar = M.itens('tarefa').filter(t => !t.fim), ler = M.itens('artigo').filter(a => a.estado === 'fila');
   M.marca('investigacao', f ? `Foco: ${f[1]}` : 'Mesa de trabalho', '#investigacao-mesa');
   el.innerHTML = `<div class="duas l">
   <div class="pilha"><div class="cartao cor"><p class="nota">${f ? 'Foco de hoje, ' + M.DIAS[d.getDay()] : M.porExtenso(d)}</p><h2 style="font-size:28px;margin:2px 0 6px">${esc(f ? f[1] : 'Dia livre')}</h2><p class="grande" style="margin:0">${esc(f ? f[2] : 'Sem foco marcado para hoje. Lê o que ficou por ler, ou escreve.')}</p>${f ? `<div class="acoes"><a class="bt cheio" href="#investigacao-areas-${f[0]}">Abrir a área ${ic('seta')}</a><a class="bt" href="${pub(f[3])}" target="_blank" rel="noopener">PubMed desta semana ${ic('fora')}</a></div>` : ''}</div>
@@ -16,17 +16,22 @@ function mesa(el) {
   <div class="cartao"><h2>Apanhar uma ideia</h2><form class="form"><textarea name="t" rows="3" placeholder="A ideia que te ocorreu agora e que vais esquecer em dez minutos" required></textarea><div class="acoes"><button class="bt cheio">Guardar</button><select name="k"><option value="ideia">Ideia</option><option value="tarefa">Tarefa</option><option value="duvida">Dúvida</option></select></div></form><ul class="linhas" data-cap></ul></div></div>
   <div class="pilha"><div class="cartao"><h2>Projectos</h2>${prj.length ? `<ul class="linhas">${prj.map(p => `<li><span><b>${esc(p.nome)}</b><small>${esc(p.fase || 'sem fase')}${p.prox ? ' · a seguir: ' + esc(p.prox) : ''}</small></span><a class="bt" href="#investigacao-projectos-${esc(p.id)}">Abrir</a></li>`).join('')}</ul>` : '<p>Sem projectos. Começa por um: a tese, uma candidatura, um artigo.</p>'}<a class="lig" href="#investigacao-projectos">${ic('mais')} Projectos</a></div>
   <div class="cartao"><h2>Por fazer</h2>${tar.length ? `<ul class="linhas">${tar.slice(0, 8).map(t => `<li><label class="int"><input type="checkbox" data-t="${esc(t.id)}"><i></i>${esc(t.texto)}</label></li>`).join('')}</ul>` : '<p class="nota">Nada pendente.</p>'}</div>
-  <div class="cartao"><h2>Por ler (${ler.length})</h2>${ler.length ? `<ul class="linhas">${ler.slice(0, 5).map(a => `<li><span><b>${esc(a.titulo)}</b><small>${esc(a.autores || '')}</small></span>${/^https:/.test(a.u || '') ? `<a class="bt" href="${esc(a.u)}" target="_blank" rel="noopener">Abrir</a>` : ''}</li>`).join('')}</ul>` : '<p class="nota">A fila está limpa.</p>'}<a class="lig" href="#investigacao-artigos">Radar e fila ${ic('seta')}</a></div>
+  <div class="cartao"><h2>Por ler (${ler.length})</h2>${ler.length ? `<ul class="linhas">${ler.slice(0, 5).map(a => `<li><span><b>${esc(a.titulo)}</b><small>${esc(a.autores || '')}</small></span><button class="bt" data-art="${esc(a.id)}">Ficha</button></li>`).join('')}</ul>` : '<p class="nota">A fila está limpa.</p>'}<a class="lig" href="#investigacao-artigos">Procurar e ler ${ic('seta')}</a></div>
   <div class="cartao"><h2>Ferramentas</h2>${M.barraLigacoes('investigacao')}</div>
-  <div class="cartao"><h2>Correio e ficheiros</h2><div class="seg"><button data-fonte="mail" aria-pressed="true">Correio</button><button data-fonte="drive" aria-pressed="false">Drive</button></div><div data-fonte-r><p class="nota">Carrega para ler os últimos, com a tua conta.</p></div></div></div></div>`;
+${M.lig ? correio() : `<div class="cartao"><h2>Correio e ficheiros</h2><div class="seg"><button data-fonte="mail" aria-pressed="true">Correio</button><button data-fonte="drive" aria-pressed="false">Drive</button></div><div data-fonte-r><p class="nota">Carrega para ler os últimos, com a tua conta.</p></div></div>`}</div></div>`;
   M.blocosCrono($('[data-crono]', el), [['Preparar', 5, 'Fecha tudo o resto. Escreve numa linha o que vais fazer.'], ['Trabalho profundo', 50, 'Sem correio, sem telemóvel.'], ['Pausa', 10, 'Levanta-te, bebe água, olha ao longe.'], ['Segundo bloco', 50, 'Continua ou muda, mas decide agora.'], ['Fechar', 5, 'Escreve onde ficaste e qual é o próximo passo.']], m => M.mudaDia(x => { x.profundo = (x.profundo || 0) + m; }));
   const cap = () => { const l = [...M.itens('ideia'), ...M.itens('duvida')].slice(-5).reverse(); $('[data-cap]', el).innerHTML = l.map(x => `<li><span><b>${esc(x.texto)}</b><small>${x.tipo === 'duvida' ? 'dúvida' : 'ideia'}</small></span><button class="ic" data-x="${esc(x.id)}" aria-label="Apagar">${ic('lixo')}</button></li>`).join(''); }; cap();
   $('form', el).onsubmit = e => { e.preventDefault(); const f = M.campos(e.target); M.poeItem({tipo: f.k, texto: f.t.trim(), mundo: 'investigacao'}); e.target.reset(); cap(); mesa(el); };
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.t) { M.poeItem({id: b.dataset.t, tipo: 'tarefa', fim: M.iso()}); setTimeout(() => mesa(el), 250); }
+    if (b.dataset.art) M.fichaArtigo(b.dataset.art, () => mesa(el)); else if (b.dataset.t) { M.poeItem({id: b.dataset.t, tipo: 'tarefa', fim: M.iso()}); setTimeout(() => mesa(el), 250); }
     else if (b.dataset.x) { M.tiraItem(b.dataset.x); cap(); }
     else if (b.dataset.fonte) { $$('[data-fonte]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); fonte($('[data-fonte-r]', el), b.dataset.fonte); } };
-  fonte($('[data-fonte-r]', el), 'mail', true);
+  if (!M.lig) fonte($('[data-fonte-r]', el), 'mail', true);
+}
+/* no site, o correio e as drives abrem à parte, já na conta certa: lê-los aqui pedia à Google uma verificação que não se justifica */
+function correio() {
+  const L = M.lig, q = f => L.todas().filter(l => l.f === f), a = (t, u) => `<span class="atalho"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></span>`, g = q('google'), s = g.length ? g : [null], cu = l => l ? '?authuser=' + encodeURIComponent(l.nome) : '';
+  return `<div class="cartao"><h2>Correio e ficheiros</h2><div class="atalhos">${s.map(l => a(l && g.length > 1 ? `Gmail, ${l.nome}` : 'Gmail', 'https://mail.google.com/mail/' + cu(l))).join('')}${a('Outlook', 'https://outlook.live.com/mail/')}${s.map(l => a(l && g.length > 1 ? `Drive, ${l.nome}` : 'Drive', 'https://drive.google.com/drive/' + cu(l))).join('')}${q('nextcloud').map(l => a('Nextcloud', l.base)).join('')}</div></div>`;
 }
 /* correio e drive: só lê quando carregas, e diz-te claramente quando não dá */
 async function fonte(cx, qual, passivo) {
@@ -54,11 +59,13 @@ function projectos(el, id) {
     el.innerHTML = `<div class="cartao cor"><h2 style="font-size:28px;margin:0 0 4px">${esc(p.nome)}</h2><p>${esc(p.sub || '')}</p><div class="fases">${FASES.map(f => `<button data-f="${f}" aria-pressed="${f === p.fase}">${f}</button>`).join('')}</div></div>
     <div class="duas l"><div class="cartao"><h2>Passos</h2><ul class="linhas">${tar.map(t => `<li><label class="int"><input type="checkbox" data-t="${esc(t.id)}" ${t.fim ? 'checked' : ''}><i></i><span style="${t.fim ? 'opacity:.55;text-decoration:line-through' : ''}">${esc(t.texto)}</span></label><button class="ic" data-x="${esc(t.id)}" aria-label="Apagar">${ic('lixo')}</button></li>`).join('') || '<li class="nota">Sem passos.</li>'}</ul><form class="par" style="margin-top:10px"><input name="t" placeholder="Próximo passo concreto" aria-label="Novo passo"><button class="bt cheio">${ic('mais')}</button></form><label class="form" style="margin-top:14px;font-weight:600">A seguir, em uma linha<input value="${esc(p.prox || '')}" data-prox></label></div>
     <div class="pilha"><div class="cartao"><h2>Caderno</h2><textarea class="caderno" rows="10" placeholder="Decisões, resultados, o que correu mal e porquê.">${esc(p.notas || '')}</textarea></div><div class="cartao"><h2>Documentos deste projecto</h2>${M.barraLigacoes('p-' + p.id)}</div></div></div>
+    <div class="pilha" data-arts></div>
     <div class="acoes"><a class="bt" href="#investigacao-projectos">${ic('esq')} Projectos</a><button class="bt" data-fim>${p.fim ? 'Reabrir' : 'Arquivar'}</button></div>`;
-    let t1, t2; $('textarea', el).oninput = e => { clearTimeout(t1); t1 = setTimeout(() => M.poeItem({id: p.id, tipo: 'projecto', notas: e.target.value}), 700); };
+    M.artigosDoProjecto($('[data-arts]', el), p.id);
+    let t1, t2; $('textarea.caderno', el).oninput = e => { clearTimeout(t1); t1 = setTimeout(() => M.poeItem({id: p.id, tipo: 'projecto', notas: e.target.value}), 700); };
     $('[data-prox]', el).oninput = e => { clearTimeout(t2); t2 = setTimeout(() => M.poeItem({id: p.id, tipo: 'projecto', prox: e.target.value}), 700); };
-    $('form', el).onsubmit = e => { e.preventDefault(); const x = M.campos(e.target).t.trim(); if (x) { M.poeItem({tipo: 'tarefa', texto: x, proj: p.id}); projectos(el, id); } };
-    el.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    $('form.par', el).onsubmit = e => { e.preventDefault(); const x = M.campos(e.target).t.trim(); if (x) { M.poeItem({tipo: 'tarefa', texto: x, proj: p.id}); projectos(el, id); } };
+    el.onclick = e => { const b = e.target.closest('button'); if (!b || b.closest('[data-arts]')) return; const d = b.dataset;
       if (d.f) { M.poeItem({id: p.id, tipo: 'projecto', fase: d.f}); $$('[data-f]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); }
       else if (d.t != null && b.tagName !== 'BUTTON') return; else if (d.x) { M.tiraItem(d.x); projectos(el, id); } else if ('fim' in d) { M.poeItem({id: p.id, tipo: 'projecto', fim: p.fim ? null : M.iso()}); projectos(el, id); } };
     el.onchange = e => { const c = e.target.closest('[data-t]'); if (c) M.poeItem({id: c.dataset.t, tipo: 'tarefa', fim: c.checked ? M.iso() : null}); };
@@ -70,37 +77,13 @@ function projectos(el, id) {
   ${fechados.length ? `<div class="cartao"><h2>Arquivados</h2><ul class="linhas">${fechados.map(x => `<li><span><b>${esc(x.nome)}</b><small>${esc(x.fim)}</small></span><a class="bt" href="#investigacao-projectos-${esc(x.id)}">Abrir</a></li>`).join('')}</ul></div>` : ''}`;
   $('form', el).onsubmit = e => { e.preventDefault(); const f = M.campos(e.target); const k = M.poeItem({tipo: 'projecto', nome: f.nome.trim(), sub: f.sub.trim(), fase: 'ideia'}); M.ir('investigacao-projectos-' + k); };
 }
-function artigos(el) {
-  const fila = M.itens('artigo'), por = fila.filter(a => a.estado !== 'lido');
-  el.innerHTML = `<div class="cartao cor"><h2>Radar do bioRxiv</h2><p>Pré-publicações dos últimos dias nas tuas áreas. Não são revistas por pares: lê-as como quem lê um rascunho.</p><div class="chips" data-cat>${[...new Set(M.areas.map(a => a[4]))].map((c, i) => `<button data-c="${esc(c)}" aria-pressed="${!i}">${esc(c)}</button>`).join('')}</div><div data-radar><p class="nota">Carrega numa categoria para ler as mais recentes.</p></div></div>
-  <div class="duas l"><div class="cartao"><h2>Fila de leitura (${por.length})</h2>${por.length ? `<ul class="linhas">${por.map(a => `<li><span><b>${esc(a.titulo)}</b><small>${esc(a.autores || '')}${a.data ? ' · ' + esc(a.data) : ''}</small></span>${/^https:/.test(a.u || '') ? `<a class="bt" href="${esc(a.u)}" target="_blank" rel="noopener">Ler ${ic('fora')}</a>` : ''}<button class="bt" data-n="${esc(a.id)}">Notas</button><button class="ic" data-x="${esc(a.id)}" aria-label="Tirar">${ic('lixo')}</button></li>`).join('')}</ul>` : '<p>A fila está vazia.</p>'}
-  <form class="form" style="margin-top:12px"><label>Juntar à mão<input name="titulo" placeholder="Título" required></label><label>Ligação<input name="u" type="url" placeholder="https://doi.org/…"></label><button class="bt" style="justify-self:start">${ic('mais')} Juntar</button></form></div>
-  <div class="cartao"><h2>Como ler um artigo em 20 minutos</h2><ol class="resp">${M.passosArtigo.map(([a, b]) => `<li><b>${esc(a)}.</b> ${esc(b)}</li>`).join('')}</ol><h2 style="margin-top:18px">Perguntar à literatura</h2><form class="form" data-q><input name="q" placeholder="O que é que já se sabe sobre…" required aria-label="Pergunta"><button class="bt cheio" style="justify-self:start">Perguntar com pesquisa</button></form><div data-r hidden></div></div></div>`;
-  const radar = async c => { const cx = $('[data-radar]', el); cx.innerHTML = '<p class="nota">A procurar…</p>';
-    try { M.liga.pode('bioRxiv'); const hoje = new Date(), de = M.iso(M.mais(hoje, -9));
-      const r = await M.liga.chama('bioRxiv', 'search_preprints', {server: 'biorxiv', category: c.replace(/-/g, ' '), date_from: de, date_to: M.iso(hoje), limit: 12});
-      const l = (r.results || r.preprints || []).slice(0, 12);
-      cx.innerHTML = l.length ? `<ul class="linhas">${l.map((x, i) => `<li><span><b>${esc(x.title)}</b><small>${esc((x.authors || '').split(';')[0])}${x.date ? ' · ' + esc(x.date) : ''}</small></span><a class="bt" href="https://doi.org/${esc(x.doi)}" target="_blank" rel="noopener">Abrir ${ic('fora')}</a><button class="bt" data-f="${i}">Ler depois</button></li>`).join('')}</ul>` : '<p class="nota">Nada novo nesta categoria nos últimos dias.</p>';
-      cx.onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; const x = l[+b.dataset.f]; M.poeItem({tipo: 'artigo', titulo: x.title, autores: (x.autores || x.authors || '').split(';')[0], u: 'https://doi.org/' + x.doi, data: x.date, estado: 'fila'}); b.textContent = 'Na fila'; b.disabled = true; };
-    } catch (e) { cx.innerHTML = `<p class="nota">${esc(e.pt || 'Não consegui chegar ao bioRxiv.')}</p>`; } };
-  $('[data-cat]', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; $$('[data-cat] button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); radar(b.dataset.c); };
-  $('form:not([data-q])', el).onsubmit = e => { e.preventDefault(); const f = M.campos(e.target); M.poeItem({tipo: 'artigo', titulo: f.titulo.trim(), u: f.u.trim(), estado: 'fila'}); artigos(el); };
-  $('[data-q]', el).onsubmit = e => { e.preventDefault(); const q = M.campos(e.target).q.trim(); M.claude.em($('[data-r]', el), `Pergunta de investigação: ${q}\n\nResponde como um colega de laboratório com formação em engenharia de tecidos. Diz o que está estabelecido, o que está em disputa e o que ainda não se sabe, nessa ordem, em prosa curta. Cita trabalhos concretos com autores e ano e dá as ligações que encontrares. Se não tiveres fontes para uma afirmação, diz que não tens em vez de a fazer. Português europeu, ortografia antiga (acordo de 1945).`, {web: true, nivel: 'complex'}); };
-  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) { M.tiraItem(b.dataset.x); artigos(el); } else if (b.dataset.n) notas(b.dataset.n, () => artigos(el)); };
-}
-function notas(id, volta) {
-  const a = M.le('itens/' + id, {});
-  M.folha(a.titulo || 'Notas', `<form class="form"><label>Qual é a afirmação principal<textarea name="a" rows="2">${esc(a.nA || '')}</textarea></label><label>Com que provas<textarea name="b" rows="2">${esc(a.nB || '')}</textarea></label><label>O que isto muda no que eu faço<textarea name="c" rows="2">${esc(a.nC || '')}</textarea></label><div class="acoes"><button class="bt cheio">Guardar e marcar como lido</button><button class="bt" type="button" data-so>Só guardar</button></div></form>`, (x, fecha) => {
-    const g = lido => { const f = M.campos($('form', x)); M.poeItem({id, tipo: 'artigo', nA: f.a, nB: f.b, nC: f.c, ...(lido ? {estado: 'lido', quando: M.iso()} : {})}); fecha(); volta(); };
-    $('form', x).onsubmit = e => { e.preventDefault(); g(true); }; $('[data-so]', x).onclick = () => g(false); });
-}
 function areas(el, id) {
   const a = area(id);
   if (a) { const [k, nome, q, termo, cat] = a, meus = M.itens('projecto').filter(p => p.area === k);
     M.marca('investigacao', nome, `#investigacao-areas-${k}`);
     el.innerHTML = `<div class="cartao cor"><p class="nota">Área</p><h2 style="font-size:30px;margin:2px 0 8px">${esc(nome)}</h2><p class="grande" style="margin:0">${esc(q)}</p></div>
     <div class="duas"><div class="cartao"><h2>Ir à literatura</h2><div class="atalhos"><span class="atalho"><a href="${pub(termo)}" target="_blank" rel="noopener">PubMed, mais recentes</a></span><span class="atalho"><a href="https://scholar.google.com/scholar?q=${encodeURIComponent(termo)}&scisbd=1" target="_blank" rel="noopener">Scholar</a></span><span class="atalho"><a href="https://www.biorxiv.org/collection/${esc(cat)}" target="_blank" rel="noopener">bioRxiv: ${esc(cat)}</a></span><span class="atalho"><a href="https://connectedpapers.com/search?q=${encodeURIComponent(termo)}" target="_blank" rel="noopener">Connected Papers</a></span></div></div>
-    <div class="cartao"><h2>O estado da arte, em três parágrafos</h2><button class="bt cheio" data-go style="justify-self:start">Pedir ao Claude, com fontes</button><div data-r hidden></div></div></div>
+    <div class="cartao"><h2>O estado da arte, em três parágrafos</h2><button class="bt cheio" data-go style="justify-self:start">Pedir ao ${M.IA}, com fontes</button><div data-r hidden></div></div></div>
     <div class="cartao"><h2>O que tenho nesta área</h2>${meus.length ? `<ul class="linhas">${meus.map(p => `<li><span><b>${esc(p.nome)}</b><small>${esc(p.fase || '')}</small></span><a class="bt" href="#investigacao-projectos-${esc(p.id)}">Abrir</a></li>`).join('')}</ul>` : '<p class="nota">Nenhum projecto marcado nesta área.</p>'}<form class="par" style="margin-top:10px"><input name="n" placeholder="Começar um projecto nesta área" aria-label="Novo projecto"><button class="bt cheio">${ic('mais')}</button></form></div>
     <a class="lig" href="#investigacao-areas">${ic('esq')} Todas as áreas</a>`;
     $('[data-go]', el).onclick = () => M.claude.em($('[data-r]', el), `Área: ${nome}. Pergunta central: ${q}\n\nEscreve três parágrafos: o que está estabelecido; onde está a fronteira neste momento; que grupos e abordagens vale a pena seguir. Sou mestre em engenharia de tecidos e medicina regenerativa, podes ser técnico. Cita trabalhos e grupos concretos, com ligações. Onde não tiveres fonte, diz. Português europeu, ortografia antiga (acordo de 1945).`, {web: true, nivel: 'complex'});

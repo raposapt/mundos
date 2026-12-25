@@ -4,6 +4,7 @@ const M = window.M = window.M || {};
 M.$ = (s, r = document) => r.querySelector(s);
 M.$$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = M.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+M.IA = window.claude?.use ? 'Claude' : 'assistente';   /* quem responde: na app do Claude é ele; no site, o que a pessoa ligar */
 M.local = location.protocol === 'file:'; /* a cópia que corre do disco, sem servidor nem conta */
 const usa = M.usa = n => window.claude?.use ? Promise.resolve(window.claude.use(n)).catch(() => null) : Promise.resolve(null);
 

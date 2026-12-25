@@ -6,7 +6,7 @@ const E = M.estudio || {NOMES: {}, CURSOS: {}}, NOMES = E.NOMES;
 /* separador do mundo <-> área do estúdio */
 const AREAS = [['hoje', 'today'], ['aulas', 'aulas'], ['pauta', 'pauta'], ['bib', 'biblioteca'], ['cons', 'conservatorio'], ['comprar', 'instrumentos']];
 const area = v => (AREAS.find(a => a[0] === v) || [])[1], sepDe = v => (AREAS.find(a => a[1] === v) || ['hoje'])[0];
-const NOTAS = ['Dó', 'Dó♯', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'], nota = m => NOTAS[m % 12] + (Math.floor(m / 12) - 2);
+const NOTAS = ['Dó', 'Dó♯', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'], nota = m => NOTAS[m % 12] + (Math.floor(m / 12) - 1);
 const CASA = /claudeusercontent\.com$/i.test(location.hostname) ? 0 : 1; /* fora do artefacto há vídeo e impressão */
 
 /* ---------- onde o estúdio guarda o progresso: nos dados do painel, não só neste browser ---------- */
@@ -43,12 +43,16 @@ M.barras.instrumentos = el => {
   pintaBarra();
 };
 
-/* ---------- o desenhador de pautas só se carrega quando a Pauta se abre ---------- */
-let pedido = null;
-const abcjs = () => window.ABCJS ? Promise.resolve(true) : (pedido = pedido || new Promise(ok => {
-  const s = document.createElement('script'); s.src = 'js/abc.js';
-  s.onload = () => ok(true); s.onerror = () => { pedido = null; ok(false); }; document.head.appendChild(s);
-}));
+/* ---------- a Pauta (e o desenhador de notas, e as contas dos dedos) só se carregam quando ela se abre ---------- */
+let pPauta = null;
+const carregaPauta = () => pPauta = pPauta || Promise.all([window.ABCJS ? 0 : M.corre('js/abc.js', 'bloco-abc'), M.corre('js/dedos.js', 'bloco-dedos')]).then(() => M.corre('js/pauta.js', 'bloco-pauta')).catch(e => { pPauta = null; throw e; });
+async function abrePauta(el, id) {
+  const [a, ...r] = (id || '').split('-'), k = NOMES[a] ? a : curso(); M.ins.escolhe(k); pintaBarra(); el.innerHTML = '<p class="nota">A abrir a pauta…</p>';
+  try { await carregaPauta(); } catch { if (el.isConnected) el.innerHTML = `<div class="cartao"><h2>A pauta não abriu</h2><p>Não consegui carregar o desenhador de pautas. Liga-te à rede e recarrega a página; o resto funciona à mesma.</p><a class="lig" href="#instrumentos-hoje">Voltar a Hoje ${ic('seta')}</a></div>`; return; }
+  if (el.isConnected) M.pauta(el, k, NOMES[a] ? r.join('-') : id);
+}
+/* uma frase solta (as miniaturas das oficinas) vai na própria morada */
+const paraFrase = o => { const u = new TextEncoder().encode(JSON.stringify(o)); let s = ''; u.forEach(b => { s += String.fromCharCode(b); }); return btoa(s).replace(/\//g, '_').replace(/\+/g, '.').replace(/=+$/, ''); };
 
 /* ---------- o Estúdio dentro da moldura do mundo ---------- */
 const casca = () => `<div class="estudio"><header><div class="top"><div class="logo"><span id="brandicon" aria-hidden="true">♪</span><div><span class="over">Estúdio de música</span>
@@ -65,12 +69,8 @@ function deRota(v, id) {
   if (n != null) { if (v === 'aulas') p.aula = n - 1; else if (v === 'cons') p.grau = String(n); }
   return p;
 }
-async function abreEstudio(el, v, id) {
+function abreEstudio(el, v, id) {
   const p = deRota(v, id); if (p.instrumento) M.ins.escolhe(p.instrumento);
-  if (v === 'pauta' && (p.instrumento || curso()) !== 'violino') return semPauta(el);
-  el.innerHTML = '<p class="nota">A abrir o estúdio…</p>';
-  if (v === 'pauta' && !await abcjs()) { el.innerHTML = `<div class="cartao"><h2>Pauta</h2><p>Não consegui carregar o desenhador de pautas. Recarrega a página; o resto do estúdio funciona à mesma.</p><a class="lig" href="#instrumentos-hoje">Voltar a Hoje ${ic('seta')}</a></div>`; return; }
-  if (!el.isConnected) return;
   el.innerHTML = (v === 'hoje' ? `<form class="e-topo e-pp"><label class="e-q">${ic('lupa')}<input type="search" name="q" placeholder="Procurar partitura" aria-label="Procurar uma partitura: peça ou compositor" autocomplete="off" enterkeyhint="search"></label><button class="bt cheio" aria-label="Procurar"><span>Procurar</span>${ic('seta')}</button></form>` : '') + casca();
   const fp = $('.e-pp', el); if (fp) fp.onsubmit = e => { e.preventDefault(); const q = M.campos(fp).q.trim(); if (q) M.procuraPartituras(q, curso()); };
   /* o que é partitura ou programa abre cá dentro, com o cabeçalho do Mundos; o resto continua a abrir à parte */
@@ -81,6 +81,7 @@ async function abreEstudio(el, v, id) {
     q: '?' + (p.instrumento ? 'instrumento=' + p.instrumento + '&' : '') + (p.grau ? 'grau=' + p.grau + '&' : '') + 'area=' + (area(v) || 'today'),
     imprime: () => CASA ? print() : M.avisa('Aqui não consigo abrir a impressão. Abre esta página no browser e usa Ctrl+P.'),
     procura: q => M.procuraPartituras(q, curso()),
+    pauta: (n, frase, titulo, bpm) => M.ir(`instrumentos-pauta-${curso()}` + (frase ? '-frase~' + paraFrase({t: frase, n: titulo, b: bpm}) : n ? `-aula~${n}` : '')),
     nota: () => M.sinc === 'sim' ? 'O progresso segue contigo para o telemóvel.' : 'O progresso fica guardado neste aparelho e segue quando houver ligação.',
     mudou(vista, c, aula, titulo, n) {
       if (!vivo) return; const s = sepDe(vista);
@@ -97,12 +98,6 @@ async function abreEstudio(el, v, id) {
   };
   try { motor = M.motorEstudio($('.estudio', el), porta); }
   catch (x) { console.error(x); el.innerHTML = `<div class="cartao"><h2>O estúdio não abriu</h2><p>Recarrega a página. O que guardaste está nos dados do painel, não se perde.</p></div>`; }
-}
-
-/* a pauta que toca e mostra os dedos só está feita para o violino, tal como no estúdio original */
-function semPauta(el) {
-  const k = curso(), n = NOMES[k][0].toLowerCase(); M.marca('instrumentos', `${NOMES[k][0]}: Pauta`, `#instrumentos-pauta-${k}`);
-  el.innerHTML = `<div class="cartao"><h2>A Pauta é do violino</h2><p>Toca, mostra os dedos e faz perguntas de leitura, mas só está feita para o violino. Para ${esc(n)} tens ${k === 'guitarra' ? 'a tablatura em cada aula' : 'os exercícios de cada aula'} e as partituras.</p><div class="acoes"><a class="bt cheio" href="#instrumentos-aulas-${k}">Aulas de ${esc(n)}</a><a class="bt" href="#instrumentos-estante-de~${k}">Partituras de ${esc(n)}</a><a class="bt" href="#instrumentos-pauta-violino">Abrir a do violino</a></div></div>`;
 }
 
 /* na Biblioteca e no Conservatório, as tuas partituras aparecem primeiro */
@@ -123,6 +118,7 @@ const INS = () => {
   return [...base, ...meus.filter(m => !NOMES[m.chave] && !base.some(b => b.id === m.id))];
 };
 M.vistas.instrumentos = (el, v, id, m) => {
+  if (v === 'pauta') return abrePauta(el, id);
   if (area(v)) return abreEstudio(el, v, id);
   if (v === 'estante') return M.vistaEstante(el, 'instrumentos', id);
   if (NOMES[id]) M.ins.escolhe(id); pintaBarra();
@@ -158,16 +154,15 @@ const CORDAS = {guitarra: [[40, '6.ª'], [45, '5.ª'], [50, '4.ª'], [55, '3.ª'
 function metro(el) {
   let bpm = M.le('estado/geral', {}).bpm || 80, comp = 4, p = null, toques = [], bord = null, n0 = 69; const cor = CORDAS[curso()];
   el.innerHTML = `<div class="duas"><div class="cartao cor" style="text-align:center"><h2>Metrónomo</h2><div class="cron" style="font-size:96px" data-b>${bpm}</div><input type="range" id="m-bpm" min="30" max="240" value="${bpm}" aria-label="Batimentos por minuto" style="accent-color:var(--t)"><div style="display:flex;justify-content:center;gap:9px;margin:10px 0 14px" data-l></div><div class="acoes" style="justify-content:center"><button class="bt cheio" data-go>${ic('tocar')} Começar</button><button class="bt" data-toca>Marcar o tempo</button><button class="bt" data-c>Compasso: 4</button></div></div>
-  <div class="cartao"><h2>Bordão para afinar</h2><p>Deixa a nota a soar e afina por ela: ouve os batimentos desaparecerem.</p>${cor ? `<h3 style="margin-bottom:8px">Cordas ${curso() === 'guitarra' ? 'da guitarra' : 'do ' + NOMES[curso()][0].toLowerCase()}</h3><div class="chips" data-n>${cor.map(([m, c]) => `<button data-m="${m}" aria-pressed="false"><small>${c}</small> ${nota(m)}</button>`).join('')}</div><h3 style="margin:16px 0 8px">Outras notas</h3>` : ''}<div class="chips" data-n>${[55, 57, 60, 62, 64, 67, 69, 71, 74, 76].filter(m => !cor?.some(c => c[0] === m)).map(m => `<button data-m="${m}" aria-pressed="false">${nota(m)}</button>`).join('')}</div><p class="nota" style="margin-top:12px">Lá3 a 440 Hz.</p></div></div>`;
+  <div class="cartao"><h2>Afinar pelo som</h2><p>Deixa a nota a soar e afina por ela: ouve os batimentos desaparecerem.</p><div class="acoes" style="margin:0 0 14px">${M.sons.escolha(curso())}${M.sons.escolhaLa()}</div>${cor ? `<h3 style="margin-bottom:8px">Cordas ${curso() === 'guitarra' ? 'da guitarra' : 'do ' + NOMES[curso()][0].toLowerCase()}</h3><div class="chips" data-n>${cor.map(([m, c]) => `<button data-m="${m}" aria-pressed="false"><small>${c}</small> ${nota(m)}</button>`).join('')}</div><h3 style="margin:16px 0 8px">Outras notas</h3>` : ''}<div class="chips" data-n>${[55, 57, 60, 62, 64, 67, 69, 71, 74, 76].filter(m => !cor?.some(c => c[0] === m)).map(m => `<button data-m="${m}" aria-pressed="false">${nota(m)}</button>`).join('')}</div><p class="nota" style="margin-top:12px">Dó4 é o dó central; lá4 é o lá de afinar. Todas as notas do instrumento estão na <a href="#instrumentos-pauta-${curso()}-notas">Pauta, em Notas</a>.</p></div></div>`;
   const lz = $('[data-l]', el), luz = () => { lz.innerHTML = Array.from({length: comp}, (_, i) => `<i style="width:17px;height:17px;border-radius:50%;border:2px solid currentColor;display:block" data-i="${i}"></i>`).join(''); }; luz();
   const mostra = () => { $('[data-b]', el).textContent = bpm; $('#m-bpm', el).value = bpm; clearTimeout(mostra.t); mostra.t = setTimeout(() => M.poeCfg('bpm', bpm), 900); }, go = $('[data-go]', el);
   go.onclick = () => { if (p) { p(); p = null; go.innerHTML = `${ic('tocar')} Começar`; return; } go.innerHTML = `${ic('parar')} Parar`; p = M.som.pulso(() => bpm, (i, t) => { M.som.clique(i % comp === 0, t); M.som.quando(t, () => $$('i', lz).forEach((x, k) => { x.style.background = p && k === i % comp ? 'currentColor' : 'none'; })); }); };
   $('#m-bpm', el).oninput = e => { bpm = +e.target.value; mostra(); }; $('[data-c]', el).onclick = e => { comp = comp % 7 + 1; if (comp === 1) comp = 2; e.target.textContent = `Compasso: ${comp}`; luz(); };
   $('[data-toca]', el).onclick = () => { const t = performance.now(); toques = toques.filter(x => t - x < 2500); toques.push(t); if (toques.length > 2) { bpm = Math.min(240, Math.max(30, Math.round(6e4 / ((t - toques[0]) / (toques.length - 1))))); mostra(); } };
-  const cala = () => { if (bord) { const a = M.som.ctx(); bord.g.gain.linearRampToValueAtTime(0, a.currentTime + .2); const o = bord.o; setTimeout(() => o.forEach(x => x.stop()), 300); bord = null; } };
-  $$('[data-n]', el).forEach(x => x.onclick = e => { const b = e.target.closest('button'); if (!b) return; const on = b.getAttribute('aria-pressed') === 'true'; cala(); $$('[data-n] button', el).forEach(x => x.setAttribute('aria-pressed', 'false')); if (on) return; b.setAttribute('aria-pressed', 'true'); n0 = +b.dataset.m;
-    const a = M.som.ctx(), g = a.createGain(), f = 440 * 2 ** ((n0 - 69) / 12), o = [1, 2, 3, 4].map((h, i) => { const s = a.createOscillator(), k = a.createGain(); s.frequency.value = f * h; k.gain.value = (f < 170 ? [.12, .12, .09, .06] : [.16, .06, .03, 0])[i];      /* as cordas graves só se ouvem num telemóvel pelos harmónicos */ s.connect(k).connect(g); s.start(); return s; });
-    g.gain.setValueAtTime(0, a.currentTime); g.gain.linearRampToValueAtTime(1, a.currentTime + .2); g.connect(a.destination); bord = {o, g}; });
+  const cala = () => { bord?.para(); bord = null; }, soa = () => { cala(); bord = M.sons.tom(M.sons.de(curso()), n0); };
+  $$('[data-n]', el).forEach(x => x.onclick = e => { const b = e.target.closest('button'); if (!b) return; const on = b.getAttribute('aria-pressed') === 'true'; cala(); $$('[data-n] button', el).forEach(x => x.setAttribute('aria-pressed', 'false')); if (on) return; b.setAttribute('aria-pressed', 'true'); n0 = +b.dataset.m; soa(); });
+  const outro = e => { if (bord) { e.preventDefault(); soa(); } }; document.addEventListener('mundos:som', outro); M.aoSair(() => document.removeEventListener('mundos:som', outro)); M.sons.busca(M.sons.de(curso()));
   M.aoSair(() => { p?.(); p = null; cala(); }); M.teclas = e => { if (e.key === ' ') { go.click(); return true; } return false; };
 }
 /* ---------- a pesquisa encontra cada instrumento e cada aula ---------- */

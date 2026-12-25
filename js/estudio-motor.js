@@ -70,7 +70,7 @@ if(porta.view)view=porta.view;
 active=resume();
 if(porta.aula!=null&&lessons()[porta.aula]){active=porta.aula;last[course]=active}
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function stop(){haltViolin();
+function stop(){
 playSerial++;clearTimeout(timer);running.forEach(o=>{try{o.stop()}catch{}});running=[];
 const status=$("#sound");if(status)status.textContent="";
 }
@@ -180,7 +180,7 @@ function workshop(t){
  const p=profile(),old=p.exams?.[t]
  const pieces=[a,b,a+" "+b]
  return `<section class="exercise lab"><p class="eyebrow">Oficina da etapa ${t} · ${stages[t]}</p><h2>${title}</h2><p>Miniatura original · ${t===4?"3/4":"4/4"} · Usa o andamento e o botão Parar do exercício acima. O áudio dá as notas e o ritmo. A expressão fica contigo.</p>
- ${pieces.map((x,j)=>`<div><h3>${["1 · Pergunta","2 · Resposta","3 · Peça completa"][j]}</h3><p>${[first,second,"Junta as frases sem interromper o pulso. Repete sem o modelo e compara as duas tentativas."][j]}</p>${j<2?score({6:x}):""}<button type="button" data-piece="${j}">Ouvir ${["pergunta","resposta","peça"][j]}</button></div>`).join("")}
+ ${pieces.map((x,j)=>`<div><h3>${["1 · Pergunta","2 · Resposta","3 · Peça completa"][j]}</h3><p>${[first,second,"Junta as frases sem interromper o pulso. Repete sem o modelo e compara as duas tentativas."][j]}</p>${j<2?score({6:x}):""}<button type="button" data-piece="${j}">Ouvir ${["pergunta","resposta","peça"][j]}</button> <button type="button" data-napauta="${j}">Ver na pauta</button></div>`).join("")}
  <h3>Teoria aplicada</h3><p>${theory}</p>
  <form id="exam"><p class="eyebrow">Prova de passagem · autoavaliação</p><fieldset><legend>${q}</legend>${answers.map((x,j)=>`<label><input required name="answer" type="radio" value="${j}">${x}</label>`).join("")}</fieldset>
  <p>Toca a peça sem acompanhamento. Assinala apenas o que conseguiste executar. Para passar, cumpre os três critérios e acerta na pergunta.</p>
@@ -193,6 +193,7 @@ function report(t,o){
 }
 function wireLab(t){
  const p=profile(),[,,,,correct,a,b]=labs[t]
+ root.querySelectorAll("[data-napauta]").forEach(el=>el.onclick=()=>{const j=+el.dataset.napauta;porta.pauta(0,[a,b,a+" "+b][j],labs[t][0]+" · "+["pergunta","resposta","peça completa"][j],Number($("#tempo")?.value)||60)})
  root.querySelectorAll("[data-piece]").forEach(el=>el.onclick=()=>play(false,[a,b,a+" "+b][el.dataset.piece]))
  function links(){
  if($("#advanceLab"))$("#advanceLab").onclick=()=>choose(routeF[(t+1)*3])
@@ -263,150 +264,10 @@ function academy(){
 }
 $("#today").onclick=()=>{stop();view="today";render();$("#main").scrollIntoView()}
 
-let haltViolin=()=>{},violinSong=0
-function violin(){
- const songs=[
- ["Brilha, Brilha, Estrelinha","1155 665- 4433 221- 5544 332- 5544 332- 1155 665- 4433 221-","Na passagem de Lá para Mi, muda o nível do arco sem levantar o ombro."],
- ["Frère Jacques","1231 1231 345- 345- 5431 5431 151- 151-","Versão simplificada. Mantém o pulso quando mudares de corda."],
- ["Hino à Alegria · tema","3345 5432 1123 322- 3345 5432 1123 211-","Versão rítmica simplificada. Mantém o arco em movimento nas notas repetidas."],
- ["Escala maior","1234 5678 8765 4321","Na subida, prepara o dedo seguinte antes de mudar de corda."],
- ["Estudo de cordas","1515 5511 2626 6622 3737 7733 4848 8844","Leva o braço direito ao nível da nova corda antes de iniciar cada ataque."],
- ["Leitura · ecos","1324 354- 2435 465- 5313 6424 5432 121-","Lê o compasso seguinte enquanto sustentas a mínima."]]
- const [title,raw,tip]=songs[violinSong],bars=raw.split(" "),roots=[55,62,69,76],namesV=["Sol","Ré","Lá","Mi"],roman=["IV","III","II","I"]
- let mode=2,key=2,pos=0,events=[],nodes=[],clock,playing=false,deadline,beatsLeft=0,voices=[],savedV={}
- try{savedV=JSON.parse(localStorage.getItem("violin-practice-v1"))||{}}catch{}
- const save=()=>{try{localStorage.setItem("violin-practice-v1",JSON.stringify(savedV))}catch{}}
- const idV=()=>violinSong+"."+key
- const options=(arr,sel)=>arr.map((x,j)=>'<option value="'+j+'" '+(sel===j?"selected":"")+'>'+x+'</option>').join("")
- $("#main").innerHTML=`<article id="violin"><div class="vrow"><select id="songV" aria-label="Peça">${options(songs.map(x=>x[0]),violinSong)}</select><button id="won"></button><button id="printV">Imprimir / PDF</button></div>
- <h2>${title}</h2><p>${tip}</p><div class="vrow"><label>Tonalidade <select id="keyV">${options(["Sol maior","Ré maior","Lá maior"],key)}</select></label><label>Modo <select id="modeV">${options(["Ler","Praticar · dedos","Aprender · espelho"],mode)}</select></label><label>Compasso <select id="barV">${options(bars.map((_,j)=>j+1),0)}</select></label><label><input id="loopV" type="checkbox"> Repetir compasso</label></div>
- <div id="paper"></div>
- <div class="vrow dockV"><button id="startV" aria-label="Voltar ao início">⏮</button><button id="prevV">‹ Nota</button><button id="playV">▶ Tocar</button><button id="nextV">Nota ›</button><label>♩ <input id="bpmV" type="number" min="35" max="180" value="88"></label><strong id="trackV"></strong></div>
- <div class="vrow">${[["mel","Melodia",1],["bass","Acompanhamento"],["tick","Metrónomo"],["count","Contagem inicial"],["letters","Lá → A"],["silent","Passos sem som"]].map(([id,t,on])=>`<label><input type="checkbox" id="${id}" ${on?"checked":""}> ${t}</label>`).join("")}</div>
- <section id="learnV"><div id="violinBody"><svg aria-hidden="true" viewBox="0 0 360 148">
-<defs><linearGradient id="woodV" x2="0" y2="1"><stop stop-color="#a26435"/><stop offset="1" stop-color="#351e10"/></linearGradient><linearGradient id="caseV"><stop stop-color="#301b0c"/><stop offset=".45" stop-color="#59341c"/><stop offset="1" stop-color="#27160c"/></linearGradient></defs>
-<path d="M167 47 Q174 63 161 76 L152 148 H208 L199 76 Q186 63 193 47" fill="url(#caseV)"/>
-<circle cx="180" cy="36" r="26" fill="url(#woodV)" stroke="#643814"/>
-<path d="M204 36 C205 67 156 66 161 35 C165 11 199 19 193 38 C188 53 169 44 175 34 Q180 28 183 35" fill="none" stroke="#291508" stroke-width="2" stroke-linecap="round"/>
-<circle cx="182" cy="36" r="3" fill="#291508"/>
-<path d="M139 98H221 M134 127H226" stroke="#321e11" stroke-width="3"/>
-<g stroke="#402915" stroke-width="1.5"><ellipse cx="138" cy="98" rx="6" ry="4" fill="#b77942"/><ellipse cx="222" cy="98" rx="6" ry="4" fill="#d9b670"/><ellipse cx="134" cy="127" rx="6" ry="4" fill="#d89e42"/><ellipse cx="226" cy="127" rx="6" ry="4" fill="#bdc6ca"/></g>
-<path d="M161 76 L152 148 H208 L199 76Z" fill="url(#caseV)"/><path d="M164 77L156 147M196 77L204 147" stroke="#99603b" opacity=".55"/>
-</svg><div class="nutV" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="neck"></div></div><div><p class="eyebrow">Violino · 1.ª posição</p><h2 id="pitchV"></h2><p id="whereV"></p><select aria-label="Digitação" id="fingerV"></select><p><label><input type="checkbox" id="allV"> Aplicar a todas as notas iguais</label></p><p>0 indica corda solta. Seleciona uma nota na pauta ou usa os botões para avançar.</p></div></section>
- <details id="testV"><summary>Desafio de leitura · identifica uma nota</summary><p id="askV"></p><div class="vrow" id="answersV"></div><p id="answerV" role="status"></p><button id="againV">Nova pergunta</button></details><p id="errV"></p></article>`
- const on=id=>$("#"+id).checked
- function name(m,oct=true){return (on("letters")?["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"]:["Dó","Dó♯","Ré","Ré♯","Mi","Fá","Fá♯","Sol","Sol♯","Lá","Lá♯","Si"])[m%12]+(oct?Math.floor(m/12)-1:"")}
- function positions(m){return roots.flatMap((v,s)=>{let d=m-v;return d>=0&&d<=7?[{s,d,f:[0,1,1,2,2,3,3,4][d]}]:[]}).reverse()}
- const desc=x=>namesV[x.s]+" ("+roman[x.s]+") · "+(x.f?"dedo "+x.f:"corda solta")
- function draw(){
-  const width=$("#paper").clientWidth||900,per=width<480?2:width<750?3:4
-  let abc="X:1\n%%barnumbers 1\nM:4/4\nL:1/4\nK:"+["G","D","A"][key]+"\n"
-  events=[]
-  bars.forEach((bar,b)=>{
-   for(let j=0;j<4;j++){
-    if(bar[j]==="-")continue
-    let degree=+bar[j]-1,m=roots[key]+[0,2,4,5,7,9,11,12][degree],dur=bar[j+1]==="-"?2:1
-    let choices=positions(m),x=choices.find(c=>c.s===savedV[idV()+":"+events.length])||choices[0]
-    events.push({m,dur,b,x,choices})
-    const pitch=["G,","A,","B,","C","D","E","F","G","A","B","c","d","e","f","g","a"][degree+[0,4,8][key]]
-    abc+=(mode?'"^'+x.f+'"':"")+(mode===2?'"_'+name(m,false)+" "+roman[x.s]+'"':"")+pitch+(dur===2?"2":"")+" "
-   }
-   abc+=b===bars.length-1?"|]":"|"
-   if((b+1)%per===0)abc+="\n"
-  })
-  ABCJS.renderAbc($("#paper"),abc,{add_classes:true,staffwidth:Math.max(width-30,per*185),responsive:"resize",paddingtop:10,paddingbottom:10,format:{barnumbers:1,annotationfont:"Arial 12",staffsep:55}})
-  nodes=[...root.querySelectorAll("#paper .abcjs-note")]
-  nodes.forEach((g,i)=>{const box=g.getBBox(),hit=document.createElementNS("http://www.w3.org/2000/svg","rect");for(const [attr,value] of Object.entries({x:box.x+box.width/2-12,y:box.y,width:24,height:box.height,fill:"transparent","pointer-events":"all"}))hit.setAttribute(attr,value);g.append(hit);g.setAttribute("role","button");g.setAttribute("tabindex","0");g.setAttribute("aria-label","Nota "+(i+1));g.onclick=()=>jump(i);g.onkeydown=e=>{if(e.key==="Enter")jump(i)}})
-  $("#learnV").hidden=mode!==2
-  update()
- }
- function update(){
-  const {m,b,x,dur,choices}=events[pos]
-  nodes.forEach((g,j)=>g.classList.toggle("live",j===pos))
-  $("#trackV").textContent=(pos+1)+" / "+events.length+" · c. "+(b+1)
-  $("#barV").value=b
-  $("#pitchV").textContent=name(m)
-  $("#whereV").textContent=desc(x)+" · "+(dur===2?"mínima":"semínima")
-  $("#fingerV").innerHTML=options(choices.map(desc),choices.indexOf(x));$("#fingerV").disabled=choices.length===1
-  $("#neck").innerHTML=roots.map((v,s)=>`<div class="${x.s===s?"currentString":""}"><b><em>${"GDAE"[s]}</em>${namesV[s]} · ${roman[s]}</b>${Array.from({length:8},(_,d)=>{
-   const here=x.s===s&&x.d===d,used=events.find(e=>e.x.s===s&&e.x.d===d)
-   return `<span class="${here?"hot":used?"used":""}">${used?`<i data-f="${used.x.f}">${used.x.f}</i>`:""}<strong>${["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"][(v+d)%12]}<small>${Math.floor((v+d)/12)-1}</small></strong></span>`
-  }).join("")}</div>`).join("")
-  $("#prevV").disabled=pos===0;$("#nextV").disabled=pos===events.length-1
- }
- function pause(){
-  clearTimeout(clock);playing=false
-  voices.forEach(v=>{try{v.stop()}catch{}});voices=[]
-  if($("#playV"))$("#playV").textContent="▶ Tocar"
- }
- haltViolin=pause
- function tone(m,seconds,gain=.13){
-  try{ctx=M.som.ctx()
-  let o=ctx.createOscillator(),a=ctx.createGain(),t=ctx.currentTime
-  o.type="triangle";o.frequency.value=440*2**((m-69)/12)
-  a.gain.setValueAtTime(.001,t);a.gain.exponentialRampToValueAtTime(gain,t+.012);a.gain.exponentialRampToValueAtTime(.001,t+seconds)
-  o.connect(a);a.connect(ctx.destination);o.start();o.stop(t+seconds);voices.push(o);o.onended=()=>voices=voices.filter(z=>z!==o)
-  }catch{$("#errV").textContent="Não foi possível iniciar o som."}
- }
- function jump(i){pause();pos=i;update();if(!on("silent"))tone(events[pos].m,.7)}
- function tick(){
-  if(!playing)return
-  let beat=60/Math.max(35,Math.min(180,+$("#bpmV").value||88))
-  if(beatsLeft<0){tone(93,.065);$("#trackV").textContent="Entrada em "+(-beatsLeft);beatsLeft++}
-  else{
-   let e=events[pos]
-   if(beatsLeft===0){
-    update()
-    if(on("mel"))tone(e.m,beat*e.dur)
-    if(on("bass")){
-     const bass=roots[key]-12+[0,7,0,5,0,5,7,0][[0,2,4,5,7,9,11,12].indexOf(e.m-roots[key])]
-     tone(bass,beat*e.dur,.055);tone(bass+7,beat*e.dur,.03)
-    }
-    beatsLeft=e.dur
-   }
-   if(on("tick"))tone(96,.06,.08)
-   beatsLeft--
-   if(!beatsLeft){
-    const next=events[pos+1]
-    if(on("loopV")&&next?.b!==e.b)pos=events.findIndex(y=>y.b===e.b)
-    else if(next)pos++
-    else{clock=setTimeout(()=>{pause();pos=0;update()},beat*1000);return}
-   }
-  }
-  deadline+=beat*1000;clock=setTimeout(tick,Math.max(0,deadline-performance.now()))
- }
- $("#playV").onclick=()=>{if(playing){pause();pos=nodes.findIndex(g=>g.classList.contains("live"));return}
- playing=true;$("#playV").textContent="Ⅱ Pausa";deadline=performance.now();beatsLeft=on("count")?-4:0;tick()}
- $("#prevV").onclick=()=>jump(Math.max(0,nodes.findIndex(g=>g.classList.contains("live"))-1))
- $("#nextV").onclick=()=>jump(Math.min(events.length-1,nodes.findIndex(g=>g.classList.contains("live"))+1))
- $("#startV").onclick=()=>jump(0)
- $("#barV").onchange=e=>jump(events.findIndex(y=>y.b===+e.target.value))
- $("#fingerV").onchange=e=>{pause();const ev=events[nodes.findIndex(g=>g.classList.contains("live"))];pos=events.indexOf(ev);events.forEach((y,j)=>{if(j===pos||on("allV")&&y.m===ev.m)savedV[idV()+":"+j]=ev.choices[+e.target.value].s});save();draw()}
- $("#songV").onchange=e=>{pause();violinSong=+e.target.value;violin()}
- $("#keyV").onchange=e=>{pause();key=+e.target.value;pos=0;draw();won();quiz()}
- $("#modeV").onchange=e=>{pause();pos=nodes.findIndex(g=>g.classList.contains("live"));mode=+e.target.value;draw()}
- $("#letters").onchange=()=>{pause();pos=nodes.findIndex(g=>g.classList.contains("live"));draw();quiz()}
- function won(){$("#won").textContent=savedV[idV()]?"★ Já sei tocar":"☆ Marcar como aprendida"}
- $("#won").onclick=()=>{savedV[idV()]=!savedV[idV()];save();won()}
- $("#printV").onclick=()=>{pause();print()}
- function quiz(){
-  const j=Math.floor(Math.random()*events.length),ev=events[j]
-  $("#askV").textContent="Compasso "+(ev.b+1)+" · qual é a "+(j-events.findIndex(e=>e.b===ev.b)+1)+".ª nota?"
-  $("#answerV").textContent="";$("#answersV").replaceChildren()
-  for(let m of [...new Set(events.map(e=>e.m))].sort((a,b)=>a-b)){
-   let b=document.createElement("button");b.textContent=name(m);b.onclick=()=>{$("#answerV").textContent=m===ev.m?"Certo! "+desc(ev.x):"Tenta outra vez.";if(m===ev.m)jump(j)};$("#answersV").append(b)
-  }
- }
- $("#againV").onclick=quiz;draw();won();quiz()
-}
-
-if(deep.get("area")==="pauta"){course="violino";active=resume();view="pauta"}
-$("#vtab").onclick=()=>{stop();topic="Todos";course="violino";active=resume();view="pauta";render();$("#main").scrollIntoView()}
+$("#vtab").onclick=()=>{stop();porta.pauta()}
 function render(){
- if(course!=="violino"&&view==="pauta")view="today"
  $("#vtab").setAttribute("aria-pressed",view==="pauta")
  porta.mudou(view,course,active,lessons()[active][1],numberOf(active))
- $(".hero").hidden=view==="pauta"
 
  const n=names[course], ls=lessons(), l=ls[active]; 
  $("#instruments").value=course;$("#brandicon").textContent=n[2];
@@ -418,7 +279,6 @@ function render(){
  $("#storage-note").textContent=storageFailed?"O navegador não deixou guardar o progresso.":porta.nota();
  $("#main").className=view==="aulas"?"layout":"";
  $("#today").setAttribute("aria-pressed",view==="today");if(view==="today"){academy();return}
- if(view==="pauta"){violin();return}
  if(view==="conservatorio"){conservatorio(n);return}
  if(view==="instrumentos"){purchase(n);return}
  if(view==="aulas"){
@@ -427,7 +287,7 @@ function render(){
     ${video(k())}<div class="practice"><section><h3>Experimenta</h3><p>${esc(l[3])}</p></section><section><h3>Pratica</h3><p>${esc(l[4])}</p></section></div>
    <section class="exercise"><h3>Exercício tocável</h3>${score(l)}
    <div class="controls"><label>Andamento <input id="tempo" type="number" min="30" max="200" inputmode="numeric" value="${tempoStore[k()]||l[7]}" /> bpm</label>
-   <button id="listen" class="solid">Ouvir exercício</button><button id="metro">Metrónomo</button><button id="stop">Parar</button></div><p id="sound" role="status" class="quiet"></p><p class="quiet"><small>Áudio sintetizado para referência; não é uma gravação do instrumento.</small></p></section>
+   <button id="listen" class="solid">Ouvir exercício</button><button id="metro">Metrónomo</button><button id="stop">Parar</button>${M.sons.escolha(course)}</div><p id="sound" role="status" class="quiet"></p>${/\d/.test(l[6].replace(/~[\d.]+/g,""))?'<p><button id="naPauta">Ver na pauta, com os dedos</button></p>':""}<p class="quiet"><small>Notas gravadas de instrumentos reais, à tua escolha em «Som». Dão a altura e o ritmo; a expressão fica contigo.</small></p></section>
    ${related(k())}<section class="criterion"><h3>Avança quando conseguires…</h3><p>${esc(l[5])}</p></section>${active===0?pedagogia():""}
    ${course==="flauta"&&numberOf(active)%3===0?workshop(numberOf(active)/3-1):""}
    <div class="footer"><button id="mark" class="solid" aria-pressed="${!!done[k()]}">${done[k()]?"✓ Concluída · desfazer":"Marcar como concluída"}</button>${numberOf(active)<ls.length?'<button id="next">Próxima aula</button>':""}<button id="print">Imprimir aula</button></div>
@@ -439,7 +299,7 @@ function render(){
  stop(); const f=document.createElement("iframe");f.className="video-embed";f.title="Vídeo de demonstração";f.allowFullscreen=true;f.referrerPolicy="strict-origin-when-cross-origin";f.src="https://www.youtube-nocookie.com/embed/"+b.dataset.video;slot.replaceChildren(f);b.setAttribute("aria-expanded","true");b.textContent="Fechar vídeo";
  });
  if(course==="flauta"&&numberOf(active)%3===0)wireLab(numberOf(active)/3-1);
- $("#listen").onclick=()=>play(false);$("#metro").onclick=()=>play(true);$("#stop").onclick=stop;
+ $("#listen").onclick=()=>play(false);if($("#naPauta"))$("#naPauta").onclick=()=>porta.pauta(numberOf(active));$("#metro").onclick=()=>play(true);$("#stop").onclick=stop;
    $("#tempo").onchange=()=>{
       const val=Math.min(200,Math.max(30,Number($("#tempo").value)||l[7]));tempoStore[k()]=val;$("#tempo").value=val;persist()
    };
@@ -481,28 +341,29 @@ function render(){
 async function play(metro,piece){
  stop(); const serial=playSerial,status=$("#sound");
  try{
- ctx=M.som.ctx();await ctx.resume();if(serial!==playSerial)return;
+ ctx=M.som.ctx();
  const l=lessons()[active], bpm=Math.min(200,Math.max(30,Number($("#tempo").value)||l[7])), beat=60/bpm;
- const sound=(freq,start,length,kind,n=1)=>{
-   const o=ctx.createOscillator(), gain=ctx.createGain();o.type=kind;o.frequency.value=freq;
-   gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.12/Math.sqrt(n),start+.018);
-   gain.gain.exponentialRampToValueAtTime(.0001,start+Math.max(.06,length));
-   o.connect(gain);gain.connect(ctx.destination);o.start(start);o.stop(start+Math.max(.06,length)+.025);running.push(o);
-   o.onended=()=>{running=running.filter(x=>x!==o);o.disconnect();gain.disconnect()};
- };
- let t=ctx.currentTime+.08;
  if(metro){
  status.textContent=`Metrónomo a ${bpm} bpm.`;
- let b=0;
- const schedule=()=>{while(t<ctx.currentTime+.16){sound(b++%(course==="flauta"&&numberOf(active)===15?3:4)===0?1050:790,t,.075,"sine");t+=beat}timer=setTimeout(schedule,45)};
+ let b=0,t=ctx.currentTime+.08;
+ const compasso=course==="flauta"&&numberOf(active)===15?3:4;
+ const schedule=()=>{while(t<ctx.currentTime+.16){M.som.clique(b++%compasso===0,t);t+=beat}timer=setTimeout(schedule,45)};
  schedule();
  }else{
- status.textContent=`A tocar a ${bpm} bpm.`;
- phrase(piece||l[6]).forEach(x=>{const len=x.dur*beat*(!piece&&l[8]==="meio"?.5:1);
- x.tones.forEach(nt=>{if(nt===".")return;sound(nt==="x"?290:440*2**((midi(nt)-69)/12),t,nt==="x"?.08:len*.93,nt==="x"?"triangle":course==="flauta"?"sine":"triangle",x.tones.length)});t+=len});
+ const som=M.sons.de(course), seq=phrase(piece||l[6]), meio=!piece&&l[8]==="meio"?.5:1;
+ status.textContent="A preparar o som…";
+ const ok=await M.sons.prepara(som,seq.flatMap(x=>x.tones).filter(n=>n!=="."&&n!=="x").map(midi));
+ if(serial!==playSerial)return;
+ status.textContent=`A tocar a ${bpm} bpm.${ok||som==="diapasao"?"":" Sem rede para o som gravado: vai um som gerado."}`;
+ let t=ctx.currentTime+.08;
+ seq.forEach(x=>{const len=x.dur*beat*meio;
+ const alturas=x.tones.filter(n=>n!=="."&&n!=="x").map(midi).sort((a,b)=>a-b);
+ alturas.forEach((m,j)=>running.push(M.sons.toca(som,m,{t:t+(course==="guitarra"&&alturas.length>2?j*.014:0),dur:len*.98,v:1/Math.sqrt(alturas.length)})));
+ if(x.tones.includes("x"))running.push(M.sons.pancada(t));
+ t+=len});
  timer=setTimeout(()=>{if(serial===playSerial)status.textContent="Fim do exercício."},(t-ctx.currentTime)*1000);
  }
- }catch{if(serial===playSerial)status.textContent="O navegador não conseguiu iniciar o áudio."}
+ }catch(e){console.warn(e);if(serial===playSerial)status.textContent="O navegador não conseguiu iniciar o áudio."}
 }
 $("#instruments").onchange=e=>{stop();course=e.target.value;topic="Todos";regime="Todos";nivel="Todos";active=resume();persist();render()};
 $("#tabC").onclick=()=>{stop();view="conservatorio";render()};

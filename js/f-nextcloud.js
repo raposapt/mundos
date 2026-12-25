@@ -48,7 +48,25 @@ const ficheiros = {
   async uso(l) { const x = (await pede(l, 'PROPFIND', raiz(l), 0, '<d:propfind xmlns:d="DAV:"><d:prop><d:quota-available-bytes/><d:quota-used-bytes/></d:prop></d:propfind>'))[0], a = +x?.t(D, 'quota-available-bytes'), u = +x?.t(D, 'quota-used-bytes') || 0; return {usado: u, limite: a > 0 ? a + u : 0}; }
 };
 
-const entrar = l => L.formulario(l ? 'Voltar a entrar no Nextcloud' : 'Ligar o Nextcloud', `<ol class="resp lg-passos"><li>No teu Nextcloud, como administrador, instala a aplicação <b>WebAppPassword</b> e, em Definições de administração, junta às origens autorizadas ${L.copiavel(location.origin)}.</li>
+/* ---------- listas: um ficheiro para cada uma, que se partilha na página do Nextcloud com outra conta da mesma nuvem ---------- */
+const OC = 'http://owncloud.org/ns', PROPS = '<d:propfind xmlns:d="DAV:" xmlns:o="http://owncloud.org/ns"><d:prop><d:getetag/><o:fileid/><o:permissions/></d:prop></d:propfind>';
+const listas = {
+  espera: 2500, onde: 'num ficheiro só dela, na pasta «Mundos/Listas» do teu Nextcloud', cartao: r => r.i ? `${r.b}/index.php/f/${enc(r.i)}` : r.b,
+  async cria(l, nome, texto) {
+    const d = 'Mundos/Listas', n = nome.replace(/[\\/:*?"<>|]/g, '-'); await pasta(l, d);
+    for (let i = 1; i < 60; i++) { const p = `${d}/${n}${i > 1 ? ` (${i})` : ''}.mundos.json`, r = await dav(l, 'PUT', raiz(l) + cam(p), {headers: {'Content-Type': 'application/json', 'If-None-Match': '*'}, body: texto, aceita: [412]}); if (r.status !== 412) return {b: l.base, p, i: (await pede(l, 'PROPFIND', raiz(l) + cam(p), 0, PROPS))[0]?.t(OC, 'fileid') || ''}; }
+    throw falha('unavailable', 'Já lá há listas a mais com esse nome.');
+  },
+  async le(l, r, v) { const x = (await pede(l, 'PROPFIND', raiz(l) + cam(r.p), 0, PROPS))[0], pm = x?.t(OC, 'permissions') || '', o = {v: (x?.t(D, 'getetag') || '').replace(/^W\//, ''), meu: !/S/.test(pm), soLe: !!pm && !/W/.test(pm)}; return v && o.v === v ? {...o, igual: 1} : {...o, texto: await (await dav(l, 'GET', raiz(l) + cam(r.p), {cache: 'no-store'})).text()}; },
+  async escreve(l, r, texto, v) { return etiqueta(l, r.p, await dav(l, 'PUT', raiz(l) + cam(r.p), {headers: {'Content-Type': 'application/json', 'If-Match': v}, body: texto})); },
+  /* quem recebe tem o ficheiro noutro sítio: procura-se pelo número, que é o mesmo para todos, ou pelo nome */
+  async acha(l, r) {
+    const nome = r.p.split('/').pop(); for (const d of ['', 'Shared', 'Partilhados', 'Partilhado']) { const x = await pede(l, 'PROPFIND', raiz(l) + cam(d), 1, PROPS).catch(e => { if (e.code === 'longe') return []; throw e; }), js = x.filter(f => /\.mundos\.json$/.test(f.href)), f = js.find(y => r.i && y.t(OC, 'fileid') === r.i) || (!r.i && js.find(y => y.href.split('/').pop() === nome)); if (f) return {b: l.base, p: (d ? d + '/' : '') + f.href.split('/').pop(), i: f.t(OC, 'fileid')}; }
+    throw falha('longe', 'Ainda não vejo essa lista no teu Nextcloud. Confirma que a partilharam com esta conta e que está na pasta principal.');
+  }
+};
+
+const entrar = l => L.formulario(l?.id ? 'Voltar a entrar no Nextcloud' : 'Ligar o Nextcloud', `<ol class="resp lg-passos"><li>No teu Nextcloud, como administrador, instala a aplicação <b>WebAppPassword</b> e, em Definições de administração, junta às origens autorizadas ${L.copiavel(location.origin)}.</li>
   <li>Em Definições pessoais, Segurança, cria uma <b>senha de aplicação</b> com o nome «Mundos». Não uses a tua senha.</li></ol>
   <label>Endereço<input name="base" type="url" required placeholder="https://nuvem.exemplo.pt" value="${M.esc(l?.base || '')}"></label><div class="par"><label>Utilizador<input name="u" required autocapitalize="none" autocomplete="off" spellcheck="false" value="${M.esc(l?.u || '')}"></label><label>Senha de aplicação<input name="p" type="password" required autocomplete="off"></label></div><button class="bt cheio">Ligar</button>`, async v => {
   let base; try { const u = new URL(v.base.trim()); if (u.protocol !== 'https:' && !/^(localhost|127\.)/.test(u.hostname)) throw 0; base = u.origin + u.pathname.replace(/\/(index\.php.*|apps\/.*|remote\.php.*)?$/, '').replace(/\/$/, ''); } catch { throw falha('forma', 'O endereço tem de começar por https://.'); }
@@ -57,5 +75,5 @@ const entrar = l => L.formulario(l ? 'Voltar a entrar no Nextcloud' : 'Ligar o N
   const x = await pede(n, 'PROPFIND', '', 0, '<d:propfind xmlns:d="DAV:"><d:prop><d:current-user-principal/></d:prop></d:propfind>'), q = x[0]?.t(D, 'current-user-principal').match(/principals\/users\/([^/]+)/); if (q) n.uid = decodeURIComponent(q[1]);
   return L.poe(n);
 });
-L.fornecedor('nextcloud', {nome: 'Nextcloud', agenda, dados, ficheiros, diz: {agenda: 'Os calendários da tua nuvem.', dados: 'Na tua nuvem, sem passar por mais ninguém.', ficheiros: 'Na pasta «Mundos» da tua nuvem.'}, liga: (uso, l) => entrar(l), entra: entrar, tem: () => true});
+L.fornecedor('nextcloud', {nome: 'Nextcloud', agenda, dados, ficheiros, listas, diz: {listas: 'Partilhas com quem tiver conta na mesma nuvem.', agenda: 'Os calendários da tua nuvem.', dados: 'Na tua nuvem, sem passar por mais ninguém.', ficheiros: 'Na pasta «Mundos» da tua nuvem.'}, liga: (uso, l) => entrar(l), entra: entrar, tem: () => true});
 })();

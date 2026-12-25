@@ -45,7 +45,7 @@ const juntaCals = (velha = [], nova = []) => {
   const r = [], usados = new Set(); for (const n of nova) { const i = velha.findIndex((c, j) => !usados.has(j) && c.id === n.id && (c.lig === n.lig || !n.lig || !c.lig)); if (i < 0) { r.push(n); continue; } usados.add(i); const c = velha[i]; r.push(n.lig || !c.lig ? {...c, ...n} : {...n, ...c, ...(n.m ? {m: n.m} : {}), ...(n.dias ? {dias: n.dias} : {})}); }
   velha.forEach((c, j) => usados.has(j) || r.push(c)); return r;
 };
-const junta = (p, velha, nova) => { const x = funde(velha, nova); return p === 'estado/agenda' && obj(velha) && obj(nova) ? {...x, calendarios: juntaCals(velha.calendarios, nova.calendarios)} : x; };
+const junta = (p, velha, nova) => { if (velha?.fich && nova?.fich && M.partilhas) return M.partilhas.funde(velha, nova); const x = funde(velha, nova); return p === 'estado/agenda' && obj(velha) && obj(nova) ? {...x, calendarios: juntaCals(velha.calendarios, nova.calendarios)} : x; };
 const igual = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 M.aoMudar = p => { if (!M.porEnviar().has(p) || base[p] === undefined) base[p] = hora[p] || 0; hora[p] = Math.max(Date.now(), (hora[p] || 0) + 1); guardaHoras(); const id = casaDe(grupo(p)); if (id) agenda(id); if (p === CASAS) chama(); };

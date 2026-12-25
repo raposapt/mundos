@@ -7,6 +7,7 @@
      ia        {modelos(l), pede(l, pedido)}
      artigos   {colecoes(l), itens(l, colecao)}
      correio   {procura(l, remetentes, dias) → [{id}], le(l, {id})}          só ler (vendas.js)
+     listas    {cria(l, nome, texto) → r, le(l, r, v), escreve(l, r, texto, v) → v, cartao(r), …}   uma lista num ficheiro só dela (partilha.js)
      arruma    {arquiva(l, x), repoe(l, x)}                                 tirar da caixa de entrada; nunca apagar
    Dentro do Claude este ficheiro não faz nada: lá mandam os conectores. */
 (() => {
@@ -22,7 +23,7 @@ const L = M.lig = {
   /* da cópia aberta do disco não se sai para outro serviço: ele não tinha para onde voltar */
   podeSair: location.protocol === 'https:' || location.hostname === 'localhost',
   fornecedor: (id, o) => { F[id] = {id, ...o}; },
-  todas: uso => lista.filter(l => F[l.f] && (!uso || F[l.f][uso])), uma: id => lista.find(l => l.id === id), f: l => F[l?.f],
+  todas: uso => lista.filter(l => F[l.f] && (!uso || F[l.f][uso] && (!l.so || l.so === uso))), uma: id => lista.find(l => l.id === id), f: l => F[l?.f],
   poe(l) { const i = lista.findIndex(x => x.id === l.id); if (i < 0) lista = [...lista, l]; else lista = lista.map((x, j) => j === i ? {...x, ...l} : x); grava(KL, lista); toca(); return L.uma(l.id); },
   tira(id) { const l = L.uma(id); try { F[l?.f]?.larga?.(l); } catch {} lista = lista.filter(x => x.id !== id); grava(KL, lista); if (L.uso('ia') === id) L.poeUso('ia', null); toca(); },
   /* escolhas deste aparelho: que assistente é o principal, por exemplo */

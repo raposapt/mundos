@@ -4,7 +4,7 @@
 const M = window.M, L = M.lig; if (!L) return;
 const {$, $$, esc, ic} = M, A = M.agenda, D = M.drives, enc = encodeURIComponent;
 const tem = L.tem = (l, uso) => { const f = L.f(l); return !!f?.[uso] && (!f.tem || !!f.tem(l, uso)); };
-const USOS = {agenda: 'calendários', dados: 'dados do Mundos', ficheiros: 'ficheiros', ia: 'assistente', artigos: 'artigos', correio: 'correio', arruma: 'arquivar e-mails'};
+const USOS = {agenda: 'calendários', dados: 'dados do Mundos', ficheiros: 'ficheiros', ia: 'assistente', artigos: 'artigos', correio: 'correio', arruma: 'arquivar e-mails', listas: 'listas'};
 const sigla = l => `<i class="lg-s" aria-hidden="true">${esc(L.f(l).sigla || L.f(l).nome[0])}</i>`, hora = t => { const d = new Date(t), h = M.hora(d.getHours() * 60 + d.getMinutes()); return M.iso(d) === M.iso() ? 'às ' + h : `a ${d.getDate()} de ${M.MESES[d.getMonth()]}, às ${h}`; };
 const aviso = (txt, bt = '') => `<div class="lg-av"><p>${txt}</p>${bt}</div>`;
 const falta = l => l.falta ? aviso(`${esc(L.f(l).nome)} pede que entres outra vez com ${esc(l.nome)}.`, `<button class="bt" data-entra="${esc(l.id)}">Voltar a entrar</button>`) : '';
@@ -108,7 +108,7 @@ function sFicheiros() {
 M.verFilme = nome => { const v = M.cfg('cinemaEm', '').trim(); if (/^plex$/i.test(v) || /app\.plex\.tv/i.test(v)) return {u: 'https://app.plex.tv/desktop/#!/search?pivot=top&query=' + enc(nome), n: 'Plex'}; if (!/^https?:\/\//.test(v)) return null; return {u: v.replace(/\/(web\/?.*)?$/, '') + '/web/#/search.html?query=' + enc(nome), n: 'Jellyfin'}; };
 
 /* ---------- as contas deste aparelho ---------- */
-const usosDe = l => { const c = A.cfg().calendarios.filter(x => x.lig === l.id && x.on).length, d = D.cfg(), s = []; if (c) s.push(c === 1 ? '1 calendário' : c + ' calendários'); if (M.casa.lig() === l.id) s.push('dados do Mundos'); s.push(...M.casa.LISTAS.filter(([g]) => M.casa.propria(g) === l.id).map(x => x[1].toLowerCase())); const t = Object.entries(d).filter(([, v]) => v === l.id).map(([k]) => k === '*' ? 'ficheiros por omissão' : D.TIPOS.find(x => x[0] === k)?.[1].toLowerCase()).filter(Boolean); s.push(...t); if (L.f(l).ia) s.push(L.uso('ia') === l.id ? 'assistente principal' : 'assistente'); if (L.f(l).artigos) s.push('artigos'); if (tem(l, 'correio')) s.push('vendas da Vinted e da OLX'); return s; };
+const usosDe = l => { const c = A.cfg().calendarios.filter(x => x.lig === l.id && x.on).length, d = D.cfg(), s = []; if (c) s.push(c === 1 ? '1 calendário' : c + ' calendários'); if (M.casa.lig() === l.id) s.push('dados do Mundos'); s.push(...M.casa.LISTAS.filter(([g]) => M.casa.propria(g) === l.id).map(x => x[1].toLowerCase())); const t = Object.entries(d).filter(([, v]) => v === l.id).map(([k]) => k === '*' ? 'ficheiros por omissão' : D.TIPOS.find(x => x[0] === k)?.[1].toLowerCase()).filter(Boolean); s.push(...t); if (L.f(l).ia) s.push(L.uso('ia') === l.id ? 'assistente principal' : 'assistente'); if (L.f(l).artigos) s.push('artigos'); if (tem(l, 'correio')) s.push('vendas da Vinted e da OLX'); const pl = M.partilhas?.de(l.id) || []; if (pl.length) s.push(pl.length === 1 ? `a lista «${pl[0].nome}»` : pl.length + ' listas com ficheiro próprio'); return s; };
 function sContas() {
   const l = L.todas(), ids = [['google', 'da Google'], ['microsoft', 'da Microsoft']].filter(([f]) => L.F[f]?.temId?.());
   return l.length || ids.length ? `<h2>Contas neste aparelho</h2><p class="nota">As chaves e as senhas ficam só aqui. Não vão na cópia de segurança nem para a casa dos dados, por isso em cada aparelho entra-se uma vez.</p>

@@ -97,6 +97,21 @@ num repositório **privado** teu, com uma chave do GitHub que só lê esse repos
 `dia`, `titulo`, `actos`, `atencao`, `resolvido`, `seccoes` e `gerado`, só em texto.
 Os anteriores ficam em `briefs/AAAA-MM-DD.json` e abrem na mesma janela: setas, calendário ou procura.
 
+## Listas
+
+O ícone das listas, no topo, junta todas: de filmes, de livros, de música e do que quiseres. *Nova lista* pede o nome e
+onde fica. Uma lista pode ter um ficheiro só dela na Google Drive, no Nextcloud ou no GitHub, e só assim se partilha:
+quem dá acesso é o serviço, e o convite diz ao Mundos da outra pessoa onde está o ficheiro. As mudanças juntam-se
+entrada a entrada. O ficheiro não leva o que já viste ou leste, nem as outras listas.
+
+- **Google Drive:** convida-se pelo e-mail, dentro do Mundos. Precisa do ID de cliente, da Google Drive API e da Google
+  Picker API activadas. Quem recebe escolhe o ficheiro uma vez, numa janela da Google.
+- **Nextcloud:** partilha-se na página do Nextcloud, com contas da mesma nuvem.
+- **GitHub:** um repositório privado para cada lista. Quem recebe precisa de uma chave clássica com «repo».
+
+A procura com capas usa a Wikidata e a Wikipédia para filmes e séries e a Open Library para livros, sem chaves. O código
+está em `js/listas.js`, `js/partilha.js` e `js/catalogo.js`.
+
 ## Espectáculos e listas
 
 Um **espectáculo**, em Instrumentos ou em Voz e coro, é uma lista ordenada que aponta para as tuas

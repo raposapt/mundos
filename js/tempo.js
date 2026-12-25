@@ -1,15 +1,18 @@
 /* tempo.js — o tempo em várias cidades, no painel: desliza-se de uma para a outra.
    As cidades e o serviço escolhem-se na página (estado/tempo) e seguem com os outros dados. As chaves dos serviços
-   que as pedem ficam só neste aparelho, fora da cópia de segurança e da Drive. Aos serviços vão só as coordenadas. */
+   que as pedem ficam só neste aparelho, fora da cópia de segurança e da Drive. Aos serviços vão só as coordenadas.
+   Dentro do Claude a página não chega a esses serviços: há uma cidade só, e a previsão vem de uma pesquisa na Web que
+   leva a cidade e a data, guardada em estado/previsao para servir todos os aparelhos durante umas horas. */
 (() => {
-const M = window.M, {$, $$, esc} = M;
+const M = window.M, {$, $$, esc} = M, DENTRO = !M.lig;
 const PADRAO = [
   ['lisboa', 'Lisboa', 38.72, -9.14, 'Portugal', 'Europe/Lisbon'], ['copenhaga', 'Copenhaga', 55.68, 12.57, 'Dinamarca', 'Europe/Copenhagen'], ['lausanne', 'Lausanne', 46.52, 6.63, 'Suíça', 'Europe/Zurich'], ['delft', 'Delft', 52.01, 4.36, 'Países Baixos', 'Europe/Amsterdam'],
   ['uppsala', 'Uppsala', 59.86, 17.64, 'Suécia', 'Europe/Stockholm'], ['tubingen', 'Tübingen', 48.52, 9.06, 'Alemanha', 'Europe/Berlin'], ['singapura', 'Singapura', 1.35, 103.82, '', 'Asia/Singapore'], ['osaka', 'Osaka', 34.69, 135.50, 'Japão', 'Asia/Tokyo']
 ].map(([id, nome, lat, lon, p, z]) => ({id, nome, lat, lon, p, z}));
 const H = 36e5, LUZ = 35 * 6e4, K = 'mundos-tempo', KC = 'mundos-tempo-cidade', KK = 'mundos-tempo-chaves', KP = 'mundos-tempo-pedidos', MAX = 16;
+const chave = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 let CIDADES = PADRAO;
-const lista = () => { const l = (M.le('estado/tempo', {}).cidades || []).filter(c => c && c.id && c.nome && isFinite(c.lat) && isFinite(c.lon)); return CIDADES = l.length ? l : PADRAO; };
+const lista = () => { if (DENTRO) { const nome = M.cfg('cidade', '') || 'Lisboa'; return CIDADES = [{...(PADRAO.find(c => chave(c.nome) === chave(nome)) || {}), id: 'casa', nome}]; } const l = (M.le('estado/tempo', {}).cidades || []).filter(c => c && c.id && c.nome && isFinite(c.lat) && isFinite(c.lon)); return CIDADES = l.length ? l : PADRAO; };
 const chaves = () => { try { return JSON.parse(localStorage.getItem(KK)) || {}; } catch { return {}; } };
 
 /* códigos da OMM: a partir de qual, o que se desenha, a palavra */
@@ -26,8 +29,8 @@ const horaEm = (t, z) => fmt(z, {hour: '2-digit', minute: '2-digit', hourCycle: 
 const diaEm = (t, z) => fmt(z, {year: 'numeric', month: '2-digit', day: '2-digit'}).format(t);
 
 /* ---------- dados ---------- */
-let dados = null, pede = null, falhou = false, falhouEm = 0, semChave = false;
-try { const x = JSON.parse(localStorage.getItem(K)); if (x?.f) dados = x; } catch {}
+let dados = null, pede = null, falhou = false, falhaPt = '', falhouEm = 0, semChave = false;
+if (!DENTRO) try { const x = JSON.parse(localStorage.getItem(K)); if (x?.f) dados = x; } catch {}
 /* quantos pedidos fez este browser a cada serviço, hoje e este mês; as contas de um pedido com várias cidades são por cidade */
 const pedidos = () => { const d = M.iso(), m = d.slice(0, 7); let x = {}; try { x = JSON.parse(localStorage.getItem(KP)) || {}; } catch {} return {d, m, h: x.d === d ? x.h : {}, t: x.m === m ? x.t : {}}; };
 const conta = (f, n = 1) => { const x = pedidos(); x.h[f] = (x.h[f] || 0) + n; x.t[f] = (x.t[f] || 0) + n; try { localStorage.setItem(KP, JSON.stringify(x)); } catch {} };
@@ -55,7 +58,7 @@ const naHora = t => Math.floor(t / H) * H;
 /* cada serviço devolve, por cidade, {n: agora, h: horas, d: dias}, com t em °C e c em código da OMM; u (UV) se o tiver */
 const SERV = {
   om: {nome: 'Open-Meteo', url: 'https://open-meteo.com/', vale: 30, mes: 3e5, nota: 'Sem conta. Junta os melhores modelos de cada zona.', async le(cs) {
-    const r = await varias('https://api.open-meteo.com/v1/forecast', cs, 'current=temperature_2m,weather_code,is_day,uv_index&hourly=temperature_2m,weather_code,is_day,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&forecast_days=6');
+    const r = await varias('https://api.open-meteo.com/v1/forecast', cs, 'current=temperature_2m,weather_code,is_day,uv_index&hourly=temperature_2m,weather_code,is_day,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&forecast_days=7');
     return r.map(({current: n, hourly: h, daily: d, timezone: z}) => ({z, n: {t: n.temperature_2m, c: n.weather_code, d: n.is_day, u: n.uv_index},
       h: h.time.map((t, k) => ({em: t * 1000, t: h.temperature_2m[k], c: h.weather_code[k], d: h.is_day[k], u: h.uv_index[k]})),
       d: d.time.map((t, k) => ({em: t * 1000 + 12 * H, c: d.weather_code[k], hi: d.temperature_2m_max[k], lo: d.temperature_2m_min[k], n: d.sunrise[k] * 1000, p: d.sunset[k] * 1000, u: d.uv_index_max[k]}))}));
@@ -91,11 +94,35 @@ const SERV = {
 const ligados = () => { const e = M.le('estado/tempo', {}), l = (e.servicos || (e.servico ? [e.servico, 'om', 'met'] : ['om', 'met'])).filter((k, i, a) => SERV[k] && a.indexOf(k) === i); return l.length ? l : ['om']; };
 const quer = () => { const c = chaves(); return ligados().map(k => k + (SERV[k].conta ? ':' + (c[k] ? c[k].length + c[k].slice(-4) : '') : '')).join(); };
 const razao = e => e.falta ? 'falta a chave neste aparelho' : e.http === 401 || e.http === 403 ? 'a chave não foi aceite' : e.http === 429 ? 'o limite de pedidos esgotou-se' : 'não respondeu';
-const falta = () => !dados || dados.quer !== quer() || Date.now() - dados.em > SERV[dados.f].vale * 6e4 || CIDADES.some(c => !dados.c[c.id]);
+const falta = () => DENTRO ? !dados || dados.cidade !== lista()[0].nome || Date.now() - dados.em > 6 * H : !dados || dados.quer !== quer() || Date.now() - dados.em > SERV[dados.f].vale * 6e4 || CIDADES.some(c => !dados.c[c.id]);
+/* ---------- dentro do Claude: a previsão por pesquisa ---------- */
+const CEU = {'sol': 0, 'pouco nublado': 2, 'nublado': 3, 'nevoeiro': 45, 'chuvisco': 51, 'chuva fraca': 61, 'chuva': 63, 'chuva forte': 65, 'aguaceiros': 80, 'neve': 73, 'trovoada': 95};
+/* o instante em que são h horas do dia iso, no fuso z */
+const instante = (iso, h, z) => { const t = Date.parse(iso + 'T00:00:00Z') + h * H, p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: z, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23'}).formatToParts(t).map(x => [x.type, x.value])); return 2 * t - Date.UTC(p.year, p.month - 1, p.day, p.hour); };
+/* o índice europeu do ar, a partir dos poluentes em µg/m³: vale o pior deles */
+const IQAR = {pm25: [10, 20, 25, 50, 75], pm10: [20, 40, 50, 100, 150], o3: [50, 100, 130, 240, 380], no2: [40, 90, 120, 230, 340]};
+const iqar = a => { const l = Object.entries(IQAR).filter(([k]) => a[k] != null).map(([k, e]) => { const i = e.findIndex(x => a[k] <= x); return i < 0 ? 101 : 20 * (i + (a[k] - (e[i - 1] || 0)) / (e[i] - (e[i - 1] || 0))); }); return l.length ? Math.max(...l) : null; };
+async function pesquisa() {
+  const c0 = lista()[0], agora = new Date(), x = await M.claude.pede(`Procura na Web a previsão do tempo para ${c0.nome}. São ${M.hora(M.agoraMin() | 0)} de ${M.iso()} no aparelho de quem pergunta. Quero a hora actual e as 24 seguintes, hora a hora, e hoje mais os 6 dias seguintes, com temperaturas em °C e índice UV, e os poluentes do ar de hoje em µg/m³. Devolve só JSON:
+{"fuso": "fuso IANA da cidade", "lat": número, "lon": número, "horas": [{"dia": "AAAA-MM-DD", "h": 0 a 23, na hora local da cidade, "t": temperatura, "ceu": "…", "uv": número}], "dias": [{"dia": "AAAA-MM-DD", "min": número, "max": número, "ceu": "…", "uv": máximo do dia}], "ar": {"pm25": número, "pm10": número, "o3": número, "no2": número}, "fonte": "endereço https da página de onde vem a previsão"}
+Em "ceu" usa só uma destas: ${Object.keys(CEU).join(', ')}. Confirma que as datas da página são estas e não de outro dia. O que não encontrares fica null, e as horas ou os dias que não encontrares ficam de fora. Não adivinhes nem calcules valores.`, {json: true, web: 'obrigatorio'});
+  const n = (v, a, b) => typeof v === 'number' && v >= a && v <= b ? v : null, l = v => Array.isArray(v) ? v.filter(y => y && /^\d{4}-\d\d-\d\d$/.test(y.dia)) : [], ceu = v => CEU[String(v).toLowerCase()];
+  let z = c0.z; if (!z) try { new Intl.DateTimeFormat('pt-PT', {timeZone: x.fuso}); z = x.fuso; } catch {} z = z || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const c = {...c0, z, lat: c0.lat ?? n(x?.lat, -90, 90) ?? 38.72, lon: c0.lon ?? n(x?.lon, -180, 180) ?? -9.14}, unico = v => [...new Map(v.map(y => [y.em, y])).values()].sort((a, b) => a.em - b.em);
+  const h = unico(l(x?.horas).filter(y => Number.isInteger(y.h) && y.h >= 0 && y.h < 24 && n(y.t, -60, 60) != null && ceu(y.ceu) != null).map(y => { const em = instante(y.dia, y.h, z); return {em, t: y.t, c: ceu(y.ceu), d: +claro(c, em), u: n(y.uv, 0, 20)}; }).filter(y => y.em > agora - H && y.em < +agora + 32 * H));
+  const d = unico(l(x?.dias).filter(y => n(y.min, -60, 60) != null && n(y.max, -60, 60) != null && y.min <= y.max && ceu(y.ceu) != null).map(y => { const em = instante(y.dia, 12, z); return {em, c: ceu(y.ceu), hi: y.max, lo: y.min, u: n(y.uv, 0, 20), ...sol(c, em)}; }).filter(y => y.em > agora - 24 * H && y.em < +agora + 8 * 24 * H));
+  /* ao fim do dia, muitas páginas já não dão o de hoje: faz-se com as horas que lhe restam */
+  const hj = diaEm(+agora, z), restam = h.filter(y => diaEm(y.em, z) === hj); if (restam.length && !d.some(y => diaEm(y.em, z) === hj)) { const [y] = porDias(c, restam); d.unshift({...y, u: null, ...sol(c, y.em)}); }
+  if (h.length < 6 && d.length < 3) throw {pt: `Não encontrei a previsão para ${c.nome}.`};
+  const ar = Object.fromEntries(Object.keys(IQAR).map(k => [k, n(x?.ar?.[k], 0, 2000)])), i = iqar(ar);
+  dados = {cidade: c0.nome, em: +agora, fonte: /^https:\/\//.test(x.fonte || '') ? x.fonte : '', c: {casa: {z, n: null, h, d, a: i == null ? null : {...ar, i, em: +agora}}}};
+  M.poe('estado/previsao', dados);
+}
 async function carrega() {
+  if (DENTRO) return pesquisa();
   const cs = lista(), q = quer(), om = 'https://air-quality-api.open-meteo.com/v1/air-quality';
   /* o ar vem sempre do CAMS, para o índice ser o mesmo em todos os serviços, e traz o UV a quem não o dá; se falhar, o resto aparece à mesma */
-  const pAr = varias(om, cs, 'current=european_aqi,pm2_5,pm10,ozone,nitrogen_dioxide&hourly=uv_index&forecast_days=6').catch(e => (console.warn('ar', e), []));
+  const pAr = varias(om, cs, 'current=european_aqi,pm2_5,pm10,ozone,nitrogen_dioxide&hourly=uv_index&forecast_days=7').catch(e => (console.warn('ar', e), []));
   let r, f, ult; const porque = [];
   for (f of ligados()) { try { const k = chaves()[f]; if (SERV[f].conta && !k) throw {falta: 1}; r = await SERV[f].le(cs, k); break; } catch (e) { console.warn('tempo', f, e); ult = e; porque.push(`${SERV[f].nome}: ${razao(e)}.`); } }
   if (!r) throw ult;
@@ -111,19 +138,20 @@ async function carrega() {
   try { localStorage.setItem(K, JSON.stringify(dados)); } catch {}
 }
 /* se a lista ou o serviço mudarem a meio de uma leitura, lê-se outra vez no fim */
-const actualiza = () => pede = pede || carrega().then(() => falta() ? carrega() : 0).then(() => { falhou = false; }, e => { falhou = true; semChave = !!e?.falta; falhouEm = Date.now(); console.warn('tempo', e); }).finally(() => { pede = null; });
+const actualiza = () => pede = pede || carrega().then(() => falta() ? carrega() : 0).then(() => { falhou = false; }, e => { falhou = true; falhaPt = e?.pt || ''; semChave = !!e?.falta; falhouEm = Date.now(); console.warn('tempo', e); }).finally(() => { pede = null; });
 
 /* o que se mostra agora numa cidade; nada, se o que está guardado já não chega à hora actual */
 function ve(id) {
-  const x = dados?.c[id], t = Date.now(); if (!x) return null;
-  const h = x.h.filter(k => k.em <= t).pop(), hoje = x.d.find(k => diaEm(k.em, x.z) === diaEm(t, x.z)); if (!h || !hoje || t >= h.em + H) return null;
-  const n = t - dados.em < H ? x.n : h, sol = hoje.n > 0 && hoje.p > hoje.n, perto = k => sol && Math.abs(t - k) < LUZ;
+  const x = dados?.c[id], t = Date.now(); if (!x || (DENTRO && dados.cidade !== CIDADES[0].nome)) return null;
+  const h = x.h.filter(k => k.em <= t && t < k.em + H).pop(), hoje = x.d.find(k => diaEm(k.em, x.z) === diaEm(t, x.z)); if (!hoje || (!h && !DENTRO)) return null;
+  const sol = hoje.n > 0 && hoje.p > hoje.n, perto = k => sol && Math.abs(t - k) < LUZ;
+  /* a pesquisa pode não trazer a hora actual: então t fica nulo, e mostra-se só o dia */
+  const n = (t - dados.em < H && x.n) || h || {t: null, c: hoje.c, d: 1}, junto = n.t == null ? [] : [n.t];
   const fase = perto(hoje.n) ? 'dawn' : perto(hoje.p) ? 'dusk' : (sol ? t >= hoje.n && t < hoje.p : n.d) ? 'day' : 'night', k = cod(n.c);
-  return {z: x.z, t: n.t, uv: n.u, uvMax: hoje.u, hi: Math.max(hoje.hi, n.t), lo: Math.min(hoje.lo, n.t), parc: hoje.parc, fase, tipo: k[1], ceu: fase !== 'night' && k[3] || k[2], ar: x.a && t - x.a.em < 4 * H ? x.a : null, horas: x.h.filter(q => q.em > t), dias: x.d.filter(q => q.em > hoje.em)};
+  return {z: x.z, t: n.t, uv: n.u, uvMax: hoje.u, hi: Math.max(hoje.hi, ...junto), lo: Math.min(hoje.lo, ...junto), parc: hoje.parc, c: hoje.c, fase, tipo: k[1], ceu: fase !== 'night' && k[3] || k[2], ar: x.a && t - x.a.em < (DENTRO ? 12 : 4) * H ? x.a : null, horas: x.h.filter(q => q.em > t), dias: x.d.filter(q => q.em > hoje.em)};
 }
 
 /* a previsão de hoje para uma cidade escrita à mão, para o conselheiro da roupa: {min, max, resumo, fonte}. Usa os mesmos serviços, pela mesma ordem */
-const chave = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 M.tempoHoje = async nome => {
   let c = lista().find(x => chave(x.nome) === chave(nome));
   if (!c) { let j; try { j = await json(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nome.split(',')[0].trim())}&count=1&language=pt&format=json`); } catch { throw {pt: 'O serviço de tempo não respondeu. Diz tu como está o tempo.'}; }
@@ -137,34 +165,52 @@ M.tempoHoje = async nome => {
 /* ---------- a tira de cidades ---------- */
 const telas = {}; /* o último desenho de cada cidade: voltar ao painel não o refaz */
 const ponto = (n, v, e) => v == null ? '' : `<span style="--e:${e(v)[2]}">${n} ${Math.round(v)}</span>`;
-/* de três em três horas, quando a tira é larga */
-const proximas = v => { const l = v.horas.filter((_, i) => i % 3 === 2).slice(0, 5); return l.length > 2 ? `<span class="t-pr">${l.map(x => `<span><time>${horaEm(x.em, v.z).slice(0, 2)}h</time><b>${g(x.t)}</b></span>`).join('')}</span>` : ''; };
 function cartao(c) {
   const v = ve(c.id);
   if (!v) return `<span class="t-q vazio"><b>${esc(c.nome)}</b><i>–</i><em>${falhou ? (semChave ? 'Falta a tua chave' : 'Sem ligação. Repetir') : 'A ler o céu…'}</em></span>`;
-  return `<span class="t-q${v.fase === 'night' ? ' noite' : ''}"><b>${esc(c.nome)}</b><i>${g(v.t)}<sup>C</sup></i><span class="t-x">${esc(v.ceu)}, ${v.parc ? 'até' : 'máxima'} ${g(v.hi)}, mínima ${g(v.lo)}</span><span class="t-m">${ponto('UV', v.uv, uvDe)}${ponto('Ar', v.ar?.i, arDe)}</span>${proximas(v)}</span>`;
+  return `<span class="t-q${v.fase === 'night' ? ' noite' : ''}"><b>${esc(c.nome)}</b><i>${g(v.t ?? v.hi)}<sup>C</sup></i>${v.t == null ? '<em>Máxima de hoje</em>' : ''}<span class="t-x">${esc(v.ceu)}, ${v.parc ? 'até' : 'máxima'} ${g(v.hi)}, mínima ${g(v.lo)}</span><span class="t-m">${ponto('UV', v.uv, uvDe)}${ponto('Ar', v.ar?.i, arDe)}</span></span>`;
 }
-const resumo = (c, v) => v ? `${c.nome}: ${g(v.t)}C, ${v.ceu.toLowerCase()}${v.uv == null ? '' : `, índice UV ${Math.round(v.uv)}, ${uvDe(v.uv)[1].toLowerCase()}`}${v.ar ? `, qualidade do ar ${Math.round(v.ar.i)}, ${arDe(v.ar.i)[1].toLowerCase()}` : ''}. Abrir` : `${c.nome}: ${falhou ? (semChave ? 'falta a tua chave, abrir as opções' : 'sem ligação, tentar outra vez') : 'a ler'}`;
+const resumo = (c, v) => v ? `${c.nome}: ${v.t == null ? 'máxima de ' + g(v.hi) : g(v.t)}C, ${v.ceu.toLowerCase()}${v.uv == null ? '' : `, índice UV ${Math.round(v.uv)}, ${uvDe(v.uv)[1].toLowerCase()}`}${v.ar ? `, qualidade do ar ${Math.round(v.ar.i)}, ${arDe(v.ar.i)[1].toLowerCase()}` : ''}. Abrir` : `${c.nome}: ${falhou ? (semChave ? 'falta a tua chave, abrir as opções' : 'sem ligação, tentar outra vez') : 'a ler'}`;
 function desenha(bt) {
   const id = bt.dataset.c, v = ve(id), q = $('.t-q', bt); if (!v) return;
   const w = q.clientWidth, h = q.clientHeight, k = [w, h, v.fase, v.tipo, devicePixelRatio].join(); if (!w) return;
   if (telas[id]?.k !== k) { const t = document.createElement('canvas'); t.setAttribute('aria-hidden', 'true'); try { M.arteTempo.cena(t, w, h, {phase: v.fase, kind: v.tipo}); } catch (e) { return console.warn('aguarela', e); } telas[id] = {k, t}; }
   q.prepend(telas[id].t);
 }
+/* ---------- a previsão por baixo da tira, sempre à vista: as próximas horas, os próximos dias e o ar de hoje ---------- */
+const uvSob = u => u == null ? '<span class="t-u nada">UV –</span>' : `<span class="t-u" style="--e:${uvDe(u)[2]}">UV ${Math.round(u)}</span>`;
+const sinalDe = (c, noite) => `<canvas data-s="${cod(c)[1]}" ${noite ? 'data-noite' : ''} role="img" aria-label="${cod(c)[2]}" title="${cod(c)[2]}"></canvas>`;
+const POLUENTES = [['PM2,5', 'pm25'], ['PM10', 'pm10'], ['Ozono', 'o3'], ['NO₂', 'no2']];
+/* os sinais repetem-se muito: cada um pinta-se uma vez e depois copia-se */
+const sinais = {}, poeSinal = (t, tam) => { const noite = 'noite' in t.dataset, k = [t.dataset.s, noite, tam, devicePixelRatio].join(); if (!sinais[k]) M.arteTempo.sinal(sinais[k] = document.createElement('canvas'), tam, t.dataset.s, noite); t.width = sinais[k].width; t.height = sinais[k].height; t.getContext('2d').drawImage(sinais[k], 0, 0); };
+function previsao(c) {
+  const v = ve(c.id), mudar = DENTRO ? '<button class="lig" data-gere>Mudar cidade</button>' : '';
+  if (!v) return DENTRO ? `<p class="t-pn" role="status">${falhou ? `${esc(falhaPt || 'Não consegui ler a previsão.')} <button class="lig" data-outra>Tentar outra vez</button>` : `A procurar a previsão para ${esc(c.nome)}…`} ${mudar}</p>` : '';
+  const dias = [{c: v.c, hi: v.hi, lo: v.lo, u: v.uvMax, hoje: 1}, ...v.dias.slice(0, 6)], a = v.ar, nome = x => fmt(v.z, {weekday: 'long'}).format(x.em);
+  return `<h3>${esc(c.nome)}, próximas horas</h3>${v.horas.length ? `<ol class="t-ph" tabindex="0" aria-label="Próximas horas">${v.horas.slice(0, 12).map(x => `<li><time>${horaEm(x.em, v.z).slice(0, 2)}h</time>${sinalDe(x.c, !x.d)}<b>${g(x.t)}</b>${uvSob(x.u)}</li>`).join('')}</ol>` : '<p class="t-pn">Desta vez não encontrei a previsão hora a hora.</p>'}
+  <h3>Próximos dias <small>máxima, mínima e UV máximo</small></h3><ol class="t-pd" style="--n:${dias.length}">${dias.map(x => `<li><span ${x.hoje ? '' : `aria-label="${esc(nome(x))}"`}>${x.hoje ? 'Hoje' : esc(nome(x).slice(0, 3))}</span>${sinalDe(x.c)}<b>${g(x.hi)}</b><span class="t-lo">${g(x.lo)}</span>${uvSob(x.u)}</li>`).join('')}</ol>
+  ${a ? `<h3>Ar hoje: <span class="t-ar" style="--e:${arDe(a.i)[2]}">${arDe(a.i)[1].toLowerCase()}</span> <small>índice ${Math.round(a.i)}, partículas e gases em µg/m³</small></h3><dl class="t-pa">${POLUENTES.map(([n, k]) => `<div><dt>${n}</dt><dd>${num(a[k])}</dd></div>`).join('')}</dl>` : '<p class="t-pn">Sem dados do ar neste momento.</p>'}
+  ${DENTRO ? `<p class="t-pn">${dados.fonte ? `<a href="${esc(dados.fonte)}" target="_blank" rel="noopener">Fonte</a>, lida` : 'Lida'} às ${horaEm(dados.em, undefined)}. ${mudar}</p>` : ''}`;
+}
 let mostra = null; /* leva a tira a uma cidade escolhida na folha */
-M.tempo = el => { let fim = monta(el); M.quando('estado/tempo', () => { fim(); fim = monta(el); }); M.aoSair(() => fim()); };
+M.tempo = el => { let fim = monta(el); const outra = () => { fim(); fim = monta(el); }; M.quando(DENTRO ? 'estado/previsao' : 'estado/tempo', outra); if (DENTRO) { let c = lista()[0].nome; M.quando('estado/geral', () => { if (lista()[0].nome !== c) { c = CIDADES[0].nome; falhou = false; outra(); } }); } M.aoSair(() => fim()); };
 function monta(el) {
-  lista(); let cid = '', vivo = true; try { cid = localStorage.getItem(KC) || cid; } catch {} if (!CIDADES.some(c => c.id === cid)) cid = CIDADES[0].id;
+  lista(); if (DENTRO) dados = M.le('estado/previsao', null); let cid = '', vivo = true; try { cid = localStorage.getItem(KC) || cid; } catch {} if (!CIDADES.some(c => c.id === cid)) cid = CIDADES[0].id;
   el.innerHTML = `<div class="t-r">${CIDADES.map(c => `<button class="t-c" data-c="${esc(c.id)}"></button>`).join('')}</div><button class="t-s" data-p="-1" aria-label="Cidade anterior">${M.ic('esq')}</button><button class="t-s" data-p="1" aria-label="Cidade seguinte">${M.ic('dir')}</button><div class="t-pts${CIDADES.length > 9 ? ' mtas' : ''}" aria-hidden="true">${CIDADES.map(() => '<i></i>').join('')}</div>`;
   const r = $('.t-r', el), bts = $$('.t-c', el), pts = $$('.t-pts i', el), n = () => CIDADES.findIndex(c => c.id === cid);
-  const sel = id => { cid = id; const i = n(); pts.forEach((p, k) => p.classList.toggle('sel', k === i)); bts.forEach((b, k) => { b.tabIndex = k === i ? 0 : -1; }); try { localStorage.setItem(KC, id); } catch {} };
+  const pv = $('.t-prev', el.closest('.porta')); let feita = '', deQuem = '';
+  const prev = () => { if (!pv) return; const h = previsao(CIDADES[n()]); if (h === feita) return; const x = deQuem === cid ? $('.t-ph', pv)?.scrollLeft || 0 : 0; feita = h; deQuem = cid; pv.innerHTML = h; $$('canvas', pv).forEach(t => poeSinal(t, 30)); const o = $('.t-ph', pv); if (o) o.scrollLeft = x; };
+  if (pv) pv.onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('gere' in b.dataset) abreGere(); else { falhou = false; pinta(); actualiza().then(pinta); } };
+  const sel = id => { cid = id; const i = n(); pts.forEach((p, k) => p.classList.toggle('sel', k === i)); bts.forEach((b, k) => { b.tabIndex = k === i ? 0 : -1; }); try { localStorage.setItem(KC, id); } catch {} prev(); };
   const vai = (id, suave) => r.scrollTo({left: CIDADES.findIndex(c => c.id === id) * r.clientWidth, behavior: suave && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant'});
   let fila = 0; const pinta = () => {
-    if (!vivo) return; bts.forEach((b, i) => { const c = CIDADES[i], v = ve(c.id), t = telas[c.id]; b.innerHTML = cartao(c); b.setAttribute('aria-label', resumo(c, v)); b.disabled = !v && !falhou; if (t && v) $('.t-q', b).prepend(t.t); });
+    if (!vivo) return; prev(); bts.forEach((b, i) => { const c = CIDADES[i], v = ve(c.id), t = telas[c.id]; b.innerHTML = cartao(c); b.setAttribute('aria-label', resumo(c, v)); b.disabled = !v && !falhou; if (t && v) $('.t-q', b).prepend(t.t); });
     /* uma aguarela de cada vez, a começar pela que está à vista, para o painel não prender */
     const f = ++fila, l = [...bts].sort((a, b) => (b.dataset.c === cid) - (a.dataset.c === cid)), passo = () => { const b = l.shift(); if (!b || f !== fila || !vivo) return; desenha(b); setTimeout(passo, 16); }; setTimeout(passo, 30);
   };
-  const ve2 = () => { pinta(); if (document.visibilityState === 'visible' && falta() && !(falhou && Date.now() - falhouEm < 3e5)) actualiza().then(pinta); };
+  /* dentro do Claude só se pesquisa depois de chegarem os dados: outro aparelho pode já ter feito a pesquisa */
+  let espera; const ve2 = () => { pinta(); if (DENTRO && !M.chegou.has('estado')) { clearTimeout(espera); espera = setTimeout(() => vivo && ve2(), 2000); return; }
+    if (document.visibilityState === 'visible' && falta() && !(falhou && Date.now() - falhouEm < (DENTRO ? H : 3e5))) actualiza().then(pinta); };
   let ts, preso = 0; r.addEventListener('scroll', () => { clearTimeout(ts); ts = setTimeout(() => { if (Date.now() < preso || !r.clientWidth) return; sel(CIDADES[Math.min(Math.max(Math.round(r.scrollLeft / r.clientWidth), 0), CIDADES.length - 1)].id); }, 90); }, {passive: true});
   const escolhe = (id, suave) => { preso = Date.now() + 900; sel(id); vai(id, suave); }; mostra = id => vivo && escolhe(id);
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.p) return escolhe(CIDADES[(n() + +b.dataset.p + CIDADES.length) % CIDADES.length].id, true);
@@ -172,27 +218,28 @@ function monta(el) {
   let tr; const tam = () => r.clientWidth + 'x' + r.clientHeight; let lw = tam(); const ro = new ResizeObserver(() => { if (tam() === lw) return; lw = tam(); preso = Date.now() + 400; vai(cid); clearTimeout(tr); tr = setTimeout(pinta, 150); }); ro.observe(r);
   preso = Date.now() + 400; sel(cid); ve2(); vai(cid);
   const rel = setInterval(ve2, 6e4); document.addEventListener('visibilitychange', ve2);
-  return () => { vivo = false; mostra = null; clearTimeout(ts); clearTimeout(tr); clearInterval(rel); ro.disconnect(); document.removeEventListener('visibilitychange', ve2); };
+  return () => { vivo = false; mostra = null; clearTimeout(ts); clearTimeout(tr); clearTimeout(espera); clearInterval(rel); ro.disconnect(); document.removeEventListener('visibilitychange', ve2); };
 }
 
 /* ---------- uma cidade por dentro ---------- */
 function detalhe(c) {
-  const v = ve(c.id); if (!v) return; const a = v.ar, sinal = (x, noite) => `<canvas data-s="${cod(x.c)[1]}" ${noite ? 'data-noite' : ''} role="img" aria-label="${cod(x.c)[2]}"></canvas>`;
+  const v = ve(c.id); if (!v) return; const a = v.ar, sinal = (x, noite) => sinalDe(x.c, noite);
   const uv = u => u == null ? '' : `<span class="t-u" style="--e:${uvDe(u)[2]}">UV ${Math.round(u)}</span>`;
   M.folha(c.nome, `<div class="t-d"><div class="t-nn"><div class="t-n" role="group" aria-label="Cidade">${CIDADES.map(x => `<button data-ir="${esc(x.id)}" aria-pressed="${x.id === c.id}">${esc(x.nome)}</button>`).join('')}</div><button class="lig" data-gere>${M.ic('lapis')} Editar</button></div>
-  <p class="grande">${g(v.t)}C, ${v.ceu.toLowerCase()}. ${v.parc ? 'Até ao fim do dia, entre ' + g(v.lo) + ' e ' + g(v.hi) : `Máxima ${g(v.hi)}, mínima ${g(v.lo)}`}. São ${horaEm(Date.now(), v.z)}.</p>
+  <p class="grande">${v.t == null ? v.ceu : `${g(v.t)}C, ${v.ceu.toLowerCase()}`}. ${v.parc ? 'Até ao fim do dia, entre ' + g(v.lo) + ' e ' + g(v.hi) : `Máxima ${g(v.hi)}, mínima ${g(v.lo)}`}. São ${horaEm(Date.now(), v.z)}.</p>
   ${v.uv == null ? '' : `<p>Índice UV <b>${Math.round(v.uv)}, ${uvDe(v.uv)[1].toLowerCase()}</b>${v.uvMax == null ? '' : `; máximo de hoje ${Math.round(v.uvMax)}, ${uvDe(v.uvMax)[1].toLowerCase()}`}.</p>`}
   <h3>Próximas horas</h3><ol class="t-h">${v.horas.slice(0, 24).map(x => `<li><time>${horaEm(x.em, v.z)}</time>${sinal(x, !x.d)}<b>${g(x.t)}</b>${uv(x.u)}</li>`).join('')}</ol>
   <h3>Próximos dias</h3><ol class="t-ds">${v.dias.map(x => `<li><span>${esc(fmt(v.z, {weekday: 'long'}).format(x.em))}</span>${sinal(x)}<span><b>${g(x.hi)}</b> ${g(x.lo)}</span>${uv(x.u)}</li>`).join('')}</ol>
-  <h3>Ar</h3>${a ? `<p><b>${Math.round(a.i)}, ${arDe(a.i)[1].toLowerCase()}</b> no índice europeu (0 a 20 é bom, acima de 100 é extremamente mau).</p><dl>${[['PM2,5', a.pm25], ['PM10', a.pm10], ['Ozono', a.o3], ['NO₂', a.no2]].map(([n, x]) => `<div><dt>${n}</dt><dd>${num(x)} <small>µg/m³</small></dd></div>`).join('')}</dl>` : '<p class="nota">Sem dados do ar neste momento.</p>'}<p class="nota">Lido às ${horaEm(dados.em)}. Tempo: <a href="${SERV[dados.f].url}" target="_blank" rel="noopener">${SERV[dados.f].nome}</a>. Ar: CAMS, pelo <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.${dados.porque ? ' ' + esc(dados.porque) : ''}</p></div>`,
-  f => { $$('canvas', f).forEach(t => M.arteTempo.sinal(t, 34, t.dataset.s, 'noite' in t.dataset)); const nav = $('.t-n', f), s = $('[aria-pressed=true]', nav); nav.scrollLeft = s.offsetLeft - (nav.clientWidth - s.offsetWidth) / 2;
+  <h3>Ar</h3>${a ? `<p><b>${Math.round(a.i)}, ${arDe(a.i)[1].toLowerCase()}</b> no índice europeu (0 a 20 é bom, acima de 100 é extremamente mau).</p><dl>${POLUENTES.map(([n, k]) => `<div><dt>${n}</dt><dd>${num(a[k])} <small>µg/m³</small></dd></div>`).join('')}</dl>` : '<p class="nota">Sem dados do ar neste momento.</p>'}<p class="nota">Lido às ${horaEm(dados.em)}. ${DENTRO ? `Previsão procurada na Web pelo Claude${dados.fonte ? `, <a href="${esc(dados.fonte)}" target="_blank" rel="noopener">nesta página</a>` : ''}.` : `Tempo: <a href="${SERV[dados.f].url}" target="_blank" rel="noopener">${SERV[dados.f].nome}</a>. Ar: CAMS, pelo <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.${dados.porque ? ' ' + esc(dados.porque) : ''}`}</p></div>`,
+  f => { $$('canvas', f).forEach(t => poeSinal(t, 34)); const nav = $('.t-n', f), s = $('[aria-pressed=true]', nav); nav.scrollLeft = s.offsetLeft - (nav.clientWidth - s.offsetWidth) / 2;
     $('[data-gere]', f).onclick = abreGere; nav.onclick = e => { const id = e.target.closest('[data-ir]')?.dataset.ir; if (id) { mostra?.(id); detalhe(CIDADES.find(x => x.id === id)); } }; });
 }
 
 /* ---------- escolher as cidades e o serviço: na folha e nas Definições ---------- */
 const guarda = v => M.junta('estado/tempo', v);
-const abreGere = () => M.folha('Cidades e serviços', '<div></div>', f => M.tempoGere(f.firstChild));
-M.tempoGere = el => {
+const abreGere = () => DENTRO ? M.folha('Cidade da previsão', `<form class="form"><label>Cidade<input name="cidade" maxlength="60" value="${esc(lista()[0].nome)}" autocomplete="off" required></label><button class="bt cheio" style="justify-self:start">Guardar</button></form><p class="nota">É a mesma cidade que o conselheiro da roupa usa. Na pesquisa vai só a cidade e a data.</p>`,
+  f => { $('form', f).onsubmit = e => { e.preventDefault(); const c = M.campos(e.target).cidade.trim(); if (!c) return; M.poeCfg('cidade', c); M.fechaFolha?.(); }; }) : M.folha('Cidades e serviços', '<div></div>', f => M.tempoGere(f.firstChild));
+if (!DENTRO) M.tempoGere = el => {
   lista(); let abre = ''; /* serviço com a caixa da chave aberta */
   el.innerHTML = `<div class="t-g"><h3>Cidades</h3><ul class="linhas" data-cs></ul>
   <form class="form" data-fc><label>Adicionar uma cidade<input type="search" name="q" placeholder="Escreve o nome" autocomplete="off" maxlength="60"></label></form><div class="menu" data-res aria-live="polite"></div>
@@ -230,6 +277,6 @@ M.tempoGere = el => {
       if (CIDADES.some(y => y.id === c.id || Math.abs(y.lat - c.lat) + Math.abs(y.lon - c.lon) < .05)) return M.avisa(`${c.nome} já está na lista.`); if (CIDADES.length >= MAX) return M.avisa(`Cabem ${MAX} cidades. Remove uma para juntares outra.`);
       try { localStorage.setItem(KC, c.id); } catch {} guarda({cidades: [...CIDADES, c]}); lista(); pinta(); q.value = ''; res.innerHTML = ''; M.avisa(`${c.nome} adicionada.`); } };
 };
-M.indice.push(() => lista().map(c => ({t: `Tempo em ${c.nome}`, s: 'Temperatura, índice UV e qualidade do ar', h: `#painel-tempo-${c.id}`})), {t: 'Cidades e serviços do tempo', s: 'Adicionar, remover, AccuWeather, OpenWeather, Yr', h: '#painel-tempo-editar'});
+M.indice.push(() => lista().map(c => ({t: `Tempo em ${c.nome}`, s: 'Temperatura, índice UV e qualidade do ar', h: `#painel-tempo-${c.id}`})), {t: DENTRO ? 'Cidade da previsão do tempo' : 'Cidades e serviços do tempo', s: DENTRO ? 'Mudar a cidade' : 'Adicionar, remover, AccuWeather, OpenWeather, Yr', h: '#painel-tempo-editar'});
 M.tempoAbre = id => { if (id === 'editar') return abreGere(); const c = lista().find(x => x.id === id); if (c) (ve(id) ? Promise.resolve() : actualiza()).then(() => detalhe(c)); };
 })();

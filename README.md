@@ -147,8 +147,11 @@ cada página (dez timbres), tal como o lá de referência, de 415 a 446 Hz. Cada
 ## Tempo
 
 No painel, ao lado da hora, um cartão por cidade que se desliza com o dedo: temperatura em graus Celsius, índice UV e
-qualidade do ar, cada uma com a luz da hora que lá é. Tocar num cartão abre as próximas horas, os
-próximos dias e os poluentes. As cidades e o serviço
+qualidade do ar, cada uma com a luz da hora que lá é. Por baixo está sempre à vista a previsão dessa cidade: as
+próximas 12 horas (céu, temperatura e UV), hoje e os 6 dias seguintes (céu, máxima, mínima e UV máximo) e o ar de hoje,
+com as partículas. Tocar num cartão abre as próximas 24 horas e o resto do pormenor. Dentro do Claude a página não chega
+aos serviços de tempo: há uma cidade só, e a previsão vem de uma pesquisa na Web, refeita no máximo de 6 em 6 horas.
+No site, as cidades e o serviço
 escolhem-se em *Editar*, dentro de cada cidade, ou nas Definições: Open-Meteo e MET Norway, sem
 conta; OpenWeather, WeatherAPI.com e AccuWeather, com a chave de cada pessoa, que fica só no
 aparelho dela. Os pedidos saem do browser de cada um: quem publica o site não faz pedidos por

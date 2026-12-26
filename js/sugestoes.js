@@ -9,12 +9,12 @@ const DENTRO = !!window.claude?.use, sem = s => M.estante.sem(String(s || '')).r
 const T = {
   filme: {m: 'cinema', aut: 'nota', oq: 'filmes e séries', lista: '#cinema-lista', onde: x => [`https://www.justwatch.com/pt/busca?q=${enc(x.n)}`, 'Onde dá'],
     de: 'Os filmes e as séries mais lidos na Wikipédia, com dados da <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>.'},
-  livro: {m: 'leitura', aut: 'autor', oq: 'livros', lista: '#leitura-fila', onde: x => [`https://www.wook.pt/pesquisa/${enc(x.n)}`, 'Na Wook'],
+  livro: {m: 'leitura', aut: 'autor', oq: 'livros', lista: '#leitura-fila', onde: x => [`https://www.wook.pt/pesquisa?keyword=${enc(x.n)}`, 'Na Wook'],
     de: 'Os livros mais procurados da semana na <a href="https://openlibrary.org/" target="_blank" rel="noopener">Open Library</a>, com edição em português.'}
 };
 
 /* ---------- no site: os catálogos ---------- */
-const json = async (u, quem) => { const r = await L.busca(u, {prazo: 20000}, quem), x = await r.json().catch(() => null); if (!r.ok || !x) throw L.falha('unavailable', `A ${quem} não respondeu. Tenta daqui a pouco.`, {estado: r.status}); return x; };
+const json = async (u, quem) => { const r = await L.busca(u, {prazo: 20000}, 'catálogo'), x = await r.json().catch(() => null); if (!r.ok || !x) throw L.falha('unavailable', `A ${quem} não respondeu. Tenta daqui a pouco.`, {estado: r.status}); return x; };
 /* a descrição curta da Wikipédia inglesa diz o que é: «2026 film by Robert Eggers», «British spy thriller TV series (2022–present)» */
 const NAO = /\b(actor|actress|filmmaker|director|producer|screenwriter|critic|composer|company|studio|channel|network|festival|awards?|character|soundtrack|franchise|trilogy|films|film series|season|episodes?|comics?|video game)\b/i;
 const oQueE = (t, d) => {
@@ -59,7 +59,7 @@ const alta = (t, ja) => { if (!ja && !velho(t)) return Promise.resolve(guardado(
 
 /* ---------- os azulejos ---------- */
 const meus = t => new Set(M.itens(t).map(x => sem(x.nome)));
-const azulejo = (t, x, i, ha) => { const tem = ha.has(sem(x.n)), [u, on] = T[t].onde(x); return `<div class="sg"><button type="button" data-sg="${i}" ${tem ? 'disabled' : ''} title="${tem ? 'Já está na tua lista' : 'Juntar à tua lista'}" aria-label="${tem ? 'Já está na tua lista' : 'Juntar'}: ${esc(x.n)}"><span class="cat-c">${M.capa(x.capa) || `<i>${esc(x.n.slice(0, 60))}</i>`}<em>${ic(tem ? 'certo' : 'mais')}</em></span><b>${esc(x.n)}</b><small>${esc([x.serie ? 'série' : '', x.breve ? 'por estrear' : '', x.s].filter(Boolean).join(', '))}</small></button>${x.porque ? `<p>${esc(x.porque)}</p>` : ''}<a href="${esc(u)}" target="_blank" rel="noopener">${on}</a></div>`; };
+const azulejo = (t, x, i, ha) => { const tem = ha.has(sem(x.n)), [u, on] = T[t].onde(x); return `<div class="sg${DENTRO ? ' nu' : ''}"><button type="button" data-sg="${i}" ${tem ? 'disabled' : ''} title="${tem ? 'Já está na tua lista' : 'Juntar à tua lista'}" aria-label="${tem ? 'Já está na tua lista' : 'Juntar'}: ${esc(x.n)}"><span class="cat-c">${M.capa(x.capa) || `<i>${esc(x.n.slice(0, 60))}</i>`}<em>${ic(tem ? 'certo' : 'mais')}</em></span>${DENTRO ? '' : `<b>${esc(x.n)}</b>`}<small>${esc([x.serie ? 'série' : '', x.breve ? 'por estrear' : '', x.s].filter(Boolean).join(', '))}</small></button>${x.porque ? `<p>${esc(x.porque)}</p>` : ''}<a href="${esc(u)}" target="_blank" rel="noopener">${on}</a></div>`; };
 function grelha(g, t, l) {
   const ha = meus(t); g.innerHTML = l.map((x, i) => azulejo(t, x, i, ha)).join('');
   g.querySelectorAll('img').forEach(im => { im.onerror = () => { const c = im.parentElement, i = document.createElement('i'); i.textContent = c.nextElementSibling.textContent.slice(0, 60); im.replaceWith(i); }; });

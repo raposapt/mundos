@@ -21,10 +21,12 @@ M.repoeCopia = () => {
     l.onload = () => {
       let o; try { o = JSON.parse(l.result); } catch { return M.avisa('Esse ficheiro não é uma cópia do Mundos.'); }
       const d = o && o.dados && typeof o.dados === 'object' ? o.dados : o;
+      /* as ligações estão todas num registo só: juntam-se às que já cá estão, em vez de as substituir */
+      const lk = 'estado/ligacoes', meu = M.le(lk, {}); if (d?.[lk]) d[lk] = {...meu, ...Object.fromEntries(Object.entries(d[lk]).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, [...(meu[k] || []), ...v.filter(x => !(meu[k] || []).some(y => (y?.u ?? y) === (x?.u ?? x)))]]))};
       const chaves = Object.keys(d || {}).filter(p => /^(estado|itens|dias)\//.test(p));
       if (!chaves.length) return M.avisa('Esse ficheiro não tem nada do Mundos lá dentro.');
       const ag = Array.isArray(o.agenda) ? o.agenda : [];
-      M.folha('Repor cópia', `<p>A cópia tem <b>${chaves.length}</b> registos${ag.length ? ` e <b>${ag.length}</b> compromissos dos calendários` : ''}${o.feita ? `, de ${esc(new Date(o.feita).toLocaleString('pt-PT'))}` : ''}.</p><p class="nota">O que estiver com o mesmo nome é substituído pelo da cópia; o resto fica como está.</p><div class="acoes"><button class="bt cheio" data-sim>Repor</button></div>`, (el, fecha) => {
+      M.folha('Repor cópia', `<p>A cópia tem <b>${chaves.length}</b> registos${ag.length ? ` e <b>${ag.length}</b> compromissos dos calendários` : ''}${o.feita ? `, de ${esc(new Date(o.feita).toLocaleString('pt-PT'))}` : ''}.</p><p class="nota">O que estiver com o mesmo nome é substituído pelo da cópia; as ligações juntam-se às que já tens, e o resto fica como está.</p><div class="acoes"><button class="bt cheio" data-sim>Repor</button></div>`, (el, fecha) => {
         el.querySelector('[data-sim]').onclick = () => { const antes = M.tudo(), antesAg = M.agenda.eventos(); const n = M.poeTudo(d); if (ag.length) M.agenda.repoe(ag); fecha();
           M.avisa(`${n} registos repostos${ag.length ? ` e ${ag.length} compromissos` : ''}.`, 'Desfazer', () => { for (const p of chaves) M.poe(p, antes[p] ?? null); M.agenda.repoe(antesAg); M.rota(); }); M.rota(); };
       });

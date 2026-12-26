@@ -188,7 +188,7 @@ na casa que ela escolher. Quem publica o site não recebe, não guarda e não co
 não há servidor pelo meio, o browser fala directamente com cada serviço.
 
 Nas Definições há **Guardar cópia** e **Repor de um ficheiro**, para levares tudo de uma
-instalação para outra, e **Semana em .ics**, para pores os teus blocos em qualquer calendário.
+instalação para outra (repor junta o que falta, sem apagar nem repetir; também se pode pôr a cópia por cima), e **Semana em .ics**, para pores os teus blocos em qualquer calendário.
 
 ## Créditos
 

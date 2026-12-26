@@ -95,7 +95,7 @@ function falaClaude(el) {
     const d = document.createElement('div'); d.className = 'm assistant'; d.innerHTML = '<p class="pensa">A pensar…</p>'; cx.appendChild(d); cx.scrollTop = 1e6;
     try { const r = await M.claude.pede([{role: 'user', content: 'Responde sempre em português europeu com a ortografia antiga (acordo de 1945), em prosa curta, dois parágrafos no máximo. Fala comigo de igual para igual, sem bajular, e contradiz-me quando eu estiver errado.'}, {role: 'assistant', content: 'Combinado.'}, ...fio.slice(-12)], {texto: x => { d.innerHTML = M.md(x); cx.scrollTop = 1e6; }});
       fio = [...fio, {role: 'assistant', content: r.text}]; M.poe(chave, {tipo: 'fio', l: fio.slice(-30)}); M.marca('conversa', t.slice(0, 48), '#conversa-claude'); pinta();
-    } catch (x) { d.innerHTML = `<p class="nota">${esc(x.pt || 'Não consegui responder.')}</p>`; }
+    } catch (x) { if (x?.code === 'sem-ia') return M.claude.em(d, t); /* sem quem responda aqui: escolher um, ou levar a pergunta */ d.innerHTML = `<p class="nota">${esc(x.pt || 'Não consegui responder.')}</p>`; }
   };
   $('[data-limpa]', el).onclick = () => { fio = []; M.poe(chave, {tipo: 'fio', l: []}); pinta(); };
 }

@@ -84,14 +84,8 @@ L.chega = async () => {
 const depois = {}; L.quandoLiga = (uso, f) => { depois[uso] = f; };
 L.ligou = (l, uso) => { toca(); return depois[uso] ? depois[uso](l) : M.avisa(`${F[l.f].nome} ligado.`); };
 
-/* ---------- juntar um serviço ---------- */
-/* mostra os fornecedores que servem para este uso; cada um sabe pedir o que lhe falta */
-L.junta = (uso, titulo) => {
-  const l = Object.values(F).filter(f => f[uso] && f.liga), ja = L.todas(uso).filter(x => !L.tem(x, uso));
-  M.folha(titulo, `<div class="lg-f">${ja.length ? `<h3>Uma conta que já ligaste</h3>${ja.map(x => `<button data-l="${M.esc(x.id)}"><b>${M.esc(L.nome(x))}</b><small>Só falta a autorização para isto.</small></button>`).join('')}<h3>Outra</h3>` : ''}${l.map(f => `<button data-f="${f.id}"><b>${M.esc(f.nome)}</b><small>${M.esc(typeof f.diz === 'string' ? f.diz : f.diz?.[uso] || '')}</small></button>`).join('')}</div>`, (el, fecha) => {
-    el.onclick = e => { const b = e.target.closest('[data-f],[data-l]'); if (!b) return; fecha(); const x = L.uma(b.dataset.l); L.liga(x ? x.f : b.dataset.f, uso, x); };
-  });
-};
+/* ---------- ligar um serviço ---------- */
+/* escolher qual é com L.junta e L.muda, em servicos.js */
 L.liga = async (f, uso, l) => { try { const x = await F[f].liga(uso, l); if (x) L.ligou(x, uso); return x; } catch (e) { if (e?.code !== 'cancelled') M.avisa(e?.pt || `Não consegui ligar o ${F[f].nome}.`); console.warn('ligar', f, e); return null; } };
 /* uma folha com um pequeno formulário: devolve o que ficou ligado, ou nada se a pessoa fechar */
 L.formulario = (titulo, html, tenta) => new Promise(ok => {

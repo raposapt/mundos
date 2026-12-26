@@ -87,6 +87,7 @@ experimentar. Guarda este plano no repositório como PLANO.md e risca o que for 
 - ~~Escrever na partitura: lápis, marcador e texto, à parte do PDF.~~
 - ~~Abrir e tocar MusicXML e Guitar Pro com o alphaTab. Sem editor: isso fica no MuseScore.~~
 
+- ~~Mundo Casa: tarefas que se repetem, contas, arranjos e garantias.~~
 - ~~Várias listas por tipo, e de qualquer coisa. Cada uma pode ter o seu ficheiro e partilhar-se com outras pessoas.~~
 - ~~Procurar filmes e livros pelo nome, com capa, e juntar com um toque. Sem chaves.~~
 

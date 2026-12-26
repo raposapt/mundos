@@ -5,12 +5,12 @@ const M = window.M, L = M.lig; if (!L) return;
 const {$, $$, esc, ic} = M, A = M.agenda, D = M.drives, enc = encodeURIComponent;
 const tem = L.tem = (l, uso) => { const f = L.f(l); return !!f?.[uso] && (!f.tem || !!f.tem(l, uso)); };
 const USOS = {agenda: 'calendários', dados: 'dados do Mundos', ficheiros: 'ficheiros', ia: 'assistente', artigos: 'artigos', correio: 'correio', arruma: 'arquivar e-mails', listas: 'listas'};
-const sigla = l => `<i class="lg-s" aria-hidden="true">${esc(L.f(l).sigla || L.f(l).nome[0])}</i>`, hora = t => { const d = new Date(t), h = M.hora(d.getHours() * 60 + d.getMinutes()); return M.iso(d) === M.iso() ? 'às ' + h : `a ${d.getDate()} de ${M.MESES[d.getMonth()]}, às ${h}`; };
+const sigla = (l, uso) => L.marca(l.f, uso), hora = t => { const d = new Date(t), h = M.hora(d.getHours() * 60 + d.getMinutes()); return M.iso(d) === M.iso() ? 'às ' + h : `a ${d.getDate()} de ${M.MESES[d.getMonth()]}, às ${h}`; };
 const aviso = (txt, bt = '') => `<div class="lg-av"><p>${txt}</p>${bt}</div>`;
 const falta = l => l.falta ? aviso(`${esc(L.f(l).nome)} pede que entres outra vez com ${esc(l.nome)}.`, `<button class="bt" data-entra="${esc(l.id)}">Voltar a entrar</button>`) : '';
 /* uma conta ligada noutro aparelho: pelo identificador sabe-se qual é, faltam-lhe as chaves, que não viajam */
 const pseudo = id => { const [f, ...r] = id.split(':'), n = r.join(':'), i = n.lastIndexOf(':'); return f === 'nextcloud' ? {id, f, base: 'https://' + n.slice(0, i), u: n.slice(i + 1), nome: n} : f === 'github' ? {id, f, r: n, nome: n} : {id, f, nome: n}; };
-const nomeDe = id => { const l = L.uma(id) || pseudo(id); return `${L.F[l.f]?.nome || l.f}, ${l.nome}`; };
+const nomeDe = L.nomeDe = id => { const l = L.uma(id) || pseudo(id); return `${L.F[l.f]?.nome || l.f}, ${l.nome}`; };
 
 /* ---------- calendários ---------- */
 /* junta à lista os calendários de uma conta. Os que já lá estavam sem conta (vieram da app do Claude) passam a ser desta, com o mundo e as escolhas que tinham. */
@@ -38,7 +38,7 @@ function sAgenda() {
   const linha = x => `<li><span><b><i class="lg-cor" style="--k:${/^#[0-9a-f]{3,8}$/i.test(x.cor || '') ? x.cor : '#8a8577'}"></i>${esc(x.n)}</b></span><span class="lg-e"><label class="int"><input type="checkbox" data-on="${x.i}" ${x.on ? 'checked' : ''}><i></i>Ler</label><label class="int"><input type="checkbox" data-ag="${x.i}" ${x.agenda !== false ? 'checked' : ''} ${x.on ? '' : 'disabled'}><i></i>Na agenda</label><select data-mundo="${x.i}" aria-label="Mundo de ${esc(x.n)}"><option value="">Sem mundo</option>${mundos.map(m => `<option value="${esc(m.id)}" ${x.m === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select></span></li>`;
   const podem = contas.flatMap(l => cs.filter(x => x.lig === l.id && x.w).map(x => [`${l.id}|${x.id}`, `${x.n} (${l.nome})`]));
   return `<h2>Calendários</h2><p class="nota">Liga as contas que quiseres: juntam-se todas na mesma agenda, e um compromisso que esteja em dois calendários aparece uma vez.</p>
-  ${contas.map(l => `<div class="lg-c"><h3>${sigla(l)}${esc(l.nome)}</h3>${falta(l) || (A.falhas?.get(l.id)?.pt ? aviso(esc(A.falhas.get(l.id).pt)) : '')}<ul class="linhas">${cs.filter(x => x.lig === l.id).map(linha).join('') || '<li class="nota">Ainda não li os calendários desta conta.</li>'}</ul></div>`).join('')}
+  ${contas.map(l => `<div class="lg-c"><h3>${sigla(l, 'agenda')}${esc(l.nome)}</h3>${falta(l) || (A.falhas?.get(l.id)?.pt ? aviso(esc(A.falhas.get(l.id).pt)) : '')}<ul class="linhas">${cs.filter(x => x.lig === l.id).map(linha).join('') || '<li class="nota">Ainda não li os calendários desta conta.</li>'}</ul></div>`).join('')}
   ${fora.map(id => aviso(`<b>${esc(nomeDe(id))}</b> está na tua agenda, mas ainda não neste aparelho.`, `<button class="bt" data-fora="${esc(id)}" data-uso="agenda">Entrar aqui</button>`)).join('')}
   ${orf.length ? `<p class="nota">Da app do Claude vieram ${orf.length === 1 ? 'o calendário' : 'os calendários'} ${orf.map(x => `«${esc(x.n)}»`).join(', ')}. ${orf.length === 1 ? 'Volta' : 'Voltam'} a aparecer, com o mundo que ${orf.length === 1 ? 'tinha' : 'tinham'}, quando ligares a conta ${orf.length === 1 ? 'dele' : 'deles'}.</p>` : ''}
   <div class="acoes"><button class="bt${contas.length ? '' : ' cheio'}" data-junta="agenda">${ic('mais')} ${contas.length ? 'Outra conta' : 'Ligar calendários'}</button>${contas.length ? `<button class="bt" data-ler>${ic('repetir')} Ler agora</button>` : ''}</div>
@@ -50,14 +50,14 @@ const daApp = () => { const b = L.le('mundos-brief-liga'), g = L.todas('dados').
 let haApp = null;   /* há dados da app do Claude à espera no repositório privado? */
 const espreita = async () => { const l = daApp(); if (!l || haApp || L.uso('trouxe') || M.casa.usadas().includes(l.id)) return; try { if ((await L.F.github.dados.lista(l)).length) { haApp = l; pinta('dados'); } } catch {} };
 const nomeLista = g => M.casa.LISTAS.find(x => x[0] === g)?.[1] || '';
-const mudaCasa = id => {
+const mudaCasa = L.mudaCasa = id => {
   const l = L.uma(id), f = L.f(l); if (id && !tem(l, 'dados')) { L.poeUso('lista', null); pinta('dados'); return L.liga(l.f, 'dados', l); }
   M.folha(id ? 'Guardar os dados aí?' : 'Guardar só neste aparelho?', `<p>${id ? `Os dados do Mundos passam a viver ${esc(f.dados.onde)}, em <b>${esc(l.nome)}</b>. Vai para lá o que está aqui, menos as listas que tenham sítio próprio; se já lá houver dados do Mundos, juntam-se os dois, sem repetir nada.` : 'Deixas de sincronizar neste aparelho, menos as listas que tenham sítio próprio. O que está aqui fica aqui, e o que está na casa de agora fica lá como está.'}</p>${id ? `<p class="nota">Antes disso guardo uma fotografia do que tens aqui, para poderes voltar atrás no separador Dados.${M.casa.lig() ? ' A casa de agora fica como está.' : ''}</p>` : ''}<div class="acoes"><button class="bt cheio" data-sim>${id ? 'Mudar para aí' : 'Só neste aparelho'}</button></div><p class="nota" data-pr role="status"></p>`, (el, fecha) => {
     el.querySelector('[data-sim]').onclick = async e => { const b = e.target; b.disabled = true; $('[data-pr]', el).textContent = id ? 'A copiar…' : ''; try { await M.casa.muda(id); if (el.isConnected) fecha(); M.avisa(id ? 'Feito. Os outros aparelhos vêem o mesmo quando ligares lá esta conta.' : 'Agora fica tudo só aqui.'); } catch (x) { if (el.isConnected) { $('[data-pr]', el).textContent = x?.pt || 'Não consegui.'; b.disabled = false; } } pinta('dados'); };
   }); pinta('dados');
 };
 /* uma lista só. v: uma ligação, '' neste aparelho, '-' com o resto, '+' para juntar outra conta */
-const mudaLista = async (g, v) => {
+const mudaLista = L.mudaLista = async (g, v) => {
   if (v === '+') { L.poeUso('lista', g); return L.junta('dados', 'Onde guardar: ' + nomeLista(g)); } const id = v === '-' ? null : v, l = L.uma(id), nome = nomeLista(g), antes = M.casa.lig(g), nova = id ?? M.casa.lig();
   if (id && !l) return; if (l && !tem(l, 'dados')) { L.poeUso('lista', g); return L.liga(l.f, 'dados', l); }
   if (nova === antes) { await M.casa.muda(id, g); return pinta('dados'); }
@@ -92,7 +92,7 @@ function sDados() {
 
 /* ---------- ficheiros ---------- */
 L.quandoLiga('ficheiros', l => { const v = L.uso('drive') || '*'; L.poeUso('drive', null); D.poe(v, l.id); pinta('ficheiros'); M.avisa(v === '*' ? 'Os ficheiros novos vão para essa drive.' : 'Esse tipo passa a ir para essa drive.'); });
-const poeDrive = async (tipo, v) => { if (v === '-') return D.poe(tipo, null); if (v === '+') { L.poeUso('drive', tipo); return L.junta('ficheiros', 'Onde guardar ficheiros'); } const l = L.uma(v); if (l && !tem(l, 'ficheiros')) { L.poeUso('drive', tipo); return L.liga(l.f, 'ficheiros', l); } D.poe(tipo, v); };
+const poeDrive = L.poeDrive = async (tipo, v) => { if (v === '-') return D.poe(tipo, null); if (v === '+') { L.poeUso('drive', tipo); return L.junta('ficheiros', 'Onde guardar ficheiros'); } const l = L.uma(v); if (l && !tem(l, 'ficheiros')) { L.poeUso('drive', tipo); return L.liga(l.f, 'ficheiros', l); } D.poe(tipo, v); };
 function sFicheiros() {
   const c = D.cfg(), ds = L.todas('ficheiros'), conta = {}; for (const r of Object.values(M.le('estado/estante-nuvem', {}))) for (const [lig] of r.l || []) conta[lig] = (conta[lig] || 0) + 1;
   const sel = (tipo, n) => { const v = tipo in c ? c[tipo] : tipo === '*' ? '' : '-', conhece = v === '-' || v === '' || ds.some(l => l.id === v); return `<select data-tipo="${tipo}" aria-label="${esc(n)}">${tipo === '*' ? '' : `<option value="-" ${v === '-' ? 'selected' : ''}>Como por omissão</option>`}<option value="" ${v === '' ? 'selected' : ''}>Só neste aparelho</option>${ds.map(l => `<option value="${esc(l.id)}" ${v === l.id ? 'selected' : ''}>${esc(L.nome(l))}</option>`).join('')}${conhece ? '' : `<option value="${esc(v)}" selected>${esc(nomeDe(v))}, por ligar aqui</option>`}<option value="+">Juntar outra…</option></select>`; };
@@ -133,7 +133,7 @@ M.vistaLigacoes = el => {
     else if ('escreve' in x) escolheEscrita(t.value); else if (t.name === 'casa') mudaCasa(t.value); else if (x.lista) { const v = t.value; t.blur(); Promise.resolve(mudaLista(x.lista, v)).finally(() => { const s = $('[data-parte="dados"]', pag); if (s) s._h = ''; pinta('dados'); }); } else if (x.tipo) { const v = t.value; t.blur(); Promise.resolve(poeDrive(x.tipo, v)).finally(() => pinta('ficheiros')); }
     else if ('cinema' in x) { M.poeCfg('cinemaEm', t.value.trim()); M.avisa(t.value.trim() ? 'Guardado. Cada filme da lista passa a ter esse botão.' : 'Guardado.'); } };
   el.onclick = async e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset; if (L.accoes.some(f => f(e, x))) return;
-    if (x.junta) { if (x.junta === 'ficheiros') L.poeUso('drive', null); if (x.junta === 'dados') L.poeUso('lista', null); L.junta(x.junta, {agenda: 'Ligar calendários', dados: 'Onde guardar os dados', ficheiros: 'Juntar uma drive', ia: 'Juntar um assistente', artigos: 'Ligar uma biblioteca', correio: 'Ler as vendas no correio'}[x.junta]); }
+    if (x.junta) { if (x.junta === 'ficheiros') L.poeUso('drive', null); if (x.junta === 'dados') L.poeUso('lista', null); L.junta(x.junta, {agenda: 'Que agenda usas?', dados: 'Onde queres guardar os teus dados?', ficheiros: 'Que drive queres juntar?', ia: 'Que assistente queres ligar?', artigos: 'Que biblioteca de artigos usas?', correio: 'Em que correio recebes as vendas?'}[x.junta]); }
     else if ('ler' in x) { b.disabled = true; for (const l of L.todas('agenda').filter(l => tem(l, 'agenda'))) await juntaCalendarios(l).catch(y => console.warn(y)); await leAgenda(); }
     else if ('tudo' in x) { const l = L.todas().find(y => y.f === 'google'); if (l && tem(l, 'tudo')) L.ligou(l, 'tudo'); else L.liga('google', 'tudo', l); }
     else if (x.entra) { const l = L.uma(x.entra); b.disabled = true; try { await L.f(l).entra(l); M.avisa('De volta.'); if (tem(l, 'agenda')) A.carrega().catch(() => {}); if (M.casa.usadas().includes(l.id)) M.casa.agora(); } catch (y) { if (y?.code !== 'cancelled') M.avisa(y?.pt || 'Não consegui.'); } pinta(); }

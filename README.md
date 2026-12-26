@@ -43,8 +43,11 @@ Tudo é opcional, e cada autorização só se pede quando se liga essa coisa.
 - O Nextcloud precisa da aplicação **WebAppPassword**, com o endereço do teu site autorizado.
 - O Outlook precisa de um registo no Microsoft Entra, que pede um directório do Azure.
 - O Ollama precisa de `OLLAMA_ORIGINS` com o endereço do teu site.
-- As assinaturas do ChatGPT, do Claude e do Gemini não servem para outros sites. Sem assistente ligado,
-  cada pergunta pode ser levada para a tua conversa, já escrita.
+- O serviço de cada coisa escolhe-se sempre no mesmo ecrã: em *Os teus serviços*, na página inicial, ou ao
+  fundo de cada mundo. Pode mudar-se quando se quiser, e o que já lá estava vai junto.
+- As assinaturas do ChatGPT, do Claude e do Gemini não respondem dentro de outros sites. Pode escolher-se uma
+  delas (ou o HuggingChat, ou o Mistral) como assistente: a pergunta abre na conta da pessoa, já escrita ou
+  copiada. O que o Mundos faz sozinho, como escolher a roupa, precisa de um assistente que responda aqui.
 
 A casa dos dados guarda fatias em JSON, e cada registo traz a hora em que mudou: ganha o mais recente e,
 se dois aparelhos mexeram na mesma coisa sem se verem, juntam-se os dois. Cada lista tem a sua fatia. Ao mudá-la de
@@ -217,6 +220,8 @@ Apache-2.0, © Mozilla Foundation) — ver `js/pdfjs.LICENSE.txt`.
 MusicXML e Guitar Pro são desenhados e tocados pelo [alphaTab](https://alphatab.net) 1.9.0 (MPL-2.0,
 © Daniel Kuschny e colaboradores), com a letra Bravura (SIL OFL 1.1, © Steinberg) e os sons Sonivox
 (Apache-2.0). Está em `libs/`, sem alterações, e o crédito que ele põe na folha tem de ficar à vista.
+
+Os desenhos dos serviços vêm do [Simple Icons](https://simpleicons.org) (CC0); as marcas são de quem são.
 
 Os artigos vêm do [Europe PMC](https://europepmc.org).
 

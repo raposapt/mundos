@@ -70,6 +70,8 @@ experimentar. Guarda este plano no repositório como PLANO.md e risca o que for 
 
 - ~~Cada lista pode ter a sua casa: Google Drive, Nextcloud ou GitHub. O Google Drive é a escolha de partida, para tudo.~~
   O OneDrive fica para depois.
+- ~~Um ecrã só para escolher o serviço de cada coisa, como o do Firefox para o assistente: dados, agenda,
+  assistente, ficheiros, listas. Abre-se também na página inicial e ao fundo de cada mundo.~~
 
 ## Fase 3. Assistente e investigação
 

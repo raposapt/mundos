@@ -50,13 +50,13 @@ function porta() {
     : `<div class="p-agora livre"><span>${s ? `A seguir, às ${M.hora(s.i)}` : 'O dia está fechado'}</span><h2>${s ? esc(s.t) : 'Boa noite'}</h2>${onde(s)}<div class="acoes">${s && A.rota(s) ? `<a class="bt cheio" href="${esc(A.rota(s))}">Adiantar ${ic('seta')}</a>` : '<a class="bt cheio" href="#noite-amanha">Preparar amanhã</a>'}</div></div>`}</div>
   <ol class="p-lista">${l.map(linha).join('') || '<li class="vazio">Hoje não há nada marcado. Junta um bloco ou entra num mundo à escolha.</li>'}</ol>
   ${continuar(b, s)}
-  <div class="p-baixo">${amanha(l, t)}<div class="p-pe"><button class="lig" data-novo>${ic('mais')} Só hoje</button>${porFazer.length ? `<button class="lig" data-encaixa>${ic('repetir')} Encaixar ${porFazer.length} por fazer</button>` : ''}<a class="lig" href="#semana">${ic('agenda')} Semana</a></div>
+  <div class="p-baixo">${amanha(l, t)}<div class="p-pe"><button class="lig" data-novo>${ic('mais')} Só hoje</button>${porFazer.length ? `<button class="lig" data-encaixa>${ic('repetir')} Encaixar ${porFazer.length} por fazer</button>` : ''}<a class="lig" href="#semana">${ic('agenda')} Semana</a>${M.lig ? `<button class="lig" data-sv="tudo">${ic('roda')} Serviços</button>` : ''}</div>
   <div class="p-cx">${avisoCal()}</div></div>`;
 }
 /* o que a agenda precisa: uma conta que pede que se volte a entrar, uma por ligar neste aparelho, ou nenhuma ainda */
 function avisoCal() {
   if (M.lig) { const x = M.lig.porTratar(); if (x?.l) return `<button class="p-cal" data-reentra="${esc(x.l.id)}">${ic('agenda')} Voltar a entrar com ${esc(x.l.nome)}, para actualizar a agenda</button>`; if (x) return `<a class="p-cal" href="#definicoes-ligacoes">${ic('agenda')} Ligar aqui a conta ${esc(x.fora)}, para veres a agenda toda</a>`;
-    if (!A.ligado()) return `<a class="p-cal" href="#definicoes-ligacoes">${ic('agenda')} Ligar os teus calendários, para veres aqui os compromissos</a>`; }
+    if (!A.ligado()) return `<button class="p-cal" data-sv="agenda">${ic('agenda')} Ligar os teus calendários, para veres aqui os compromissos</button>`; }
   return A.ligado() ? (A.falha ? `<p class="p-cal">${esc(A.falha)}</p>` : '') : `<button class="p-cal" data-cal>${ic('agenda')} Ligar a Google Agenda, para veres aqui os teus compromissos</button>`;
 }
 /* põe o que ficou por fazer nos espaços livres até às 23:15 */
@@ -115,11 +115,11 @@ function abreMundo(el, m, v, id) {
   else {
     const todos = M.todos(), i = todos.findIndex(x => x.id === m.id), viz = n => todos[(i + n + todos.length) % todos.length];
     el.innerHTML = `<section class="mundo" data-m="${m.id}" style="${M.cores(m)}"><header class="m-topo"><div class="m-tit"><h1>${esc(m.nome)}</h1><p>${esc(m.sub)}</p></div><svg class="m-cena" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="m-viz"><a class="ic" href="#${viz(-1).id}" aria-label="Mundo anterior: ${esc(viz(-1).nome)}" title="${esc(viz(-1).nome)}">${ic('esq')}</a><a class="ic" href="#${viz(1).id}" aria-label="Mundo seguinte: ${esc(viz(1).nome)}" title="${esc(viz(1).nome)}">${ic('dir')}</a></div>${M.barras[m.id] ? '<div class="m-barra" role="group"></div>' : ''}
-    <nav class="m-seps" aria-label="Partes de ${esc(m.nome)}">${m.seps.map(([k, n]) => `<a href="#${m.id}-${k}" data-v="${k}" aria-current="${k === v ? 'page' : 'false'}">${n}</a>`).join('')}</nav></header><div class="m-corpo"></div></section>`;
+    <nav class="m-seps" aria-label="Partes de ${esc(m.nome)}">${m.seps.map(([k, n]) => `<a href="#${m.id}-${k}" data-v="${k}" aria-current="${k === v ? 'page' : 'false'}">${n}</a>`).join('')}</nav></header><div class="m-corpo"></div>${M.peMundo ? '<footer class="m-serv"></footer>' : ''}</section>`;
     M.pintaCena($('.m-cena', el), m.meu ? 'meu' : m.id); corpo = $('.m-corpo', el);
   }
   $('.m-seps a[aria-current=page]', el)?.scrollIntoView({block: 'nearest', inline: 'center'});
-  M.barras[m.id]?.($('.m-barra', el), v, id);
+  M.barras[m.id]?.($('.m-barra', el), v, id); M.peMundo?.($('.m-serv', el), m);
   corpo.innerHTML = '';
   try { (m.meu ? (M.le('itens/' + m.chave, {}).spec ? M.meuMundoSpec : meuMundo) : M.vistas[m.id])(corpo, v, id, m); } catch (x) { console.error(x); corpo.innerHTML = '<p class="nota">Esta parte falhou ao abrir. Recarrega a página; os teus dados estão guardados.</p>'; }
 }

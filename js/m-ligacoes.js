@@ -124,7 +124,7 @@ let pag = null; const pinta = L.pinta = uso => { if (!pag?.isConnected) return; 
 /* o que muda por fora não apaga uma escolha que esteja a meio */
 const talvez = uso => { const a = document.activeElement; if (pag?.isConnected && !(pag.contains(a) && a.matches('input:not([type=checkbox],[type=radio]),select,textarea'))) pinta(uso); };
 M.vistaLigacoes = el => {
-  el.innerHTML = `<p class="lg-i">O Mundos funciona sem ligares nada. Aqui escolhes que serviços queres e para quê, quantos quiseres, e mudas quando te apetecer. Cada autorização só se pede quando ligas essa coisa.</p><div class="lg-g">${PARTES.map(([k]) => `<section class="cartao" data-parte="${k}"></section>`).join('')}${M.briefFora ? '<section class="cartao" data-bf></section>' : ''}</div>`;
+  el.innerHTML = `<p class="lg-i">O Mundos funciona sem ligares nada. Aqui escolhes que serviços queres e para quê, quantos quiseres, e mudas quando te apetecer. Cada autorização só se pede quando ligas essa coisa. <a href="privacidade.html">Privacidade</a></p><div class="lg-g">${PARTES.map(([k]) => `<section class="cartao" data-parte="${k}"></section>`).join('')}${M.briefFora ? '<section class="cartao" data-bf></section>' : ''}</div>`;
   pag = el; pinta(); M.briefFora?.monta($('[data-bf]', el)); L.F.google?.prepara?.();
   L.aoMudar(() => talvez()); M.quando('~sinc', () => talvez('dados')); M.quando('estado/', () => talvez());
   const muda = (i, o) => { const n = JSON.parse(JSON.stringify(A.cfg())); Object.assign(n.calendarios[i], o); M.poe('estado/agenda', n); pinta('agenda'); A.carrega().catch(() => {}); };

@@ -112,6 +112,15 @@ entrada a entrada. O ficheiro não leva o que já viste ou leste, nem as outras 
 A procura com capas usa a Wikidata e a Wikipédia para filmes e séries e a Open Library para livros, sem chaves. O código
 está em `js/listas.js`, `js/partilha.js` e `js/catalogo.js`.
 
+## Sugestões
+
+*Cinema → Sugestões* e *Leitura → Sugestões* mostram o que está com mais procura, para juntar com um toque. Sem chaves: os
+filmes e as séries são os artigos mais lidos da Wikipédia inglesa na véspera, com o nome em português da Wikidata; os livros são os
+mais procurados da semana na Open Library que têm edição em português. A lista é igual para toda a gente e renova-se uma vez
+por dia, no browser de cada um. *Por gostares de…* traz outros do mesmo realizador ou autor, e *Escolhidos para ti* pergunta
+ao assistente. O IMDb, o Rotten Tomatoes e a Wook não têm uma interface aberta sem chave: há ligação para o JustWatch e para
+a Wook. Dentro do Claude, é ele que procura na Web, no máximo uma vez por semana. O código está em `js/sugestoes.js`.
+
 ## Espectáculos e listas
 
 Um **espectáculo**, em Instrumentos ou em Voz e coro, é uma lista ordenada que aponta para as tuas

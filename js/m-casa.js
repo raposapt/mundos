@@ -72,12 +72,13 @@ const viFilme = f => M.poeItem({id: f.id, tipo: 'filme', visto: M.iso(), vendo: 
 const aVer = l => l.length ? `<div class="cartao"><h2>A ver</h2><ul class="linhas">${l.map(f => `<li><span><b>${esc(f.nome)}</b><small>${ondeF(f) ? `${f.ep || f.min ? 'ficaste em: ' : ''}${ondeF(f)}` : 'a meio'}</small></span>${eSerie(f) ? `<label class="nt">Temp.<input type="number" min="1" inputmode="numeric" value="${esc(f.temp || 1)}" data-tp="${esc(f.id)}"></label><label class="nt">Ep.<input type="number" min="0" inputmode="numeric" value="${esc(f.ep || 0)}" data-ep="${esc(f.id)}"></label><button class="bt cheio" data-mais1="${esc(f.id)}">Vi mais um</button>` : `<label class="nt">Minuto<input type="number" min="0" inputmode="numeric" value="${esc(f.min || 0)}" data-mi="${esc(f.id)}"></label>`}<button class="bt" data-acabei="${esc(f.id)}">Acabei</button></li>`).join('')}</ul></div>` : '';
 M.vistas.cinema = (el, v, id) => {
   if (v === 'lista') return listaFilmes(el); if (v === 'listas') return M.vistaDossiers(el, 'cinema', id);
-  if (v === 'ideias') return ideias(el);
+  if (v === 'ideias') return M.sugestoes.vista(el, 'filme');
   const l = M.itens('filme').filter(f => !f.visto), n = M.dia().filme, f = n ? l.find(x => x.id === n) || l[0] : l[0];
   M.marca('cinema', f ? f.nome : 'A lista', '#cinema-hoje');
   el.innerHTML = f ? `<div class="cartao cor"><p class="nota">Hoje à noite</p><h2 style="font-size:32px;margin:2px 0 6px">${esc(f.nome)}</h2>${notaF(f) ? `<p class="grande" style="margin:0">${esc(notaF(f))}</p>` : ''}<div class="acoes"><button class="bt cheio" data-vi>${ic('certo')} ${eSerie(f) ? 'Acabei a série' : 'Vi este'}</button><button class="bt" data-vendo>${f.vendo ? 'Deixar de ver' : eSerie(f) ? 'Estou a ver' : 'Ficou a meio'}</button><button class="bt" data-outro>${ic('repetir')} Outro</button><a class="bt" href="https://www.justwatch.com/pt/busca?q=${encodeURIComponent(f.nome)}" target="_blank" rel="noopener">Onde dá ${ic('fora')}</a>${verEm(f.nome)}</div></div>
   ${aVer(l.filter(x => x.vendo))}<div class="cartao"><h2>A seguir na lista</h2><ul class="linhas">${l.filter(x => x !== f && !x.vendo).slice(0, 7).map(x => `<li><span><b>${esc(x.nome)}</b><small>${esc(notaF(x))}</small></span><button class="bt" data-h="${esc(x.id)}">Hoje</button></li>`).join('') || '<li class="nota">Nada mais na lista.</li>'}</ul><a class="lig" href="#cinema-lista">Toda a lista ${ic('seta')}</a></div>`
   : `<div class="cartao cor"><h2>A lista está vazia</h2><p>Cola aqui a tua lista de filmes e séries: um por linha. Depois, todas as noites aparece um.</p><a class="bt cheio" href="#cinema-lista">Pôr a minha lista ${ic('seta')}</a></div>`;
+  M.sugestoes.tira(el, 'filme');
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return;
     if ('vi' in b.dataset) { viFilme(f); M.mudaDia(x => { delete x.filme; }); M.rota(); }
     else if ('vendo' in b.dataset) { M.poeItem({id: f.id, tipo: 'filme', vendo: f.vendo ? 0 : 1}); M.rota(); }
@@ -104,18 +105,13 @@ function editaFilme(id, volta) {
   const f = M.le('itens/' + id); if (!f) return;
   M.folha('Editar', `<form class="form"><label>Nome<input name="nome" required value="${esc(f.nome)}"></label><label>Nota<input name="nota" value="${esc(f.nota || '')}" placeholder="realizador, ano"></label><label class="int"><input type="checkbox" name="serie" ${eSerie(f) ? 'checked' : ''}><i></i>É uma série</label><button class="bt cheio">Guardar</button></form>`, (x, fecha) => { $('form', x).onsubmit = e => { e.preventDefault(); const c = M.campos(e.target); M.poeItem({id, tipo: 'filme', nome: c.nome.trim(), nota: c.nota.trim(), serie: c.serie ? 1 : 0}); fecha(); volta(); }; });
 }
-function ideias(el) {
-  const l = M.itens('filme').map(f => f.nome).slice(0, 25);
-  el.innerHTML = `<div class="cartao"><h2>Sugestões</h2><p>${l.length ? `A partir da tua lista, o ${M.IA} propõe cinco que talvez não conheças.` : 'Ainda não tens lista. Isto funciona melhor depois de a colares, mas já posso sugerir.'} As sugestões são dele, não tuas: confirma antes de te fiares.</p><div class="acoes"><button class="bt cheio" data-go>Sugerir cinco</button></div><div data-r hidden></div></div>`;
-  $('[data-go]', el).onclick = () => M.claude.em($('[data-r]', el), `${l.length ? `Esta é a lista de filmes que uma pessoa quer ver: ${l.join('; ')}. A partir dela, infere o gosto e` : 'Sou professor de Física, músico amador e investigador em engenharia de tecidos. '} sugere cinco filmes ou séries que provavelmente não estão na lista. Uma linha por filme: título, ano, realizador, e uma frase a dizer porque é que combina com o gosto. Não inventes filmes: se não tiveres a certeza de que existem, escolhe outros. Português europeu, ortografia antiga (acordo de 1945).`, {web: true, nivel: 'default'});
-}
-
 /* ---------- leitura ---------- */
 const PRIO = [[1, 'Começar já'], [2, 'A seguir'], [3, 'Um dia']], nomeP = x => PRIO.find(p => p[0] === x.prio)?.[1] || '';
 const porLer = () => M.itens('livro').filter(x => !x.fim).sort((a, b) => (a.prio || 9) - (b.prio || 9));   /* dentro da mesma prioridade fica a ordem em que os juntaste */
 M.vistas.leitura = (el, v, id) => {
   if (id?.startsWith('ler~') && M.leAnexo) return M.leAnexo(el, id.slice(4), '#leitura-agora');
   if (v === 'fila') return fila(el); if (v === 'listas') return M.vistaDossiers(el, 'leitura', id);
+  if (v === 'ideias') return M.sugestoes.vista(el, 'livro');
   if (v === 'ouvir') return audio(el);
   if (v === 'tabela') return tabela(el);
   const l = M.itens('livro'), a = l.find(x => x.lendo) || porLer()[0];
@@ -127,6 +123,7 @@ M.vistas.leitura = (el, v, id) => {
   <div class="duas"><div class="cartao"><h2>O que sublinhaste</h2><textarea class="caderno" rows="5" placeholder="Uma frase, uma ideia, uma dúvida">${esc(a.notas || '')}</textarea></div>
   <div class="cartao"><h2>A seguir</h2><ul class="linhas">${porLer().filter(x => x.id !== a.id).slice(0, 5).map(x => `<li><span><b>${esc(x.nome)}</b><small>${esc([x.autor, nomeP(x)].filter(Boolean).join(' · '))}</small></span><button class="bt" data-l="${esc(x.id)}">Começar</button></li>`).join('') || '<li class="nota">Só tens este.</li>'}</ul><a class="lig" href="#leitura-fila">A fila toda ${ic('seta')}</a></div></div>`
   : `<div class="cartao cor"><h2>Ainda não há livros</h2><p>Junta o que estás a ler. Se tens a biblioteca numa folha do Google, podes abri-la no separador «Biblioteca».</p><a class="bt cheio" href="#leitura-fila">Juntar livros ${ic('seta')}</a></div>`;
+  M.sugestoes.tira(el, 'livro');
   if (!a) return;
   let t; const fm = $('form', el); fm.oninput = () => { clearTimeout(t); t = setTimeout(() => { const f = M.campos(fm); M.poeItem({id: a.id, tipo: 'livro', pag: +f.pag || 0, tot: +f.tot || 0, lendo: 1}); M.marca('leitura', `${a.nome}, p. ${f.pag}`, '#leitura-agora'); M.rota(); }, 900); };
   let t2; $('textarea', el).oninput = e => { clearTimeout(t2); t2 = setTimeout(() => M.poeItem({id: a.id, tipo: 'livro', notas: e.target.value}), 700); };

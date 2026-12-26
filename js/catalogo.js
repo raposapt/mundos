@@ -11,20 +11,42 @@ const vals = (e, p) => (e.claims?.[p] || []).filter(c => c.rank !== 'deprecated'
 async function filmes(q) {
   /* duas procuras: uma por palavras, só entre filmes e séries; outra pelo começo do nome, para o que ainda se está a escrever */
   const [a, b] = await Promise.all([wiki(WD, {action: 'query', list: 'search', srlimit: '14', srsearch: `${q.replace(/[:"~*?\\|]/g, ' ')} haswbstatement:${[...FILME, ...SERIE].map(t => 'P31=' + t).join('|')}`}).then(x => (x.query?.search || []).map(y => y.title)), wiki(WD, {action: 'wbsearchentities', search: q, language: 'pt', uselang: 'pt', type: 'item', limit: '12'}).then(x => (x.search || []).map(y => y.id)).catch(() => [])]);
-  const ids = [...new Set([...a, ...b])].filter(x => /^Q\d+$/.test(x)).slice(0, 24); if (!ids.length) return [];
+  return fichas([...new Set([...a, ...b])]);
+}
+/* dos números da Wikidata às fichas: nome, realizador e ano, cartaz */
+async function fichas(ids) {
+  ids = ids.filter(x => /^Q\d+$/.test(x)).slice(0, 24); if (!ids.length) return [];
   const ents = (await wiki(WD, {action: 'wbgetentities', ids: ids.join('|'), props: 'labels|claims|sitelinks', languages: 'pt', languagefallback: '1', sitefilter: 'enwiki|ptwiki'})).entities || {};
   const l = ids.map(i => ents[i]).filter(e => e && nomeDe(e) && vals(e, 'P31').some(v => FILME.includes(v.id) || SERIE.includes(v.id))).slice(0, 12); if (!l.length) return [];
   const anos = e => [...vals(e, 'P577'), ...vals(e, 'P580')].map(v => parseInt((v.time || '').slice(1, 5))).filter(Boolean), reais = e => vals(e, 'P57').slice(0, 2).map(v => v.id), rs = [...new Set(l.flatMap(reais))].slice(0, 50);
   const capas = {}, por = {en: l.filter(e => e.sitelinks?.enwiki), pt: l.filter(e => !e.sitelinks?.enwiki && e.sitelinks?.ptwiki)};
-  const [quem] = await Promise.all([rs.length ? wiki(WD, {action: 'wbgetentities', ids: rs.join('|'), props: 'labels', languages: 'pt', languagefallback: '1'}).then(x => x.entities || {}).catch(() => ({})) : {}, ...['en', 'pt'].filter(k => por[k].length).map(k => wiki(k + '.wikipedia.org', {action: 'query', prop: 'pageimages', piprop: 'thumbnail', pithumbsize: '250', pilicense: 'any', pilimit: '50', titles: por[k].map(e => e.sitelinks[k + 'wiki'].title).join('|')}).then(x => { for (const p of x.query?.pages || []) if (p.thumbnail?.source) capas[k + p.title] = p.thumbnail.source; }).catch(() => {}))]);
+  const [quem] = await Promise.all([rs.length ? wiki(WD, {action: 'wbgetentities', ids: rs.join('|'), props: 'labels', languages: 'pt', languagefallback: '1'}).then(x => x.entities || {}).catch(() => ({})) : {}, ...['en', 'pt'].filter(k => por[k].length).map(k => wiki(k + '.wikipedia.org', {action: 'query', prop: 'pageimages', piprop: 'thumbnail', pithumbsize: '250', pilicense: 'any', pilimit: '50', titles: por[k].map(e => e.sitelinks[k + 'wiki'].title).join('|')}).then(x => { for (const p of x.query?.pages || []) if (p.thumbnail?.source) capas[k + p.title] = p.thumbnail.source.split('?')[0]; }).catch(() => {}))]);
   return l.map(e => { const an = anos(e), k = e.sitelinks?.enwiki ? 'en' : 'pt', c = capas[k + (e.sitelinks?.[k + 'wiki']?.title || '')], serie = !vals(e, 'P31').some(v => FILME.includes(v.id)); return {n: nomeDe(e), s: [...reais(e).map(i => nomeDe(quem[i])), an.length ? Math.min(...an) : ''].filter(Boolean).join(', '), ...(serie ? {serie: 1} : {}), ...(M.capaBoa(c) ? {capa: c} : {})}; });
 }
-async function livros(q) {
-  const r = await L.busca('https://openlibrary.org/search.json?' + new URLSearchParams({q, limit: '14', lang: 'pt', fields: 'title,author_name,first_publish_year,cover_i,editions,editions.title,editions.cover_i'}), {prazo: 15000}, 'catálogo'), x = await r.json().catch(() => null); if (!r.ok || !x) throw L.falha('unavailable', 'A Open Library não respondeu. Tenta daqui a pouco.');
-  return (x.docs || []).filter(d => d.title).map(d => { const e = d.editions?.docs?.[0], c = e?.cover_i > 0 ? e.cover_i : d.cover_i; return {n: e?.title || d.title, s: (d.author_name || []).slice(0, 2).join(', '), ano: d.first_publish_year || '', ...(c > 0 ? {capa: `https://covers.openlibrary.org/b/id/${+c}-M.jpg`} : {})}; });
+/* outros de quem fez este: o realizador, ou o criador da série, tirado da ficha que tiver o mesmo nome; os mais ligados primeiro */
+async function mesmaMao(nome, nota) {
+  const tipos = 'haswbstatement:' + [...FILME, ...SERIE].map(t => 'P31=' + t).join('|'), acha = (s, mais) => wiki(WD, {action: 'query', list: 'search', srlimit: '24', srsearch: s, ...mais}).then(x => (x.query?.search || []).map(y => y.title));
+  const ids = (await acha(`${nome.replace(/[:"~*?\\|]/g, ' ')} ${tipos}`, {srlimit: '10'})).filter(x => /^Q\d+$/.test(x)); if (!ids.length) return [];
+  const ents = (await wiki(WD, {action: 'wbgetentities', ids: ids.join('|'), props: 'labels|aliases|claims', languages: 'pt|pt-br|en'})).entities || {}, ano = (nota.match(/\b(?:19|20)\d\d\b/) || [])[0];
+  const nomes = e => [...Object.values(e.labels || {}), ...Object.values(e.aliases || {}).flat()].map(x => sem(x.value)), mesmos = ids.map(i => ents[i]).filter(e => e && nomes(e).includes(sem(nome))), e = mesmos.find(x => ano && vals(x, 'P577').some(v => (v.time || '').slice(1, 5) === ano)) || mesmos[0]; if (!e) return [];
+  const quem = [...vals(e, 'P57').map(v => 'P57=' + v.id), ...vals(e, 'P170').map(v => 'P170=' + v.id)].slice(0, 2); if (!quem.length) return [];
+  return fichas((await acha(`haswbstatement:${quem.join('|')} ${tipos}`, {srsort: 'incoming_links_desc'})).filter(i => i !== e.id));
+}
+/* o autor primeiro, que pode lá estar com o nome noutra língua (Júlio Verne é Jules Verne): fica o que tiver mais obras */
+async function doAutor(quem) {
+  const r = await L.busca('https://openlibrary.org/search/authors.json?' + new URLSearchParams({q: quem, limit: '5'}), {prazo: 15000}, 'catálogo'), x = await r.json().catch(() => null); if (!r.ok || !x) throw L.falha('unavailable', 'A Open Library não respondeu. Tenta daqui a pouco.');
+  const a = (x.docs || []).filter(d => /^OL\d+A$/.test(d.key)).sort((p, q) => (q.work_count || 0) - (p.work_count || 0))[0]; if (!a) return [];
+  const v = new Set(); return (await livros(`author_key:${a.key} language:por`, {sort: 'readinglog', limit: '20'})).filter(y => !v.has(sem(y.n)) && v.add(sem(y.n)));
+}
+async function livros(q, mais) {
+  const r = await L.busca('https://openlibrary.org/search.json?' + new URLSearchParams({q, limit: '14', lang: 'pt', ...mais, fields: 'key,title,author_name,first_publish_year,cover_i,editions,editions.title,editions.cover_i'}), {prazo: 15000}, 'catálogo'), x = await r.json().catch(() => null); if (!r.ok || !x) throw L.falha('unavailable', 'A Open Library não respondeu. Tenta daqui a pouco.');
+  return (x.docs || []).filter(d => d.title).map(d => { const e = d.editions?.docs?.[0], c = e?.cover_i > 0 ? e.cover_i : d.cover_i; return {...(mais ? {key: d.key} : {}), n: e?.title || d.title, s: (d.author_name || []).slice(0, 2).join(', '), ano: d.first_publish_year || '', ...(c > 0 ? {capa: `https://covers.openlibrary.org/b/id/${+c}-M.jpg`} : {})}; });
 }
 const T = {filme: {f: filmes, dica: 'Procurar um filme ou uma série', de: 'Dados da <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>, cartazes da <a href="https://www.wikipedia.org/" target="_blank" rel="noopener">Wikipédia</a>.'}, livro: {f: livros, dica: 'Procurar um livro ou um autor', de: 'Dados e capas da <a href="https://openlibrary.org/" target="_blank" rel="noopener">Open Library</a>.'}};
 M.catalogo = {
+  wiki, livros,
+  /* no mesmo gosto: do mesmo realizador, ou do mesmo autor */
+  parecidos: (tipo, nome, de) => tipo === 'filme' ? mesmaMao(nome, de) : doAutor(de),
   serve: tipo => !!T[tipo],
   async procura(tipo, q) { const k = tipo + '|' + sem(q); if (!guardado.has(k)) guardado.set(k, T[tipo].f(q).then(l => { const v = new Set(); return l.filter(x => { const c = sem(x.n + '|' + x.s); return !v.has(c) && v.add(c); }); }).catch(e => { guardado.delete(k); throw e; })); return guardado.get(k); },
   /* a caixa de procura e os resultados; escolhe(x) recebe {n, s, capa, serie} */

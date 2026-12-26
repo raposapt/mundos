@@ -31,9 +31,9 @@ async function ecra() {
   if (bons < total / 2) throw erro;
   const vistos = new Set(), conta = {}, l = [];
   for (const n of nomes) { const p = pag[n], pp = p?.pageprops || {}, q = pp.wikibase_item, e = oQueE(p?.title || '', pp['wikibase-shortdesc']); if (!e || !q || vistos.has(q)) continue; vistos.add(q); l.push({q, ...e, capa: p.thumbnail?.source.split('?')[0]}); }
-  /* só fica o que tem nome em português: é também o que separa o que corre mundo do que só se vê num país */
-  const pt = {}; for (let i = 0; i < Math.min(l.length, 200); i += 50) Object.assign(pt, (await C.wiki('www.wikidata.org', {action: 'wbgetentities', props: 'labels', languages: 'pt', ids: l.slice(i, i + 50).map(x => x.q).join('|')})).entities);
-  return l.map(x => ({...x, n: pt[x.q]?.labels?.pt?.value.replace(/ \((?:filme|série|minissérie|telenovela)[^()]*\)$/i, '')})).filter(x => x.n && (!x.quem || (conta[x.quem] = (conta[x.quem] || 0) + 1) <= 2))   /* a morte de um realizador enche o dia com os filmes dele */
+  /* só fica o que tem nome em português: é também o que separa o que corre mundo do que só se vê num país. As séries passam cá quase sempre com o nome de origem */
+  const pt = {}; for (let i = 0; i < Math.min(l.length, 200); i += 50) Object.assign(pt, (await C.wiki('www.wikidata.org', {action: 'wbgetentities', props: 'labels', languages: 'pt|en', ids: l.slice(i, i + 50).map(x => x.q).join('|')})).entities);
+  return l.map(x => ({...x, n: (pt[x.q]?.labels?.pt || x.serie && pt[x.q]?.labels?.en)?.value?.replace(/ \((?:filme|série|minissérie|telenovela)[^()]*\)$/i, '')})).filter(x => x.n && (!x.quem || (conta[x.quem] = (conta[x.quem] || 0) + 1) <= 2))   /* a morte de um realizador enche o dia com os filmes dele */
     .map(({n, quem, ano, serie, breve, capa}) => ({n, s: [quem, ano].filter(Boolean).join(', '), ...(serie ? {serie: 1} : {}), ...(breve ? {breve: 1} : {}), ...(M.capaBoa(capa) ? {capa} : {})}));
 }
 async function estantes() {

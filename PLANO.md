@@ -88,6 +88,7 @@ experimentar. Guarda este plano no repositório como PLANO.md e risca o que for 
 - ~~Abrir e tocar MusicXML e Guitar Pro com o alphaTab. Sem editor: isso fica no MuseScore.~~
 
 - ~~Mundo Casa: tarefas que se repetem, contas, arranjos e garantias.~~
+- ~~Espaços da casa: exemplos com imagens para cada divisão, e que tapete escolher.~~
 - ~~Várias listas por tipo, e de qualquer coisa. Cada uma pode ter o seu ficheiro e partilhar-se com outras pessoas.~~
 - ~~Procurar filmes e livros pelo nome, com capa, e juntar com um toque. Sem chaves.~~
 - ~~Sugestões de filmes, séries e livros com mais procura, e parecidos com os que já tenho.~~

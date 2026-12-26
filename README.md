@@ -159,6 +159,10 @@ Quatro listas: **tarefas** que se repetem, cada uma com o seu ritmo; **contas**,
 directo passa sozinha para a data seguinte. A lista de compras é a mesma da Cozinha. O código está em
 `js/m-lar.js`, e cada linha é um registo `itens/lar-…`; `js/casa.js` é outra coisa, a casa dos dados.
 
+*Espaços* mostra exemplos para cada divisão, o que as faz resultar, que tapete lhes convém e um passo para começar, que
+pode ir para as tarefas. Os textos estão em `js/dados-espacos.js` e as imagens em `imagens/casa`: fotografias da
+[Negative Space](https://negativespace.co/license/), em CC0, e algumas criadas por IA, com essa indicação por baixo.
+
 ## Filmes, livros, cozinha e vídeo
 
 Nas **séries** guardas a temporada e o episódio, e nos filmes a meio o minuto; o que estás a ver aparece em

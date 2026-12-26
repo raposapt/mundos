@@ -243,3 +243,6 @@ body[data-leitor] #doca{display:none}body[data-leitor]{overflow:hidden}
 .p-br a.p-brief:not(:first-child){margin-top:8px}
 /* cinema: temporada, episódio e minuto numa linha da lista */
 .linhas .nt{display:inline-flex;align-items:center;gap:6px;font-size:14px}.linhas .nt input{width:72px!important;flex:none}.linhas select[data-p]{flex:0 1 auto;width:auto;max-width:140px}.linhas select[data-d]{flex:1 1 200px;width:auto;min-width:0}
+/* Casa: espaços */
+.esp-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:18px;margin:14px 0 18px}.esp-c{display:block;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none}.esp-c img,.esp-f img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;background:var(--line)}.esp-c b{display:block;padding:10px 14px 0;font:600 19px/1.2 var(--tit)}.esp-c small{display:block;padding:2px 14px 13px;font-size:14px;color:var(--mut)}
+.esp-f{margin:0}.esp-f img{border-radius:12px}.esp-f figcaption{padding-top:5px;font-size:14px;color:var(--mut)}.esp-d{margin:12px 0 16px}.esp-d dt{font-weight:600}.esp-d dd{margin:0 0 9px}

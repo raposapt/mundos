@@ -63,7 +63,23 @@ const leForm = (f, lista) => {
 };
 
 /* ---------- vistas ---------- */
-M.vistas.casa = (el, v) => v === 'hoje' ? hoje(el) : separador(el, v);
+M.vistas.casa = (el, v, id) => v === 'hoje' ? hoje(el) : v === 'espacos' ? espacos(el, id) : separador(el, v);
+
+/* espaços: exemplos por divisão (js/dados-espacos.js). As divisões guardadas ficam em estado/espacos. */
+const foto = ([f, t, u], i) => `<figure class="esp-f"><img src="imagens/casa/${f}.webp" alt="${esc(t)}" width="1062" height="708" ${i ? 'loading="lazy"' : ''}><figcaption>${esc(t)}. ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">Negative Space</a>` : 'Imagem criada por IA.'}</figcaption></figure>`;
+function espacos(el, id) {
+  const l = M.espacos, x = l.find(e => e.id === id), g = () => M.le('estado/espacos', []);
+  if (!x) {
+    el.innerHTML = `<p class="grande">Exemplos para cada divisão: bons para o corpo e para a cabeça, fáceis de mudar, com pouca coisa e com carácter.</p><div class="esp-g" data-e></div><div class="cartao"><h2>Que tapete escolher</h2><ul class="linhas">${M.fibras.map(([n, o, p]) => `<li><span><b>${n}</b><small>${o}</small><small>${p}</small></span></li>`).join('')}</ul><p class="nota">Nenhum tapete limpa o ar de uma casa. Arejar todos os dias e aspirar todas as semanas faz mais. Um tapete novo pode cheirar: deixa-o a arejar uns dias antes de o pôr no quarto.</p></div>`;
+    const pinta = () => { const s = g(); $('[data-e]', el).innerHTML = [...l].sort((a, b) => s.includes(b.id) - s.includes(a.id)).map((e, i) => `<a class="esp-c" href="#casa-espacos-${e.id}"><img src="imagens/casa/${e.f[0][0]}.webp" alt="" width="1062" height="708" ${i > 3 ? 'loading="lazy"' : ''}><b>${e.nome}${s.includes(e.id) ? ' ' + ic('certo') : ''}</b><small>${e.ideia}</small></a>`).join(''); };
+    pinta(); M.quando('estado/espacos', pinta); return;
+  }
+  el.innerHTML = `<a class="lig" href="#casa-espacos">${ic('esq')} Todas as divisões</a><div class="duas l"><div class="pilha">${x.f.map(foto).join('')}</div><div class="cartao"><h2>${x.nome}</h2><p class="grande">${x.ideia}</p><dl class="esp-d">${[['Para o corpo', x.corpo], ['Para a cabeça', x.mente], ['No dia-a-dia', x.uso], ['Fácil de mudar', x.muda], ['No chão', x.tapete]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><h3>Por onde começar</h3><p>${x.passo}</p><div class="acoes"><button class="bt cheio" data-tarefa>${ic('mais')} Pôr nas tarefas</button><button class="bt" data-g></button></div></div></div>`;
+  const b = $('[data-g]', el), pb = () => { const s = g().includes(x.id); b.setAttribute('aria-pressed', s); b.innerHTML = s ? ic('certo') + ' Guardada' : 'Guardar'; };
+  b.onclick = () => { const s = g(); M.poe('estado/espacos', s.includes(x.id) ? s.filter(y => y !== x.id) : [...s, x.id]); };
+  pb(); M.quando('estado/espacos', pb);
+  $('[data-tarefa]', el).onclick = () => { if (lar('tarefa').some(t => t.nome === x.passo && !t.fim)) return M.avisa('Já está nas tarefas.'); M.poeItem({tipo: 'lar', lista: 'tarefa', nome: x.passo, zona: {quarto: 'Quarto', cozinha: 'Cozinha', banho: 'Casa de banho', sala: 'Sala', varanda: 'Lá fora'}[x.id] || 'Casa toda', cada: 0, prox: M.iso()}); M.avisa('Está nas tarefas de hoje.'); };
+}
 
 function hoje(el) {
   el.innerHTML = '<div class="duas l"><div class="cartao" data-t></div><div class="pilha"><div class="cartao" data-c></div><div class="cartao" data-k></div><div class="cartao" data-g></div></div></div>';
@@ -108,5 +124,6 @@ function separador(el, v) {
   if (t) $('[data-ideias]', el).onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const [n, z, c] = IDEIAS[b.dataset.i]; M.poeItem({tipo: 'lar', lista: 'tarefa', nome: n, zona: z, cada: c, prox: M.iso(M.mais(new Date(), lar('tarefa').length % Math.min(c, 7)))}); };
 }
 
+M.indice.push(() => M.espacos.map(x => ({t: x.nome, s: 'Espaços da casa', h: '#casa-espacos-' + x.id, m: 'casa'})));
 M.indice.push(() => M.itens('lar').filter(x => !x.fim).map(x => ({t: x.nome, s: {tarefa: 'Tarefa da casa', conta: 'Conta', arranjo: 'Arranjo', garantia: 'Garantia'}[x.lista], h: '#casa-' + x.lista + 's', m: 'casa'})));
 })();

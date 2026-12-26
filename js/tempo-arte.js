@@ -334,6 +334,8 @@ function prepara(tela, w, h) {
   return c;
 }
 M.arteTempo = {
+  /* a cor que continua a aguarela para fora dela */
+  chao: groundOf,
   /* paisagem do cartão, com o lado esquerdo calmo para as palavras */
   cena(tela, w, h, d) {
     const c = prepara(tela, w, h), b = h - 40;

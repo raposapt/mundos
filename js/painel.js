@@ -5,8 +5,6 @@ const reduz = matchMedia('(prefers-reduced-motion: reduce)');
 let actual = null; /* mundo aberto */
 
 /* ---------- a fachada ---------- */
-const bandeira = () => { const t = M.agoraMin(), k = Math.min(Math.max((t - 360) / 1080, 0), 1), a = Math.PI * (1 - k), x = 100 + 72 * Math.cos(a), y = 96 - 72 * Math.sin(a);
-  return `<svg class="bandeira" viewBox="0 0 200 100" aria-hidden="true"><path d="M4 98A96 96 0 0 1 196 98Z" class="v"/>${Array.from({length: 9}, (_, i) => { const b = Math.PI * i / 8; return `<path d="M${100 + 30 * Math.cos(b)} ${98 - 30 * Math.sin(b)}L${100 + 95 * Math.cos(b)} ${98 - 95 * Math.sin(b)}" class="f"/>`; }).join('')}<path d="M70 98A30 30 0 0 1 130 98" class="f"/><path d="M4 98A96 96 0 0 1 196 98" class="f g"/><circle cx="${x}" cy="${y}" r="11" class="sol"/></svg>`; };
 const linha = b => { const m = M.mundo(b.m), t = M.agoraMin(), passou = b.f <= t, h = A.rota(b);
   return `<li class="${b.feito ? 'feito' : passou ? 'passou' : b.i <= t ? 'ja' : ''}" style="--c:${m?.c || '#8a8577'}"><time>${M.hora(b.i)}</time><a ${h ? `href="${esc(h)}"` : ''} ${h.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}><b>${esc(b.t)}</b><small>${m ? esc(m.nome) : esc(b.cal || 'Livre')} · ${M.duracao(b.f - b.i)}${b.n ? ' · ' + esc(b.n) : ''}</small></a><button class="vis" data-k="${esc(b.k)}" aria-pressed="${!!b.feito}" aria-label="Marcar ${esc(b.t)} como feito">${ic('certo')}</button><button class="mais-b" data-op="${esc(b.k)}" aria-label="Opções de ${esc(b.t)}">⋯</button></li>`; };
 /* brief da manhã: escrito todos os dias úteis pela tarefa agendada do Claude em estado/brief */
@@ -71,11 +69,11 @@ function encaixa() {
 function janela(m, luz, agora) { const p = M.pos(m.id), s = p?.t || m.sub;
   return `<a class="janela${luz.has(m.id) ? ' acesa' : ''}${agora === m.id ? ' agora' : ''}" href="#${m.id}" data-m="${m.id}" style="${M.cores(m)}"><span class="vidro"><svg preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></span><span class="placa"><b>${esc(m.nome)}</b><small>${esc(s)}</small></span></a>`; }
 function painel(el) {
-  el.innerHTML = `<div class="parede"><section class="porta" aria-label="Agenda de hoje"><div class="p-topo"><div data-ban></div><div class="p-hora"><div class="p-rel"></div><div class="tempo" role="group" aria-label="Tempo nas tuas cidades"></div></div></div><section class="t-prev" aria-label="Previsão do tempo"></section><div class="p-resto"></div></section><section class="fachada" aria-label="Todos os mundos"><header class="cornija"><h1 class="oculto">Todos os mundos</h1><p data-luz></p></header><div class="janelas"></div></section></div>`;
+  el.innerHTML = `<div class="parede"><section class="faixa" aria-label="Hora e tempo"><div class="p-rel"></div><div class="tempo" role="group" aria-label="Tempo nas tuas cidades"></div></section><section class="porta" aria-label="Agenda de hoje"><div class="p-resto"></div></section><section class="fachada" aria-label="Todos os mundos"><header class="cornija"><h1 class="oculto">Todos os mundos</h1><p data-luz></p></header><div class="janelas"></div></section></div>`;
   const pt = $('.porta', el), js = $('.janelas', el);
   const resto = $('.p-resto', pt);
   /* a hora e a agenda refazem-se de 20 em 20 segundos; o tempo, ao lado da hora, fica quieto para não perder o deslize */
-  const relogio = () => { $('[data-ban]', pt).innerHTML = bandeira(); $('.p-rel', pt).innerHTML = `<b>${M.hora(Math.floor(M.agoraMin()))}</b><span>${M.porExtenso(new Date()).replace(', ', ',<br>')}</span>`; };
+  const relogio = () => { $('.p-rel', el).innerHTML = `<b>${M.hora(Math.floor(M.agoraMin()))}</b><span>${M.porExtenso(new Date()).replace(', ', ', <br>')}</span>`; };
   const pinta = () => { relogio(); const y = $('.p-lista', pt)?.scrollTop || 0; resto.innerHTML = porta(); const l = $('.p-lista', pt); l.scrollTop = y; };
   const vidros = () => { const luz = A.acesos(), ag = A.agora().actual?.m; js.innerHTML = M.todos().map(m => janela(m, luz, ag)).join('') + `<button class="janela nova" data-novo-mundo><span class="vidro"><svg preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></span><span class="placa"><b>Novo mundo</b><small>O que te faltar</small></span></button>`;
     $$('.janela', js).forEach(j => M.pintaCena($('svg', j), j.dataset.m ? (j.dataset.m[0] === 'x' ? 'meu' : j.dataset.m) : 'novo')); luzes(); };

@@ -55,6 +55,9 @@ function porDias(c, pts) {
 }
 const deLista = (t, n) => { for (const [v, ks] of t) if (ks.includes(n)) return v; return 3; };
 const naHora = t => Math.floor(t / H) * H;
+const inicio = (t, z) => Math.floor(meioDia(t, z) / 6e4) * 6e4 - 12 * H; /* a meia-noite de hoje nessa cidade */
+/* há serviços que só dão as horas que faltam: as de hoje que já passaram ficam da leitura anterior, se era do mesmo sítio */
+const comAntes = (h, c, z) => { const x = dados?.c[c.id]; if (!x || x.z !== z || !h.length || (x.la ?? c.lat) !== c.lat) return h; return [...x.h.filter(p => p.em >= inicio(Date.now(), z) && p.em < h[0].em), ...h]; };
 /* cada serviço devolve, por cidade, {n: agora, h: horas, d: dias}, com t em °C e c em código da OMM; u (UV) se o tiver */
 const SERV = {
   om: {nome: 'Open-Meteo', url: 'https://open-meteo.com/', vale: 30, mes: 3e5, nota: 'Sem conta. Junta os melhores modelos de cada zona.', async le(cs) {
@@ -109,13 +112,13 @@ Em "ceu" usa só uma destas: ${Object.keys(CEU).join(', ')}. Confirma que as dat
   const n = (v, a, b) => typeof v === 'number' && v >= a && v <= b ? v : null, l = v => Array.isArray(v) ? v.filter(y => y && /^\d{4}-\d\d-\d\d$/.test(y.dia)) : [], ceu = v => CEU[String(v).toLowerCase()];
   let z = c0.z; if (!z) try { new Intl.DateTimeFormat('pt-PT', {timeZone: x.fuso}); z = x.fuso; } catch {} z = z || Intl.DateTimeFormat().resolvedOptions().timeZone;
   const c = {...c0, z, lat: c0.lat ?? n(x?.lat, -90, 90) ?? 38.72, lon: c0.lon ?? n(x?.lon, -180, 180) ?? -9.14}, unico = v => [...new Map(v.map(y => [y.em, y])).values()].sort((a, b) => a.em - b.em);
-  const h = unico(l(x?.horas).filter(y => Number.isInteger(y.h) && y.h >= 0 && y.h < 24 && n(y.t, -60, 60) != null && ceu(y.ceu) != null).map(y => { const em = instante(y.dia, y.h, z); return {em, t: y.t, c: ceu(y.ceu), d: +claro(c, em), u: n(y.uv, 0, 20)}; }).filter(y => y.em > agora - H && y.em < +agora + 32 * H));
+  const h = unico(l(x?.horas).filter(y => Number.isInteger(y.h) && y.h >= 0 && y.h < 24 && n(y.t, -60, 60) != null && ceu(y.ceu) != null).map(y => { const em = instante(y.dia, y.h, z); return {em, t: y.t, c: ceu(y.ceu), d: +claro(c, em), u: n(y.uv, 0, 20)}; }).filter(y => y.em >= inicio(+agora, z) && y.em < +agora + 32 * H));
   const d = unico(l(x?.dias).filter(y => n(y.min, -60, 60) != null && n(y.max, -60, 60) != null && y.min <= y.max && ceu(y.ceu) != null).map(y => { const em = instante(y.dia, 12, z); return {em, c: ceu(y.ceu), hi: y.max, lo: y.min, u: n(y.uv, 0, 20), ...sol(c, em)}; }).filter(y => y.em > agora - 24 * H && y.em < +agora + 8 * 24 * H));
   /* ao fim do dia, muitas páginas já não dão o de hoje: faz-se com as horas que lhe restam */
-  const hj = diaEm(+agora, z), restam = h.filter(y => diaEm(y.em, z) === hj); if (restam.length && !d.some(y => diaEm(y.em, z) === hj)) { const [y] = porDias(c, restam); d.unshift({...y, u: null, ...sol(c, y.em)}); }
-  if (h.length < 6 && d.length < 3) throw {pt: `Não encontrei a previsão para ${c.nome}.`};
+  const hj = diaEm(+agora, z), restam = h.filter(y => y.em > agora - H && diaEm(y.em, z) === hj); if (restam.length && !d.some(y => diaEm(y.em, z) === hj)) { const [y] = porDias(c, restam); d.unshift({...y, u: null, ...sol(c, y.em)}); }
+  if (h.filter(y => y.em > agora - H).length < 6 && d.length < 3) throw {pt: `Não encontrei a previsão para ${c.nome}.`};
   const ar = Object.fromEntries(Object.keys(IQAR).map(k => [k, n(x?.ar?.[k], 0, 2000)])), i = iqar(ar);
-  dados = {cidade: c0.nome, em: +agora, fonte: /^https:\/\//.test(x.fonte || '') ? x.fonte : '', c: {casa: {z, n: null, h, d, a: i == null ? null : {...ar, i, em: +agora}}}};
+  dados = {cidade: c0.nome, em: +agora, fonte: /^https:\/\//.test(x.fonte || '') ? x.fonte : '', c: {casa: {z, n: null, h: dados?.cidade === c0.nome ? comAntes(h, c0, z) : h, d, a: i == null ? null : {...ar, i, em: +agora}}}};
   M.poe('estado/previsao', dados);
 }
 async function carrega() {
@@ -130,8 +133,8 @@ async function carrega() {
   dados = {f, quer: q, porque: porque.join(' '), em: agora, c: Object.fromEntries(cs.map((c0, i) => {
     const x = r[i], y = ar[i], a = y?.current, z = x.z || c0.z || y?.timezone, c = {...c0, z}, us = new Map((y?.hourly?.time || []).map((t, k) => [t * 1000, y.hourly.uv_index?.[k]]));
     const uh = t => um(us.get(naHora(t))), ud = em => { const l = [...us].filter(([t, u]) => u != null && Math.abs(t - em) <= 12 * H).map(p => p[1]); return l.length ? Math.max(...l) : null; };
-    return [c.id, {z, n: {...x.n, d: x.n.d ?? +claro(c, agora), u: um(x.n.u) ?? uh(agora)},
-      h: x.h.filter(p => p.t != null && p.em > agora - H && p.em < agora + 32 * H).map(p => ({em: p.em, t: p.t, c: p.c, d: p.d ?? +claro(c, p.em), u: um(p.u) ?? uh(p.em)})),
+    return [c.id, {z, la: c0.lat, n: {...x.n, d: x.n.d ?? +claro(c, agora), u: um(x.n.u) ?? uh(agora)},
+      h: comAntes(x.h.filter(p => p.t != null && p.em >= inicio(agora, z) && p.em < agora + 32 * H).map(p => ({em: p.em, t: p.t, c: p.c, d: p.d ?? +claro(c, p.em), u: um(p.u) ?? uh(p.em)})), c0, z),
       d: x.d.filter(d => d.hi != null).map(d => ({...(d.n === undefined || d.p === undefined ? {...d, ...sol(c, d.em)} : d), u: um(d.u) ?? ud(d.em)})),
       a: a && a.european_aqi != null ? {em: a.time * 1000, i: a.european_aqi, pm25: a.pm2_5, pm10: a.pm10, o3: a.ozone, no2: a.nitrogen_dioxide} : null}];
   }))};
@@ -148,7 +151,7 @@ function ve(id) {
   /* a pesquisa pode não trazer a hora actual: então t fica nulo, e mostra-se só o dia */
   const n = (t - dados.em < H && x.n) || h || {t: null, c: hoje.c, d: 1}, junto = n.t == null ? [] : [n.t];
   const fase = perto(hoje.n) ? 'dawn' : perto(hoje.p) ? 'dusk' : (sol ? t >= hoje.n && t < hoje.p : n.d) ? 'day' : 'night', k = cod(n.c);
-  return {z: x.z, t: n.t, uv: n.u, uvMax: hoje.u, hi: Math.max(hoje.hi, ...junto), lo: Math.min(hoje.lo, ...junto), parc: hoje.parc, c: hoje.c, fase, tipo: k[1], ceu: fase !== 'night' && k[3] || k[2], ar: x.a && t - x.a.em < (DENTRO ? 12 : 4) * H ? x.a : null, horas: x.h.filter(q => q.em > t), dias: x.d.filter(q => q.em > hoje.em)};
+  return {z: x.z, t: n.t, uv: n.u, uvMax: hoje.u, hi: Math.max(hoje.hi, ...junto), lo: Math.min(hoje.lo, ...junto), parc: hoje.parc, c: hoje.c, fase, tipo: k[1], ceu: fase !== 'night' && k[3] || k[2], ar: x.a && t - x.a.em < (DENTRO ? 12 : 4) * H ? x.a : null, todas: x.h.filter(q => q.em >= inicio(t, x.z)), horas: x.h.filter(q => q.em > t), dias: x.d.filter(q => q.em > hoje.em)};
 }
 
 /* a previsão de hoje para uma cidade escrita à mão, para o conselheiro da roupa: {min, max, resumo, fonte}. Usa os mesmos serviços, pela mesma ordem */
@@ -167,8 +170,8 @@ const telas = {}; /* o último desenho de cada cidade: voltar ao painel não o r
 const ponto = (n, v, e) => v == null ? '' : `<span style="--e:${e(v)[2]}">${n} ${Math.round(v)}</span>`;
 function cartao(c) {
   const v = ve(c.id);
-  if (!v) return `<span class="t-q vazio"><b>${esc(c.nome)}</b><i>–</i><em>${falhou ? (semChave ? 'Falta a tua chave' : 'Sem ligação. Repetir') : 'A ler o céu…'}</em></span>`;
-  return `<span class="t-q${v.fase === 'night' ? ' noite' : ''}"><b>${esc(c.nome)}</b><i>${g(v.t ?? v.hi)}<sup>C</sup></i>${v.t == null ? '<em>Máxima de hoje</em>' : ''}<span class="t-x">${esc(v.ceu)}, ${v.parc ? 'até' : 'máxima'} ${g(v.hi)}, mínima ${g(v.lo)}</span><span class="t-m">${ponto('UV', v.uv, uvDe)}${ponto('Ar', v.ar?.i, arDe)}</span></span>`;
+  if (!v) return `<span class="t-q vazio"><b>${esc(c.nome)}</b><i>–</i><em>${falhou ? (semChave ? 'Falta a tua chave' : DENTRO ? 'Sem previsão' : 'Sem ligação. Repetir') : 'A ler o céu…'}</em></span>`;
+  return `<span class="t-q${v.fase === 'night' ? ' noite' : ''}"><b>${esc(c.nome)}</b><i>${g(v.t ?? v.hi)}<sup>C</sup></i>${v.t == null ? '<em>Máxima de hoje</em>' : ''}<span class="t-x">${esc(v.ceu)}, ${v.parc ? 'até' : 'máxima'} ${g(v.hi)}, mínima ${g(v.lo)}</span><span class="t-m">${ponto('UV', v.uv, uvDe)}</span></span>`;
 }
 const resumo = (c, v) => v ? `${c.nome}: ${v.t == null ? 'máxima de ' + g(v.hi) : g(v.t)}C, ${v.ceu.toLowerCase()}${v.uv == null ? '' : `, índice UV ${Math.round(v.uv)}, ${uvDe(v.uv)[1].toLowerCase()}`}${v.ar ? `, qualidade do ar ${Math.round(v.ar.i)}, ${arDe(v.ar.i)[1].toLowerCase()}` : ''}. Abrir` : `${c.nome}: ${falhou ? (semChave ? 'falta a tua chave, abrir as opções' : 'sem ligação, tentar outra vez') : 'a ler'}`;
 function desenha(bt) {
@@ -177,7 +180,7 @@ function desenha(bt) {
   if (telas[id]?.k !== k) { const t = document.createElement('canvas'); t.setAttribute('aria-hidden', 'true'); try { M.arteTempo.cena(t, w, h, {phase: v.fase, kind: v.tipo}); } catch (e) { return console.warn('aguarela', e); } telas[id] = {k, t}; }
   q.prepend(telas[id].t);
 }
-/* ---------- a previsão por baixo da tira, sempre à vista: as próximas horas, os próximos dias e o ar de hoje ---------- */
+/* ---------- a previsão, no mesmo cartão: as horas, quatro de cada vez, os dias e o ar de hoje ---------- */
 const uvSob = u => u == null ? '<span class="t-u nada">UV –</span>' : `<span class="t-u" style="--e:${uvDe(u)[2]}">UV ${Math.round(u)}</span>`;
 const sinalDe = (c, noite) => `<canvas data-s="${cod(c)[1]}" ${noite ? 'data-noite' : ''} role="img" aria-label="${cod(c)[2]}" title="${cod(c)[2]}"></canvas>`;
 const POLUENTES = [['PM2,5', 'pm25'], ['PM10', 'pm10'], ['Ozono', 'o3'], ['NO₂', 'no2']];
@@ -187,20 +190,27 @@ function previsao(c) {
   const v = ve(c.id), mudar = DENTRO ? '<button class="lig" data-gere>Mudar cidade</button>' : '';
   if (!v) return DENTRO ? `<p class="t-pn" role="status">${falhou ? `${esc(falhaPt || 'Não consegui ler a previsão.')} <button class="lig" data-outra>Tentar outra vez</button>` : `A procurar a previsão para ${esc(c.nome)}…`} ${mudar}</p>` : '';
   const dias = [{c: v.c, hi: v.hi, lo: v.lo, u: v.uvMax, hoje: 1}, ...v.dias.slice(0, 6)], a = v.ar, nome = x => fmt(v.z, {weekday: 'long'}).format(x.em);
-  return `<h3>${esc(c.nome)}, próximas horas</h3>${v.horas.length ? `<ol class="t-ph" tabindex="0" aria-label="Próximas horas">${v.horas.slice(0, 12).map(x => `<li><time>${horaEm(x.em, v.z).slice(0, 2)}h</time>${sinalDe(x.c, !x.d)}<b>${g(x.t)}</b>${uvSob(x.u)}</li>`).join('')}</ol>` : '<p class="t-pn">Desta vez não encontrei a previsão hora a hora.</p>'}
-  <h3>Próximos dias <small>máxima, mínima e UV máximo</small></h3><ol class="t-pd" style="--n:${dias.length}">${dias.map(x => `<li><span ${x.hoje ? '' : `aria-label="${esc(nome(x))}"`}>${x.hoje ? 'Hoje' : esc(nome(x).slice(0, 3))}</span>${sinalDe(x.c)}<b>${g(x.hi)}</b><span class="t-lo">${g(x.lo)}</span>${uvSob(x.u)}</li>`).join('')}</ol>
-  ${a ? `<h3>Ar hoje: <span class="t-ar" style="--e:${arDe(a.i)[2]}">${arDe(a.i)[1].toLowerCase()}</span> <small>índice ${Math.round(a.i)}, partículas e gases em µg/m³</small></h3><dl class="t-pa">${POLUENTES.map(([n, k]) => `<div><dt>${n}</dt><dd>${num(a[k])}</dd></div>`).join('')}</dl>` : '<p class="t-pn">Sem dados do ar neste momento.</p>'}
+  const agora = Date.now(), hora = x => { const h = horaEm(x.em, v.z).slice(0, 2) + 'h'; return h === '00h' && x.em > agora ? `${esc(nome(x).slice(0, 3))} 00h` : h; };
+  return `${v.horas.length ? `<div class="t-hs"><button data-h="-1" aria-label="Horas anteriores">${M.ic('esq')}</button><ol class="t-ph" tabindex="0" aria-label="Tempo hora a hora">${v.todas.map(x => `<li data-em="${x.em}"${x.em <= agora ? ' class="foi"' : ''}><time>${x.em <= agora && agora < x.em + H ? 'Agora' : hora(x)}</time>${sinalDe(x.c, !x.d)}<b>${g(x.t)}</b>${uvSob(x.u)}</li>`).join('')}</ol><button data-h="1" aria-label="Horas seguintes">${M.ic('dir')}</button></div>` : '<p class="t-pn">Desta vez não encontrei a previsão hora a hora.</p>'}
+  <ol class="t-pd" style="--n:${dias.length}" aria-label="Próximos dias: máxima, mínima e UV máximo">${dias.map(x => `<li><span ${x.hoje ? '' : `aria-label="${esc(nome(x))}"`}>${x.hoje ? 'Hoje' : esc(nome(x).slice(0, 3))}</span>${sinalDe(x.c)}<span class="t-mm"><b>${g(x.hi)}</b> <span class="t-lo">${g(x.lo)}</span></span>${uvSob(x.u)}</li>`).join('')}</ol>
+  ${a ? `<p class="t-pa" title="Partículas e gases em µg/m³"><span class="t-ar" style="--e:${arDe(a.i)[2]}">Ar <b>${arDe(a.i)[1].toLowerCase()}</b> ${Math.round(a.i)}</span>${POLUENTES.map(([n, k]) => `<span>${n} <b>${num(a[k])}</b></span>`).join('')}<small>µg/m³</small></p>` : '<p class="t-pn">Sem dados do ar neste momento.</p>'}
   ${DENTRO ? `<p class="t-pn">${dados.fonte ? `<a href="${esc(dados.fonte)}" target="_blank" rel="noopener">Fonte</a>, lida` : 'Lida'} às ${horaEm(dados.em, undefined)}. ${mudar}</p>` : ''}`;
 }
 let mostra = null; /* leva a tira a uma cidade escolhida na folha */
 M.tempo = el => { let fim = monta(el); const outra = () => { fim(); fim = monta(el); }; M.quando(DENTRO ? 'estado/previsao' : 'estado/tempo', outra); if (DENTRO) { let c = lista()[0].nome; M.quando('estado/geral', () => { if (lista()[0].nome !== c) { c = CIDADES[0].nome; falhou = false; outra(); } }); } M.aoSair(() => fim()); };
 function monta(el) {
   lista(); if (DENTRO) dados = M.le('estado/previsao', null); let cid = '', vivo = true; try { cid = localStorage.getItem(KC) || cid; } catch {} if (!CIDADES.some(c => c.id === cid)) cid = CIDADES[0].id;
-  el.innerHTML = `<div class="t-r">${CIDADES.map(c => `<button class="t-c" data-c="${esc(c.id)}"></button>`).join('')}</div><button class="t-s" data-p="-1" aria-label="Cidade anterior">${M.ic('esq')}</button><button class="t-s" data-p="1" aria-label="Cidade seguinte">${M.ic('dir')}</button><div class="t-pts${CIDADES.length > 9 ? ' mtas' : ''}" aria-hidden="true">${CIDADES.map(() => '<i></i>').join('')}</div>`;
+  el.innerHTML = `<div class="t-w"><div class="t-ag"><div class="t-r">${CIDADES.map(c => `<button class="t-c" data-c="${esc(c.id)}"></button>`).join('')}</div><button class="t-s" data-p="-1" aria-label="Cidade anterior">${M.ic('esq')}</button><button class="t-s" data-p="1" aria-label="Cidade seguinte">${M.ic('dir')}</button><div class="t-pts${CIDADES.length > 9 ? ' mtas' : ''}" aria-hidden="true">${CIDADES.map(() => '<i></i>').join('')}</div></div><div class="t-prev"></div></div>`;
   const r = $('.t-r', el), bts = $$('.t-c', el), pts = $$('.t-pts i', el), n = () => CIDADES.findIndex(c => c.id === cid);
-  const pv = $('.t-prev', el.closest('.porta')); let feita = '', deQuem = '';
-  const prev = () => { if (!pv) return; const h = previsao(CIDADES[n()]); if (h === feita) return; const x = deQuem === cid ? $('.t-ph', pv)?.scrollLeft || 0 : 0; feita = h; deQuem = cid; pv.innerHTML = h; $$('canvas', pv).forEach(t => poeSinal(t, 30)); const o = $('.t-ph', pv); if (o) o.scrollLeft = x; };
-  if (pv) pv.onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('gere' in b.dataset) abreGere(); else { falhou = false; pinta(); actualiza().then(pinta); } };
+  const w = $('.t-w', el), pv = $('.t-prev', el), suave = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'; let feita = '', deQuem = '', olha = 0;
+  /* as horas: abre na hora seguinte, e fica onde a pessoa as deixou enquanto a cidade for a mesma */
+  const horas = () => { const o = $('.t-ph', pv), l = o ? [...o.children] : [], larg = l[0]?.getBoundingClientRect().width || 1; return {o, l, larg, i: o ? Math.round(o.scrollLeft / larg) : 0, ini: Math.max(0, l.findIndex(x => +x.dataset.em > Date.now()))}; };
+  const setas = () => { const {o} = horas(); if (!o) return; const [a, b] = $$('[data-h]', pv); a.disabled = o.scrollLeft < 4; b.disabled = o.scrollLeft > o.scrollWidth - o.clientWidth - 4; };
+  const poeHoras = () => { const {o, l, larg, ini} = horas(); if (!o) return; const k = olha ? l.findIndex(x => +x.dataset.em === olha) : -1; o.scrollTo({left: (k < 0 ? ini : k) * larg, behavior: 'instant'}); setas(); };
+  const andaHoras = p => { const {o, larg, i} = horas(); o.scrollTo({left: Math.max(0, i + p * 4) * larg, behavior: suave()}); };
+  const prev = () => { const c = CIDADES[n()], v = ve(c.id), h = previsao(c); if (deQuem !== cid) olha = 0; w.classList.toggle('noite', v?.fase === 'night'); w.classList.toggle('so', !h); w.style.backgroundColor = v ? M.arteTempo.chao({phase: v.fase, kind: v.tipo}) : ''; if (h === feita && deQuem === cid) return; feita = h; deQuem = cid;
+    const foco = pv.contains(document.activeElement) && document.activeElement.dataset.h; pv.innerHTML = h; $$('canvas', pv).forEach(t => poeSinal(t, 32)); poeHoras(); if (foco) $(`[data-h="${foco}"]`, pv)?.focus({preventScroll: true});
+    let th; const o = $('.t-ph', pv); if (o) o.onscroll = () => { setas(); clearTimeout(th); th = setTimeout(() => { if (!vivo || !o.isConnected) return; const {l, i, ini} = horas(); olha = i === ini ? 0 : +l[i]?.dataset.em || 0; }, 120); }; };
   const sel = id => { cid = id; const i = n(); pts.forEach((p, k) => p.classList.toggle('sel', k === i)); bts.forEach((b, k) => { b.tabIndex = k === i ? 0 : -1; }); try { localStorage.setItem(KC, id); } catch {} prev(); };
   const vai = (id, suave) => r.scrollTo({left: CIDADES.findIndex(c => c.id === id) * r.clientWidth, behavior: suave && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant'});
   let fila = 0; const pinta = () => {
@@ -214,8 +224,9 @@ function monta(el) {
   let ts, preso = 0; r.addEventListener('scroll', () => { clearTimeout(ts); ts = setTimeout(() => { if (Date.now() < preso || !r.clientWidth) return; sel(CIDADES[Math.min(Math.max(Math.round(r.scrollLeft / r.clientWidth), 0), CIDADES.length - 1)].id); }, 90); }, {passive: true});
   const escolhe = (id, suave) => { preso = Date.now() + 900; sel(id); vai(id, suave); }; mostra = id => vivo && escolhe(id);
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.p) return escolhe(CIDADES[(n() + +b.dataset.p + CIDADES.length) % CIDADES.length].id, true);
-    const c = CIDADES.find(x => x.id === b.dataset.c); if (ve(c.id)) detalhe(c); else if (falhou && semChave) abreGere(); else { falhou = false; pinta(); actualiza().then(pinta); } };
-  let tr; const tam = () => r.clientWidth + 'x' + r.clientHeight; let lw = tam(); const ro = new ResizeObserver(() => { if (tam() === lw) return; lw = tam(); preso = Date.now() + 400; vai(cid); clearTimeout(tr); tr = setTimeout(pinta, 150); }); ro.observe(r);
+    if (b.dataset.h) return andaHoras(+b.dataset.h); if ('gere' in b.dataset) return abreGere(); if ('outra' in b.dataset) { falhou = false; pinta(); return actualiza().then(pinta); }
+    const c = CIDADES.find(x => x.id === b.dataset.c); if (!c) return; if (ve(c.id)) detalhe(c); else if (falhou && semChave) abreGere(); else { falhou = false; pinta(); actualiza().then(pinta); } };
+  let tr; const tam = () => r.clientWidth + 'x' + r.clientHeight; let lw = tam(); const ro = new ResizeObserver(() => { if (tam() === lw) return; lw = tam(); preso = Date.now() + 400; vai(cid); poeHoras(); clearTimeout(tr); tr = setTimeout(pinta, 150); }); ro.observe(r);
   preso = Date.now() + 400; sel(cid); ve2(); vai(cid);
   const rel = setInterval(ve2, 6e4); document.addEventListener('visibilitychange', ve2);
   return () => { vivo = false; mostra = null; clearTimeout(ts); clearTimeout(tr); clearTimeout(espera); clearInterval(rel); ro.disconnect(); document.removeEventListener('visibilitychange', ve2); };

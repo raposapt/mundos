@@ -32,7 +32,7 @@ Tudo é opcional, e cada autorização só se pede quando se liga essa coisa.
 |---|---|---|
 | Calendários | Google (várias contas), Outlook e Hotmail (só ler), Nextcloud | todos juntos na mesma agenda, sem repetir compromissos |
 | Vendas da Vinted e da OLX | Gmail, Outlook e Hotmail (ler; arquivar, se quiseres) | o e-mail de cada loja |
-| Dados do Mundos | este aparelho, Google Drive (pasta escondida), Nextcloud, um repositório privado do GitHub | um por omissão, e outro para cada lista que quiseres (filmes, leitura, música, roupa, investigação, cozinha) |
+| Dados do Mundos | este aparelho, Google Drive (pasta escondida), Nextcloud, um repositório privado do GitHub | um por omissão, e outro para cada lista que quiseres (filmes, leitura, música, roupa, investigação, cozinha, casa) |
 | Ficheiros | Google Drive, Nextcloud | uma drive por tipo: partituras, música, artigos, livros |
 | Assistente | Gemini, OpenAI, Claude (com chave), OpenRouter (com login), Ollama | vários, um principal |
 | Artigos | Europe PMC, sem conta; Zotero, só de leitura | cada projecto com as suas colecções |
@@ -115,6 +115,15 @@ entrada a entrada. O ficheiro não leva o que já viste ou leste, nem as outras 
 A procura com capas usa a Wikidata e a Wikipédia para filmes e séries e a Open Library para livros, sem chaves. O código
 está em `js/listas.js`, `js/partilha.js` e `js/catalogo.js`.
 
+## Sugestões
+
+*Cinema → Sugestões* e *Leitura → Sugestões* mostram o que está com mais procura, para juntar com um toque. Sem chaves: os
+filmes e as séries são os artigos mais lidos da Wikipédia inglesa na véspera, com o nome em português da Wikidata; os livros são os
+mais procurados da semana na Open Library que têm edição em português. A lista é igual para toda a gente e renova-se uma vez
+por dia, no browser de cada um. *Por gostares de…* traz outros do mesmo realizador ou autor, e *Escolhidos para ti* pergunta
+ao assistente. O IMDb, o Rotten Tomatoes e a Wook não têm uma interface aberta sem chave: há ligação para o JustWatch e para
+a Wook. Dentro do Claude, é ele que procura na Web, no máximo uma vez por semana. O código está em `js/sugestoes.js`.
+
 ## Espectáculos e listas
 
 Um **espectáculo**, em Instrumentos ou em Voz e coro, é uma lista ordenada que aponta para as tuas
@@ -145,6 +154,13 @@ nunca se mexem. Nada se apaga, e cada uma pode voltar à caixa de entrada. Desta
 
 No site, o Gmail precisa da Gmail API activada no projecto da Google, e o Hotmail do registo no Microsoft Entra; a autorização abrange o correio todo, embora o
 Mundos só peça os e-mails destas duas lojas.
+
+## Casa
+
+Quatro listas: **tarefas** que se repetem, cada uma com o seu ritmo; **contas**, com a data do próximo pagamento;
+**arranjos** por fazer; e **garantias** do que se comprou. *Hoje* junta o que é para agora. Uma conta por débito
+directo passa sozinha para a data seguinte. A lista de compras é a mesma da Cozinha. O código está em
+`js/m-lar.js`, e cada linha é um registo `itens/lar-…`; `js/casa.js` é outra coisa, a casa dos dados.
 
 ## Filmes, livros, cozinha e vídeo
 
@@ -191,7 +207,7 @@ na casa que ela escolher. Quem publica o site não recebe, não guarda e não co
 não há servidor pelo meio, o browser fala directamente com cada serviço.
 
 Nas Definições há **Guardar cópia** e **Repor de um ficheiro**, para levares tudo de uma
-instalação para outra, e **Semana em .ics**, para pores os teus blocos em qualquer calendário.
+instalação para outra (repor junta o que falta, sem apagar nem repetir; também se pode pôr a cópia por cima), e **Semana em .ics**, para pores os teus blocos em qualquer calendário.
 
 ## Créditos
 

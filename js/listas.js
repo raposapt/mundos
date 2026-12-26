@@ -4,7 +4,7 @@
 const M = window.M, D = M.dossiers, {$, $$, esc, ic} = M, CLAUDE = !!window.claude?.use;
 const TIPOS = [['cinema', 'Filmes e séries'], ['leitura', 'Livros'], ['viagem', 'Música'], ['listas', 'Outra coisa']], COR = {c: '#1d4fa3', t: '#fff', p: '#edf3fc', n: '#0d1b36', a: '#1d4fa3'};
 /* capas só dos dois catálogos que o Mundos usa: uma lista partilhada não pode trazer imagens de outro sítio, que ficaria a saber quem a abre */
-M.capaBoa = u => typeof u === 'string' && u.length < 600 && /^https:\/\/(upload\.wikimedia\.org|covers\.openlibrary\.org)\/[^\s"'<>]+$/.test(u);
+M.capaBoa = u => typeof u === 'string' && u.length < 600 && /^https:\/\/((?:upload|thumb)\.wikimedia\.org|covers\.openlibrary\.org)\/[^\s"'<>]+$/.test(u);
 M.capa = u => !CLAUDE && M.capaBoa(u) ? `<img class="capa" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
 
 /* ---------- a página ---------- */

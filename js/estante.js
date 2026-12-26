@@ -78,9 +78,10 @@ E.lista = () => {
   return cache;
 };
 E.item = id => E.lista().find(x => x.id === id);
+E.fatias = l => Array.from({length: Math.ceil(l.length / FAT) || 1}, (_, i) => l.slice(i * FAT, (i + 1) * FAT));
 E.escreve = l => { /* só escreve o que mudou */
-  const antes = docs(), n = Math.ceil(l.length / FAT) || 1;
-  for (let i = 0; i < n; i++) { const p = l.slice(i * FAT, (i + 1) * FAT); if (JSON.stringify(antes[i]?.l) !== JSON.stringify(p)) M.poe(LX + i, {l: p}); }
+  const antes = docs(), f = E.fatias(l), n = f.length;
+  for (let i = 0; i < n; i++) { const p = f[i]; if (JSON.stringify(antes[i]?.l) !== JSON.stringify(p)) M.poe(LX + i, {l: p}); }
   for (let i = n; i < antes.length; i++) M.tira(LX + i);
 };
 /* índice dos livros: {id: [[título, página], …]}; o que está lá dentro também se procura */

@@ -7,12 +7,12 @@
 (() => {
 const M = window.M, L = M.lig; if (!L) return;
 const KC = 'mundos-casa', KH = 'mundos-casa-horas', KE = 'mundos-casas', KD = 'mundos-casa-dossiers', CASAS = 'estado/casas', ANO = 120 * 864e5;
-const LISTAS = [['filmes', 'Filmes e séries'], ['leitura', 'Leitura'], ['musica', 'Partituras e música'], ['roupa', 'Roupa e vendas'], ['investigacao', 'Investigação e artigos'], ['cozinha', 'Ementa e compras']], GRUPOS = ['resto', ...LISTAS.map(x => x[0])];
+const LISTAS = [['filmes', 'Filmes e séries'], ['leitura', 'Leitura'], ['musica', 'Partituras e música'], ['roupa', 'Roupa e vendas'], ['investigacao', 'Investigação e artigos'], ['cozinha', 'Ementa e compras'], ['lar', 'Tarefas e contas da casa']], GRUPOS = ['resto', ...LISTAS.map(x => x[0])];
 
 /* ---------- de que lista é cada registo, e em que fatia vive ---------- */
 /* decide-se pelo nome do registo, porque de um apagado só resta o nome. Os dossiers não o trazem no nome: guarda-se à parte. */
-const DE = [[/^itens\/filme-/, 'filmes'], [/^itens\/(risco-anexo-)?livro-/, 'leitura'], [/^itens\/(risco-anexo-)?artigo-|^itens\/(proj|projecto|tarefa|ideia|duvida)-/, 'investigacao'],
-  [/^itens\/(roupa|venda|novi)-/, 'roupa'], [/^estado\/(menu|marmitas|compras)$/, 'cozinha'], [/^estado\/(estante|estudio$)|^itens\/(risco|peca|musica|instrumento)-|^itens\/nota-coro$/, 'musica']];
+const DE = [[/^itens\/filme-/, 'filmes'], [/^itens\/((risco-anexo-)?livro|lv)-/, 'leitura'], [/^itens\/(risco-anexo-)?artigo-|^itens\/(proj|projecto|tarefa|ideia|duvida)-/, 'investigacao'],
+  [/^itens\/(roupa|venda|novi)-/, 'roupa'], [/^estado\/(menu|marmitas|compras)$/, 'cozinha'], [/^itens\/lar-/, 'lar'], [/^estado\/(estante|estudio$)|^itens\/(risco|peca|musica|instrumento)-|^itens\/nota-coro$/, 'musica']];
 const MUNDO = {cinema: 'filmes', leitura: 'leitura', instrumentos: 'musica', coro: 'musica', viagem: 'musica'}, dossiers = L.le(KD, {});
 const grupo = (p, v = M.le(p)) => {
   if (!p.startsWith('itens/dossier-')) return DE.find(x => x[0].test(p))?.[1] || 'resto';

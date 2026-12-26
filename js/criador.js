@@ -102,6 +102,15 @@ Cada bloco é um destes, e nada mais:
 {"peca":"perguntar","t":"título","prompt":"a instrução fixa dada ao Claude","dica":"placeholder","nota":"opcional","web":false}
 Regras: 1 a 4 separadores, 1 a 6 blocos cada. Português europeu com a ortografia antiga (acordo de 1945). Conteúdo concreto e utilizável, nada de exemplos vazios. Não inventes factos que não saibas; para conhecimento que muda, usa a peça "perguntar" com web:true.`;
 
+/* no site dita-se com o reconhecimento de voz do próprio browser, se o tiver: as mesmas funções que o Claude dá */
+const ditaBrowser = el => {
+  const R = !window.claude?.use && (window.SpeechRecognition || window.webkitSpeechRecognition); if (!R) return null; let r = null; const o = {}, estado = s => o.s?.({state: s});
+  return {onState: f => { o.s = f; }, onPartial: f => { o.p = f; }, onFinal: f => { o.f = f; }, stop: () => r?.stop(), start: () => new Promise((ok, mal) => {
+    r = new R(); r.lang = 'pt-PT'; r.continuous = true; r.interimResults = true; let v; r.onstart = () => { v = setInterval(() => el.isConnected || r?.abort(), 500); estado('listening'); ok(); }; /* a janela fechou-se: o microfone também */
+    r.onend = () => { clearInterval(v); r = null; estado('idle'); };
+    r.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') mal({code: /not-allowed/.test(e.error) ? 'not_granted' : e.error}); };
+    r.onresult = e => { let t = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i]; if (x.isFinal) o.f?.({text: x[0].transcript.trim()}); else t += x[0].transcript; } if (t) o.p?.({text: t}); }; r.start(); })};
+};
 M.pedeMundo = async (chaveExistente) => {
   const it = chaveExistente ? M.le('itens/' + chaveExistente, {}) : null, mudar = !!it?.spec;
   M.folha(mudar ? `Mudar «${it.nome}»` : 'Novo mundo', `<form class="form"><label>${mudar ? 'O que queres mudar ou acrescentar' : 'Descreve o mundo que queres, como se falasses comigo'}
@@ -111,7 +120,7 @@ M.pedeMundo = async (chaveExistente) => {
    <div data-pre hidden></div>`, (el, fecha) => {
     const ta = $('textarea', el), vb = $('[data-voz]', el), est = $('[data-e]', el);
     /* ditar, se o aparelho deixar */
-    M.usa('dictation').then(d => { if (!d) return; vb.hidden = false; let on = false;
+    M.usa('dictation').then(d => { d = d || ditaBrowser(el); if (!d) return; vb.hidden = false; let on = false;
       d.onState?.(({state}) => { on = state === 'listening'; vb.innerHTML = on ? `${M.ic('parar')} Parar` : `${M.ic('som')} Ditar`; });
       d.onPartial?.(({text}) => { ta.dataset.p = text; ta.value = (ta.dataset.base || '') + text; });
       d.onFinal?.(({text}) => { ta.dataset.base = ((ta.dataset.base || '') + ' ' + text).trim() + ' '; ta.value = ta.dataset.base; });

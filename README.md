@@ -32,7 +32,7 @@ Tudo é opcional, e cada autorização só se pede quando se liga essa coisa.
 |---|---|---|
 | Calendários | Google (várias contas), Outlook e Hotmail (só ler), Nextcloud | todos juntos na mesma agenda, sem repetir compromissos |
 | Vendas da Vinted e da OLX | Gmail, Outlook e Hotmail (ler; arquivar, se quiseres) | o e-mail de cada loja |
-| Dados do Mundos | este aparelho, Google Drive (pasta escondida), Nextcloud, um repositório privado do GitHub | um por omissão, e outro para cada lista que quiseres (filmes, leitura, música, roupa, investigação, cozinha) |
+| Dados do Mundos | este aparelho, Google Drive (pasta escondida), Nextcloud, um repositório privado do GitHub | um por omissão, e outro para cada lista que quiseres (filmes, leitura, música, roupa, investigação, cozinha, casa) |
 | Ficheiros | Google Drive, Nextcloud | uma drive por tipo: partituras, música, artigos, livros |
 | Assistente | Gemini, OpenAI, Claude (com chave), OpenRouter (com login), Ollama | vários, um principal |
 | Artigos | Europe PMC, sem conta; Zotero, só de leitura | cada projecto com as suas colecções |
@@ -142,6 +142,13 @@ nunca se mexem. Nada se apaga, e cada uma pode voltar à caixa de entrada. Desta
 
 No site, o Gmail precisa da Gmail API activada no projecto da Google, e o Hotmail do registo no Microsoft Entra; a autorização abrange o correio todo, embora o
 Mundos só peça os e-mails destas duas lojas.
+
+## Casa
+
+Quatro listas: **tarefas** que se repetem, cada uma com o seu ritmo; **contas**, com a data do próximo pagamento;
+**arranjos** por fazer; e **garantias** do que se comprou. *Hoje* junta o que é para agora. Uma conta por débito
+directo passa sozinha para a data seguinte. A lista de compras é a mesma da Cozinha. O código está em
+`js/m-lar.js`, e cada linha é um registo `itens/lar-…`; `js/casa.js` é outra coisa, a casa dos dados.
 
 ## Filmes, livros, cozinha e vídeo
 

@@ -30,10 +30,10 @@ async function ecra() {
   await Promise.all([0, 1, 2].map(async () => { for (let l; l = lotes.shift();) try { const q = (await C.wiki('en.wikipedia.org', {action: 'query', redirects: '1', prop: 'pageprops|pageimages', ppprop: 'wikibase_item|wikibase-shortdesc', piprop: 'thumbnail', pithumbsize: '250', pilicense: 'any', pilimit: '50', titles: l.join('|')})).query || {}; bons++; for (const p of q.pages || []) pag[p.title] = p; for (const r of q.redirects || []) if (pag[r.to]) pag[r.from] = pag[r.to]; } catch (e) { erro = e; } }));
   if (bons < total / 2) throw erro;
   const vistos = new Set(), conta = {}, l = [];
-  for (const n of nomes) { const p = pag[n], pp = p?.pageprops || {}, q = pp.wikibase_item, e = oQueE(p?.title || '', pp['wikibase-shortdesc']); if (!e || !q || vistos.has(q)) continue; vistos.add(q); l.push({q, ...e, capa: p.thumbnail?.source}); }
+  for (const n of nomes) { const p = pag[n], pp = p?.pageprops || {}, q = pp.wikibase_item, e = oQueE(p?.title || '', pp['wikibase-shortdesc']); if (!e || !q || vistos.has(q)) continue; vistos.add(q); l.push({q, ...e, capa: p.thumbnail?.source.split('?')[0]}); }
   /* só fica o que tem nome em português: é também o que separa o que corre mundo do que só se vê num país */
   const pt = {}; for (let i = 0; i < Math.min(l.length, 200); i += 50) Object.assign(pt, (await C.wiki('www.wikidata.org', {action: 'wbgetentities', props: 'labels', languages: 'pt', ids: l.slice(i, i + 50).map(x => x.q).join('|')})).entities);
-  return l.map(x => ({...x, n: pt[x.q]?.labels?.pt?.value})).filter(x => x.n && (!x.quem || (conta[x.quem] = (conta[x.quem] || 0) + 1) <= 2))   /* a morte de um realizador enche o dia com os filmes dele */
+  return l.map(x => ({...x, n: pt[x.q]?.labels?.pt?.value.replace(/ \((?:filme|série|minissérie|telenovela)[^()]*\)$/i, '')})).filter(x => x.n && (!x.quem || (conta[x.quem] = (conta[x.quem] || 0) + 1) <= 2))   /* a morte de um realizador enche o dia com os filmes dele */
     .map(({n, quem, ano, serie, breve, capa}) => ({n, s: [quem, ano].filter(Boolean).join(', '), ...(serie ? {serie: 1} : {}), ...(breve ? {breve: 1} : {}), ...(M.capaBoa(capa) ? {capa} : {})}));
 }
 async function estantes() {

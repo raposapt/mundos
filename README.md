@@ -184,7 +184,7 @@ cada página (dez timbres), tal como o lá de referência, de 415 a 446 Hz. Cada
 
 No cimo do painel, um só cartão de ponta a ponta: a aguarela do farol, com a luz e o céu da hora que lá é, e por cima
 dela a hora, a data, o tempo de agora, as horas, hoje e os 6 dias seguintes (céu, máxima a laranja ou bordeaux, mínima a azul e UV máximo) e o ar de
-hoje, com as partículas. As horas vêem-se de 3 em 3; as do meio abrem-se com o rato em cima, um toque ou o teclado, e
+hoje, com as partículas e a cor do nível de cada um no índice europeu. As horas vêem-se de 3 em 3; as do meio abrem-se com o rato em cima, um toque ou o teclado, e
 anda-se nelas com a roda, a arrastar ou com o dedo. Fora das horas, desliza-se de cidade em cidade, e um toque abre as
 próximas 24 horas e o resto do pormenor. Dentro do Claude a página não chega
 aos serviços de tempo: há uma cidade só, e a previsão vem de uma pesquisa na Web, refeita no máximo de 6 em 6 horas.

@@ -103,7 +103,7 @@ const CEU = {'sol': 0, 'pouco nublado': 2, 'nublado': 3, 'nevoeiro': 45, 'chuvis
 /* o instante em que são h horas do dia iso, no fuso z */
 const instante = (iso, h, z) => { const t = Date.parse(iso + 'T00:00:00Z') + h * H, p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: z, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23'}).formatToParts(t).map(x => [x.type, x.value])); return 2 * t - Date.UTC(p.year, p.month - 1, p.day, p.hour); };
 /* o índice europeu do ar, a partir dos poluentes em µg/m³: vale o pior deles */
-const IQAR = {pm25: [10, 20, 25, 50, 75], pm10: [20, 40, 50, 100, 150], o3: [50, 100, 130, 240, 380], no2: [40, 90, 120, 230, 340]};
+const IQAR = {pm25: [5, 15, 50, 90, 140], pm10: [15, 45, 120, 195, 270], o3: [60, 100, 120, 160, 180], no2: [10, 25, 60, 100, 150]};
 const iqar = a => { const l = Object.entries(IQAR).filter(([k]) => a[k] != null).map(([k, e]) => { const i = e.findIndex(x => a[k] <= x); return i < 0 ? 101 : 20 * (i + (a[k] - (e[i - 1] || 0)) / (e[i] - (e[i - 1] || 0))); }); return l.length ? Math.max(...l) : null; };
 async function pesquisa() {
   const c0 = lista()[0], agora = new Date(), x = await M.claude.pede(`Procura na Web a previsão do tempo para ${c0.nome}. São ${M.hora(M.agoraMin() | 0)} de ${M.iso()} no aparelho de quem pergunta. Quero a hora actual e as 24 seguintes, hora a hora, e hoje mais os 6 dias seguintes, com temperaturas em °C e índice UV, e os poluentes do ar de hoje em µg/m³. Devolve só JSON:
@@ -186,6 +186,9 @@ function desenha(bt, pv) {
 /* ---------- a previsão, no mesmo cartão: as horas, os dias e o ar de hoje ---------- */
 const uvSob = u => u == null ? '<span class="t-u nada"><small>UV</small> –</span>' : `<span class="t-u" style="--e:${uvDe(u)[2]}"><small>UV</small> ${Math.round(u)}</span>`;
 const sinalDe = (c, noite) => `<canvas data-s="${cod(c)[1]}" ${noite ? 'data-noite' : ''} role="img" aria-label="${cod(c)[2]}" title="${cod(c)[2]}"></canvas>`;
+/* cada número do ar tem a cor do seu nível no índice europeu: verde (bom e razoável), amarelo, laranja, vermelho e roxo */
+const nivel = (k, v) => { const i = k ? IQAR[k].findIndex(x => v <= x) : AR.findIndex(x => v <= x[0]); return i < 0 ? 5 : i; };
+const corAr = (k, v, t) => v == null ? `<b>${t}</b>` : `<b class="n${nivel(k, v)}" title="${AR[nivel(k, v)][1]}">${t}</b>${k ? `<span class="oculto">, ${AR[nivel(k, v)][1].toLowerCase()}</span>` : ''}`;
 const POLUENTES = [['PM2,5', 'pm25'], ['PM10', 'pm10'], ['Ozono', 'o3'], ['NO₂', 'no2']];
 /* os sinais repetem-se muito: cada um pinta-se uma vez e depois copia-se */
 const sinais = {}, poeSinal = (t, tam) => { const noite = 'noite' in t.dataset, k = [t.dataset.s, noite, tam, devicePixelRatio].join(); if (!sinais[k]) M.arteTempo.sinal(sinais[k] = document.createElement('canvas'), tam, t.dataset.s, noite); t.width = sinais[k].width; t.height = sinais[k].height; t.getContext('2d').drawImage(sinais[k], 0, 0); };
@@ -198,7 +201,7 @@ function previsao(c) {
   const cheia = x => horaEm(x.em, v.z).slice(0, 2) % 3 === 0, poucas = v.horas.filter(cheia).length < 3;
   return `${v.horas.length ? `<div class="t-hs">${M.ic('esq')}<ol class="t-ph" tabindex="0" aria-label="Tempo de três em três horas. Desliza para ver hora a hora">${v.todas.map(x => `<li data-em="${x.em}" class="${poucas || cheia(x) ? '' : 'meio'}${x.em <= agora ? ' foi' : ''}"><time>${x.em <= agora && agora < x.em + H ? 'Agora' : hora(x)}</time>${sinalDe(x.c, !x.d)}<b>${g(x.t)}</b>${uvSob(x.u)}</li>`).join('')}</ol>${M.ic('dir')}</div>` : '<p class="t-pn">Desta vez não encontrei a previsão hora a hora.</p>'}
   <ol class="t-pd" style="--n:${dias.length}" aria-label="Próximos dias: máxima, mínima e UV máximo">${dias.map(x => `<li><span ${x.hoje ? '' : `aria-label="${esc(nome(x))}"`}>${x.hoje ? 'Hoje' : esc(nome(x).slice(0, 3))}</span>${sinalDe(x.c)}<span class="t-mm"><b class="${quente(x.hi)}">${g(x.hi)}</b> <span class="t-lo">${g(x.lo)}</span></span>${uvSob(x.u)}</li>`).join('')}</ol>
-  ${a ? `<p class="t-pa" title="Partículas e gases em µg/m³"><span class="t-ar" style="--e:${arDe(a.i)[2]}">Ar ${arDe(a.i)[1].toLowerCase()} <b>${Math.round(a.i)}</b></span>${POLUENTES.map(([n, k]) => `<span>${n} <b>${num(a[k])}</b></span>`).join('')}<small>µg/m³</small></p>` : '<p class="t-pn">Sem dados do ar neste momento.</p>'}
+  ${a ? `<p class="t-pa" title="Partículas e gases em µg/m³"><span>Ar ${arDe(a.i)[1].toLowerCase()} ${corAr('', a.i, Math.round(a.i))}</span>${POLUENTES.map(([n, k]) => `<span>${n} ${corAr(k, a[k], num(a[k]))}</span>`).join('')}<small>µg/m³</small></p>` : '<p class="t-pn">Sem dados do ar neste momento.</p>'}
   ${DENTRO ? `<p class="t-pn">${dados.fonte ? `<a href="${esc(dados.fonte)}" target="_blank" rel="noopener">Fonte</a>, lida` : 'Lida'} às ${horaEm(dados.em, undefined)}. ${mudar}</p>` : ''}`;
 }
 let mostra = null; /* leva a tira a uma cidade escolhida na folha */

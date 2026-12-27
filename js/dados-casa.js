@@ -1,4 +1,4 @@
-/* dados-casa.js — receitas, menu da semana, sons da noite. */
+/* dados-casa.js — receitas, batidos e épocas da fruta, menu da semana, sons da noite. */
 (() => {
 const M = window.M;
 /* t tempo em minutos · d doses · i ingredientes [nome, quantidade para 2] · p passos · m marmita (aguenta no dia seguinte) */
@@ -18,9 +18,53 @@ M.receitas = [
   {id: 'dahl', nome: 'Dahl de lentilhas', estilo: 'Asiático', t: 30, m: 1, i: [['lentilhas vermelhas', '200 g'], ['leite de coco', '200 ml'], ['cebola', '1'], ['gengibre', 'um pedaço'], ['caril', '1 colher de chá'], ['tomate', '2']], p: ['Cebola, gengibre e caril em azeite, 5 minutos.', 'Tomate, 3 minutos.', 'Lentilhas lavadas, 600 ml de água, 15 minutos a fogo brando.', 'Leite de coco, mais 5 minutos. Sal e limão.'], nota: 'Congela bem. Com arroz, dá quatro refeições.'},
   {id: 'salada-quente', nome: 'Salada quente de batata-doce e feta', estilo: 'Mediterrânico', t: 35, m: 1, i: [['batata-doce', '2'], ['grão cozido', '1/2 frasco'], ['feta', '100 g'], ['rúcula', 'um saco'], ['mel', '1 colher de chá'], ['mostarda', '1 colher de chá']], p: ['Batata-doce aos cubos, forno a 210 °C, 25 minutos com azeite e sal.', 'Molho: mel, mostarda, azeite, vinagre, sal.', 'Mistura tudo morno, a rúcula e a feta no fim.'], nota: 'Leva-se para o trabalho em frasco, com o molho no fundo.'}
 ];
+/* a época de cada fruta e legume em Portugal: [primeiro mês, último mês], a passar o ano se for preciso · 0 há todo o ano, de cá · 1 vem quase sempre de fora.
+   Datas aproximadas, cruzadas entre vários calendários portugueses: mudam com a região e com o ano. */
+M.epocas = {morango: [3, 6], mirtilo: [5, 8], 'pêssego': [6, 9], 'melão': [6, 9], melancia: [6, 8], framboesa: [6, 8], cereja: [5, 6], 'nêspera': [4, 6], ameixa: [6, 9], figo: [7, 9], uva: [8, 10], 'maracujá': [6, 10], pitaia: [7, 10], manga: [9, 11],
+  kiwi: [11, 5], laranja: [11, 5], tangerina: [11, 3], 'maçã': [8, 4], 'pêra': [7, 3], 'dióspiro': [10, 12], 'romã': [9, 12], anona: [11, 4], espinafres: [10, 3], 'couve kale': [10, 3], pepino: [3, 9], beterraba: [8, 12],
+  banana: 0, 'ananás': 0, cenoura: 0, 'limão': 0, papaia: 1, coco: 1, 'açaí': 1};
+/* batidos · g grupo · i ingredientes [nome, quantidade para 2 copos, chave em M.epocas] · p o que muda na liquidificadora (sem p, é tudo junto) · nota */
+M.batidos = [
+  {id: 'caribbean-passion', nome: 'Caribbean Passion', g: 'Smoothies', i: [['ananás', '2 rodelas', 'ananás'], ['manga', '1/2', 'manga'], ['papaia', '1/2', 'papaia']]},
+  {id: 'blue-lightning', nome: 'Blue Lightning', g: 'Smoothies', i: [['manga', '1/2', 'manga'], ['banana', '1', 'banana'], ['ananás', '1 rodela', 'ananás'], ['pêssego', '1', 'pêssego'], ['coco em pedaços', '30 g', 'coco'], ['spirulina azul', '1/2 colher de chá']], nota: 'A cor vem da spirulina: junta-a no fim, aos poucos.'},
+  {id: 'tropical-heaven', nome: 'Tropical Heaven', g: 'Smoothies', i: [['melão', '1 fatia grossa', 'melão'], ['manga', '1/2', 'manga'], ['kiwi', '1', 'kiwi'], ['ananás', '1 rodela', 'ananás']]},
+  {id: 'dragon-fruit-mix', nome: 'Dragon Fruit Mix', g: 'Smoothies', i: [['pitaia vermelha', '1', 'pitaia'], ['morangos', '150 g', 'morango'], ['manga', '1/2', 'manga']]},
+  {id: 'green-power', nome: 'Green Power', g: 'Smoothies', i: [['pepino', '1/2', 'pepino'], ['couve kale', '2 folhas, sem o talo', 'couve kale'], ['ananás', '2 rodelas', 'ananás'], ['espinafres', '1 punhado', 'espinafres']], p: 'Tritura primeiro as folhas com a água, até não haver pedaços. Depois o resto.'},
+  {id: 'vitality', nome: 'Vitality', g: 'Smoothies', i: [['banana', '1', 'banana'], ['morangos', '200 g', 'morango']]},
+  {id: 'delightful', nome: 'Delightful', g: 'Smoothies', i: [['banana', '1', 'banana'], ['mirtilos', '100 g', 'mirtilo'], ['manga', '1/2', 'manga'], ['polpa de açaí', '100 g', 'açaí']]},
+  {id: 'squeeze-nature', nome: 'Squeeze Nature', g: 'Smoothies', i: [['manga', '1/2', 'manga'], ['ananás', '1 rodela', 'ananás'], ['cenoura', '1', 'cenoura'], ['maracujá', '2', 'maracujá']], nota: 'Se não quiseres as sementes do maracujá, passa a polpa por um coador.'},
+  {id: 'cookies-cream', nome: 'Cookies & Cream', g: 'Milkshakes', i: [['gelado de baunilha', '4 bolas'], ['bolachas de chocolate', '4'], ['leite', '200 ml']], p: 'Tritura o gelado com o leite. Junta as bolachas no fim, só dois toques, para ficarem pedaços.'},
+  {id: 'salted-caramel-dream', nome: 'Salted Caramel Dream', g: 'Milkshakes', i: [['gelado de baunilha', '4 bolas'], ['caramelo salgado', '3 colheres de sopa'], ['leite', '200 ml']]},
+  {id: 'strawberry-fantasy', nome: 'Strawberry Fantasy', g: 'Milkshakes', i: [['gelado de baunilha', '4 bolas'], ['morangos', '150 g', 'morango'], ['leite', '150 ml']]},
+  {id: 'bananalicious', nome: 'Bananalicious', g: 'Milkshakes', i: [['gelado de baunilha', '4 bolas'], ['banana', '1', 'banana'], ['leite', '200 ml']]},
+  {id: 'pure-chocolate', nome: 'Pure Chocolate', g: 'Milkshakes', i: [['gelado de baunilha', '4 bolas'], ['chocolate negro derretido', '50 g'], ['leite', '200 ml']]},
+  {id: 'vanilla-dream', nome: 'Vanilla Dream', g: 'Milkshakes', i: [['gelado de baunilha', '5 bolas'], ['leite', '200 ml']]},
+  {id: 'kiwi-maca', nome: 'Kiwi, maçã e espinafres', g: 'Da época', i: [['kiwi', '2', 'kiwi'], ['maçã', '1', 'maçã'], ['espinafres', '1 punhado', 'espinafres']]},
+  {id: 'laranja-cenoura', nome: 'Laranja, cenoura e gengibre', g: 'Da época', i: [['laranja', '3', 'laranja'], ['cenoura', '1', 'cenoura'], ['gengibre', '1 rodela fina']]},
+  {id: 'tangerina-ananas', nome: 'Tangerina, ananás e hortelã', g: 'Da época', i: [['tangerina', '3', 'tangerina'], ['ananás', '2 rodelas', 'ananás'], ['hortelã', '4 folhas']], nota: 'Tira os caroços da tangerina, que amargam.'},
+  {id: 'kiwi-banana', nome: 'Kiwi, banana e iogurte', g: 'Da época', i: [['kiwi', '2', 'kiwi'], ['banana', '1', 'banana'], ['iogurte natural', '1']], nota: 'Bebe logo: o kiwi amarga quando fica parado com iogurte ou leite.'},
+  {id: 'diospiro-canela', nome: 'Dióspiro, banana e canela', g: 'Da época', i: [['dióspiro maduro', '2', 'dióspiro'], ['banana', '1', 'banana'], ['canela', '1 pitada']]},
+  {id: 'roma-beterraba', nome: 'Romã, laranja e beterraba', g: 'Da época', i: [['romã', '1', 'romã'], ['laranja', '2', 'laranja'], ['beterraba cozida', '1/2', 'beterraba']], p: 'Tritura os bagos da romã com o sumo da laranja e coa. Depois junta a beterraba e volta a triturar.'},
+  {id: 'pera-aveia', nome: 'Pêra, aveia e noz', g: 'Da época', i: [['pêra', '2', 'pêra'], ['flocos de aveia', '2 colheres de sopa'], ['nozes', '4'], ['leite ou bebida vegetal', '200 ml']]},
+  {id: 'maca-canela', nome: 'Maçã, iogurte e canela', g: 'Da época', i: [['maçã', '2', 'maçã'], ['iogurte natural', '1'], ['canela', '1 pitada']]},
+  {id: 'anona-limao', nome: 'Anona, banana e limão', g: 'Da época', i: [['anona', '1', 'anona'], ['banana', '1', 'banana'], ['sumo de limão', '1 colher de sopa', 'limão']], p: 'Tira todas as sementes da anona antes de triturar: são tóxicas. Depois, tudo junto.'},
+  {id: 'morango-laranja', nome: 'Morango e laranja', g: 'Da época', i: [['morangos', '200 g', 'morango'], ['laranja', '2', 'laranja']]},
+  {id: 'nespera-iogurte', nome: 'Nêspera, banana e iogurte', g: 'Da época', i: [['nêsperas', '6', 'nêspera'], ['banana', '1', 'banana'], ['iogurte natural', '1']], p: 'Tira os caroços das nêsperas: não podem ir à liquidificadora. Depois, tudo junto.'},
+  {id: 'cereja-cacau', nome: 'Cereja, banana e cacau', g: 'Da época', i: [['cerejas', '200 g', 'cereja'], ['banana', '1', 'banana'], ['cacau em pó', '1 colher de sopa'], ['leite ou bebida vegetal', '150 ml']], p: 'Tira os caroços das cerejas: não podem ir à liquidificadora. Depois, tudo junto.'},
+  {id: 'mirtilo-aveia', nome: 'Mirtilo, banana e aveia', g: 'Da época', i: [['mirtilos', '150 g', 'mirtilo'], ['banana', '1', 'banana'], ['flocos de aveia', '2 colheres de sopa'], ['leite ou bebida vegetal', '200 ml']]},
+  {id: 'pessego-framboesa', nome: 'Pêssego e framboesa', g: 'Da época', i: [['pêssego', '2', 'pêssego'], ['framboesas', '100 g', 'framboesa']]},
+  {id: 'melao-pepino', nome: 'Melão, pepino e hortelã', g: 'Da época', i: [['melão', '2 fatias grossas', 'melão'], ['pepino', '1/2', 'pepino'], ['hortelã', '4 folhas']]},
+  {id: 'melancia-limao', nome: 'Melancia, limão e hortelã', g: 'Da época', i: [['melancia', '2 fatias', 'melancia'], ['sumo de limão', '2 colheres de sopa', 'limão'], ['hortelã', '4 folhas']], nota: 'A melancia já é quase só água: não juntes mais, só gelo.'},
+  {id: 'ameixa-canela', nome: 'Ameixa, banana e canela', g: 'Da época', i: [['ameixas', '4', 'ameixa'], ['banana', '1', 'banana'], ['canela', '1 pitada']], p: 'Tira os caroços das ameixas. Depois, tudo junto.'},
+  {id: 'figo-mel', nome: 'Figo, iogurte e mel', g: 'Da época', i: [['figos', '5', 'figo'], ['iogurte natural', '2'], ['mel', '1 colher de chá']]},
+  {id: 'uva-maca', nome: 'Uva, maçã e gengibre', g: 'Da época', i: [['uvas sem grainha', '200 g', 'uva'], ['maçã', '1', 'maçã'], ['gengibre', '1 rodela fina']]},
+  {id: 'pitaia-maracuja', nome: 'Pitaia, banana e maracujá', g: 'Da época', i: [['pitaia', '1', 'pitaia'], ['banana', '1', 'banana'], ['maracujá', '2', 'maracujá']]},
+  {id: 'manga-iogurte', nome: 'Manga, banana e iogurte', g: 'Da época', i: [['manga', '1', 'manga'], ['banana', '1', 'banana'], ['iogurte natural', '1']]}
+];
 M.menuSemana = [['segunda', 'grao'], ['terça', 'salteado'], ['quarta', 'frango-limao'], ['quinta', 'wraps'], ['sexta', 'massa-atum'], ['sábado', 'risoto'], ['domingo', 'sopa-legumes']];
 M.playlists = [['Jantar devagar', 'bossa nova Chico Buarque Caetano Veloso'], ['Piano e saxofone', 'jazz piano saxophone dinner'], ['Brasil', 'Adriana Calcanhotto Marisa Monte'], ['Boleros', 'bolero Lucho Gatica Los Panchos'], ['Swing suave', 'slow swing jazz ballads'], ['Fado ao fim da noite', 'fado Carlos do Carmo Camané']];
 M.sonsNoite = [['ondas', 'Ondas do mar', 'Marés lentas, como na Costa da Caparica.'], ['chuva', 'Chuva', 'Chuva miúda e constante, sem trovoada.'], ['vento', 'Vento nas árvores', 'Rajadas lentas.'], ['castanho', 'Ruído castanho', 'Grave e parado: tapa o ruído da rua.']];
 M.respirar = [['46', 'Quatro e seis', 'Inspira 4, expira 6. O mais simples e o que funciona.', [4, 0, 6, 0]], ['478', 'Quatro, sete, oito', 'Inspira 4, segura 7, expira 8. Forte para adormecer.', [4, 7, 8, 0]], ['caixa', 'Caixa', 'Quatro tempos em cada lado. Acalma sem dar sono.', [4, 4, 4, 4]]];
 M.indice.push(...M.receitas.map(r => ({t: r.nome, s: `Receita · ${r.estilo} · ${r.t} min`, h: `#cozinha-receitas-${r.id}`, m: 'cozinha'})));
+M.indice.push(...M.batidos.map(b => ({t: b.nome, s: `Batido · ${b.i.map(x => x[0]).join(', ')}`, h: `#cozinha-batidos-${b.id}`, m: 'cozinha'})));
 })();

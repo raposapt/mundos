@@ -153,10 +153,11 @@ function paintSea(c,w,h,b,S,L,sun,n,free) {
 }
 
 // In units of the tower: its foot is 0, the water 22
-function paintLand(c,L,lit,free) {
+// isle: the land ends in the sea on both sides, for a wide view
+function paintLand(c,L,lit,free,isle) {
   const snow = L.kind === "snow",t = L.t,green = t([150,186,120]),teal = t([70,122,112]),rock = t([204,168,152]),dark = t([92,88,124]);
-  fill(c,P("M-62 21L-52 26H-56L-44 31H-49L-36 37H200V21Z"),fade(c,0,20,0,38,ink(teal,.5),ink(teal,0)));
-  const land = P("M200 23V-12Q150-4 112-10Q80-12 52-6Q30-1 0 0H-16Q-26 1-33 4Q-40 6-44 11Q-52 13-56 19L-63 23Z");
+  fill(c,P(isle ? "M-62 21L-52 26H-56L-44 31H-49L-36 37H112L126 31H120L142 25H136L148 21Z" : "M-62 21L-52 26H-56L-44 31H-49L-36 37H200V21Z"),fade(c,0,20,0,38,ink(teal,.5),ink(teal,0)));
+  const land = P((isle ? "M146 23Q140 15 128 13Q120 3 106-3Q94-11 78-10.5Q64-10 52-6" : "M200 23V-12Q150-4 112-10Q80-12 52-6") + "Q30-1 0 0H-16Q-26 1-33 4Q-40 6-44 11Q-52 13-56 19L-63 23Z");
   if (!snow) for (const [x,r] of [[57,5],[64,7],[73,5]]) wash(c,blob(c,x,-9,r,x,.3),mix(teal,green,r/10),teal,.6);
   c.save();
   wash(c,land,fade(c,lit*70,-8,-lit*60,16,mix(green,t([240,226,130]),.5),green,mix(green,teal,.55)),teal,.8);
@@ -167,11 +168,11 @@ function paintLand(c,L,lit,free) {
     fill(c,land,t([250,251,255],.5),.95);
     for (const [x,y,r] of [[-30,9,18],[6,9,20],[44,5,20],[80,4,22]]) spot(c,x,y,r,t([150,172,218],.6),.6,true,.34);
   } else fill(c,P("M-2 0C4 6-22 5-18 10C-15 14-30 13-33 22H-26C-24 14-10 15-13 10C-14 6 9 7 3 0Z"),t([252,232,200]),.8);
-  wash(c,P("M-64 24L-58 17.6-50 12-44 15-37 12.5-31 17-20 16-10 19 4 16.5 16 19 30 15.5 44 18 60 14.5 78 18 96 15 118 18.5 140 14 165 18 200 14V24Z"),
+  wash(c,P("M-64 24L-58 17.6-50 12-44 15-37 12.5-31 17-20 16-10 19 4 16.5 16 19 30 15.5 44 18 60 14.5 78 18 96 15 118 18.5 " + (isle ? "131 15.5 140 18 150 24Z" : "140 14 165 18 200 14V24Z")),
     fade(c,0,11,0,24,rock,mix(rock,dark,.6)),dark,.5);
   for (let x = -50; x < 150; x += 17) spot(c,x,16 + R()*6,10,R() < .5 ? t([244,190,158]) : t([126,124,168]),.6,true,.6);
   const f = P(),g = P(),foam = P();
-  for (let x = -54; x < 150; x += 4 + R()*12) {
+  for (let x = -54; x < (isle ? 138 : 150); x += 4 + R()*12) {
     const y = 15 + R()*4,z = 2 + R()*5;
     f.moveTo(x,y); f.lineTo(x - lit*z*.4,24); f.lineTo(x - lit*z*1.5,24); f.lineTo(x - lit*z*.7,y + 2);
   }
@@ -179,7 +180,7 @@ function paintLand(c,L,lit,free) {
   c.restore();
   // tufts of grass, or a few tips through the snow
   for (let i = 0; i < (snow ? 10 : 34); i++) {
-    const x = -40 + R()*190,y = (x < 0 ? -x*.17 : -Math.min(8,x*.1)) + 2 + R()*10;
+    const x = -40 + R()*(isle ? 146 : 190),y = (x < 0 ? -x*.17 : -Math.min(8,x*.1)) + 2 + R()*10;
     if (snow || x < -34 || x > 6) for (const q of [-1,0,1.2]) { g.moveTo(x + q*.5,y); g.lineTo(x + q*1.1,y - 1.7 + Math.abs(q)*.5); }
   }
   line(c,g,teal,.6,.45);
@@ -240,7 +241,7 @@ function paintBeam(c,x,y,S,L,reach) {
 
 // x tower, b horizon, S scale, up and low the sun's places, calm the boxes of the words, n samples,
 // words: they end at this x and y, and the left arm of the beam fades out before them if it does not pass below
-function scene(c,w,h,L,{ x,b,S,up,low,calm,n,words: [wx,wy] }) {
+function scene(c,w,h,L,{ x,b,S,up,low,calm,n,isle,words: [wx,wy] }) {
   const r = up.r,sun = L.low ? { x: low,y: b - r*.35,r: r*1.1 } : up,lit = sun.x > x ? 1 : -1,snow = L.kind === "snow";
   const free = (px,py,m = 0) => !calm.some(q => px + m > q[0] && px - m < q[2] && py > q[1] && py < q[3]);
   c.seed(54); R = () => c.random();
@@ -270,7 +271,7 @@ function scene(c,w,h,L,{ x,b,S,up,low,calm,n,words: [wx,wy] }) {
   paintSea(c,w,h,b,S,L,sun,n*.26,free);
   const lamp = b - 90*S;
   if (L.beam) paintBeam(c,x,lamp,S,L,lamp + (x - wx)*.13 - 5*S > wy ? 165*S : Math.min(165*S,x - wx));
-  at(c,x,b - 8*S,S,() => { paintLand(c,L,lit,(u,v,m) => free(x + u*S,b + (v - 8)*S,m*S)); paintTower(c,L,lit); });
+  at(c,x,b - 8*S,S,() => { paintLand(c,L,lit,(u,v,m) => free(x + u*S,b + (v - 8)*S,m*S),isle); paintTower(c,L,lit); });
   // rain or snow
   if (snow || L.kind === "rain" || L.kind === "storm") for (const pass of [0,1]) {
     const p = P();
@@ -292,7 +293,7 @@ function scene(c,w,h,L,{ x,b,S,up,low,calm,n,words: [wx,wy] }) {
     fill(c,p,k,k === PAPER ? L.night ? .14 : .5 : .2);
   }
   // the edges run out into the ground
-  c.layer({ filter: "blur(9px)" },() => { c.strokeStyle = L.ground; c.lineWidth = 80; c.strokeRect(-62,-62,w + 124,h + 124); });
+  if (!isle) c.layer({ filter: "blur(9px)" },() => { c.strokeStyle = L.ground; c.lineWidth = 80; c.strokeRect(-62,-62,w + 124,h + 124); });
 }
 
 // A sign of the weather, 20 units wide
@@ -336,10 +337,10 @@ function prepara(tela, w, h) {
 M.arteTempo = {
   /* a cor que continua a aguarela para fora dela */
   chao: groundOf,
-  /* paisagem do cartão, com o lado esquerdo calmo para as palavras */
-  cena(tela, w, h, d) {
-    const c = prepara(tela, w, h), b = h - 40;
-    scene(c, w, h, air(d), { x: w - 36, b: h - 18, S: (h - 14)/113, up: { x: w - 13, y: 20, r: 10 }, low: w*.52, calm: [[0, 0, w*.5, h]], n: 5000, words: [w*.55, 66] });
+  /* a paisagem do cartão inteiro: x é o farol, b a linha do mar, alt a altura do farol; nas caixas de calma não há estrelas nem chuva, por causa das palavras */
+  cena(tela, w, h, d, {x, b, alt, sol, calma, fim}) {
+    const S = alt/113;
+    scene(prepara(tela, w, h), w, h, air(d), { x, b, S, up: { x: sol, y: 26, r: 12 }, low: x - 46*S, calm: calma, n: Math.min(16000, 5000 + w*h/30), isle: true, words: fim });
   },
   sinal(tela, t, kind, noite) { sign(prepara(tela, t, t), t/2, t/2, t/27, kind, noite, air({ kind, phase: noite ? 'night' : 'day' })); }
 };

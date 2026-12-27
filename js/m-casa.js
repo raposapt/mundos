@@ -13,6 +13,7 @@ const marmitaDe = M.marmitaDe = dt => rende(diaDe(M.mais(dt, -1)));   /* o que h
 const poeMarmita = (d, on) => M.poe('estado/marmitas', {...M.le('estado/marmitas', {}), [d]: on ? 1 : 0});
 M.vistas.cozinha = (el, v, id) => {
   if (v === 'receitas') return id && rec(id) ? ficha(el, rec(id)) : listaRec(el);
+  if (v === 'batidos') { const b = M.batidos.find(x => x.id === id); return b ? fichaBatido(el, b) : listaBatidos(el); }
   if (v === 'semana') return semanaMenu(el);
   if (v === 'compras') return compras(el);
   const r = hojeRec(), am = M.dia(M.iso(M.mais(new Date(), 1))), hj = diaDe(new Date()), noMenu = rec(menu()[hj]) === r, leva = !!rende(hj), almoco = marmitaDe(new Date()), n = M.cfg('doses', 2);
@@ -20,7 +21,9 @@ M.vistas.cozinha = (el, v, id) => {
   el.innerHTML = `<div class="cartao cor"><p class="nota">Hoje, ${M.DIAS[new Date().getDay()]}</p><h2 style="font-size:30px;margin:2px 0 6px">${esc(r.nome)}</h2><p class="grande" style="margin:0">${r.t} minutos · ${esc(r.estilo)}${r.m ? ' · dá marmita para amanhã' : ''}</p>${almoco ? `<p style="margin:6px 0 0"><b>Almoço de hoje:</b> ${esc(almoco.nome)}, da marmita de ontem.</p>` : ''}<div class="acoes"><a class="bt cheio" href="#cozinha-receitas-${r.id}">Cozinhar ${ic('seta')}</a><a class="bt" href="#cozinha-semana">Mudar</a></div></div>
   <div class="duas"><div class="cartao"><h2>Música enquanto cozinhas</h2><div class="atalhos">${M.playlists.map(([n, q]) => `<span class="atalho"><a href="${sp(q)}" target="_blank" rel="noopener">${esc(n)}</a></span>`).join('')}</div><p class="nota">Abre no Spotify, fora desta página.</p></div>
   <div class="cartao"><h2>Marmita de amanhã</h2>${r.m && noMenu ? `<label class="int"><input type="checkbox" data-leva ${leva ? 'checked' : ''}><i></i>Este jantar é também o almoço de amanhã</label>${leva ? `<p class="nota">Cozinha ${n * 2} doses: ${n} para hoje e ${n} para a marmita. A receita já abre com as quantidades a dobrar. Vale todas as semanas, ${/^[sd].*o$/.test(hj) ? 'ao' : 'à'} ${esc(hj)}.</p>` : ''}` : ''}<label class="int"><input type="checkbox" data-marm ${am.marmita ? 'checked' : ''}><i></i>Já está feita e na caixa</label><p class="nota">${r.m ? noMenu ? 'O menu da semana diz que jantares seguem para a marmita.' : 'Esta receita rende: faz o dobro e fica arrumado.' : 'Esta é para comer na hora. Para amanhã, vê a sopa ou o dahl.'}</p><a class="lig" href="#cozinha-compras">${ic('mais')} Lista de compras</a></div></div>
+  ${batidoHoje()}
   <div class="cartao"><h2>Com o que tenho em casa</h2><form class="form"><label>O que há no frigorífico<input name="t" placeholder="meia couve, três ovos, arroz de ontem, um limão" required></label><button class="bt" style="justify-self:start">Sugerir jantar</button></form><div data-r hidden></div></div>`;
+  ligaBatido(el);
   $('[data-leva]', el)?.addEventListener('change', e => { poeMarmita(hj, e.target.checked); M.rota(); });
   $('[data-marm]', el).onchange = e => M.mudaDia(x => { x.marmita = e.target.checked; }, M.iso(M.mais(new Date(), 1)));
   $('form', el).onsubmit = e => { e.preventDefault(); const t = M.campos(e.target).t.trim(); M.claude.em($('[data-r]', el), `Tenho isto em casa: ${t}. Sugere UM jantar que se faça em menos de 30 minutos, mediterrânico, italiano ou asiático, só com estes ingredientes mais sal, azeite, alho, cebola e especiarias comuns. Dá o nome, os passos numerados em frases curtas, e no fim uma linha a dizer se dá para levar no dia seguinte. Português europeu, ortografia antiga (acordo de 1945). Se faltar mesmo alguma coisa essencial, diz qual em vez de inventar.`, {nivel: 'default'}); };
@@ -46,6 +49,33 @@ function ficha(el, r) {
     else if (b.dataset.t) { M.som.ctx(); clearInterval(tm); fim = Date.now() + b.dataset.t * 1000; tm = setInterval(() => { const s = (fim - Date.now()) / 1000; cr.textContent = M.relogio(Math.max(0, s)); if (s <= 0) { clearInterval(tm); M.som.bip(3); M.avisa('Tempo!'); } }, 250); }
     else if ('cmp' in b.dataset) { const l = M.le('estado/compras', []); M.poe('estado/compras', [...l, ...r.i.filter(([n]) => !l.some(x => x.n === n)).map(([n, c]) => ({n, c: /\d/.test(c) ? q(c, d) : c}))]); M.avisa('Ingredientes na lista de compras.', 'Ver', () => M.ir('cozinha-compras')); } };
   M.aoSair(() => clearInterval(tm));
+}
+/* batidos: o de hoje sai dos que têm toda a fruta na época e pelo menos uma que não há o ano inteiro. Roda com a data, por isso é o mesmo em todos os aparelhos;
+   «Outro» guarda a escolha em dias/<data>.batido */
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const ha = (k, m) => { const e = M.epocas[k]; return !Array.isArray(e) || (e[0] <= e[1] ? m >= e[0] && m <= e[1] : m >= e[0] || m <= e[1]); };
+const foraDe = (b, m) => b.i.filter(x => !ha(x[2], m)), sazonal = b => b.i.some(x => Array.isArray(M.epocas[x[2]]));
+const daEpoca = m => M.batidos.filter(b => sazonal(b) && !foraDe(b, m).length), mesDe = d => d.getMonth() + 1;
+const batidoDe = (d = new Date()) => { const l = daEpoca(mesDe(d)), dias = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); return M.batidos.find(b => b.id === M.dia(M.iso(d)).batido) || l[dias % l.length]; };
+const oQueLeva = b => b.i.map(x => x[0]).join(', ');
+const batidoHoje = () => { const b = batidoDe(), m = mesDe(new Date()), f = b.i.filter(x => Array.isArray(M.epocas[x[2]])).map(x => x[0]); return `<div class="cartao"><p class="nota" style="margin:0">Batido de hoje</p><h2 style="margin:2px 0 6px">${esc(b.nome)}</h2><p style="margin:0">${esc(oQueLeva(b))}</p><p class="nota">Da época em ${MESES[m - 1]}: ${esc(f.join(', '))}.</p><div class="acoes"><a class="bt cheio" href="#cozinha-batidos-${b.id}">Fazer ${ic('seta')}</a><button class="bt" data-outro>${ic('repetir')} Outro</button></div></div>`; };
+const ligaBatido = el => $('[data-outro]', el)?.addEventListener('click', () => { const l = daEpoca(mesDe(new Date())), i = l.indexOf(batidoDe()); M.mudaDia(x => { x.batido = l[(i + 1) % l.length].id; }); M.rota(); });
+function listaBatidos(el) {
+  const m = mesDe(new Date()), frutas = Object.keys(M.epocas).filter(k => Array.isArray(M.epocas[k]) && ha(k, m)); let f = 'agora';
+  el.innerHTML = `${batidoHoje()}<div class="chips" data-f>${[['agora', 'Na época agora'], ['Smoothies', 'Smoothies'], ['Milkshakes', 'Milkshakes'], ['', 'Todos']].map(([k, n]) => `<button data-v="${k}" aria-pressed="${k === f}">${n}</button>`).join('')}</div><div class="fila" data-l></div>
+  <div class="cartao"><h2>Na época em ${MESES[m - 1]}</h2><p>${esc(frutas.join(', '))}. Banana da Madeira, ananás dos Açores, cenoura e limão há o ano todo.</p><p class="nota">Datas aproximadas para Portugal: mudam com a região e com o ano.</p></div>`;
+  const pinta = () => { $('[data-l]', el).innerHTML = (f === 'agora' ? daEpoca(m) : M.batidos.filter(b => !f || b.g === f)).map(b => { const x = foraDe(b, m); return `<a href="#cozinha-batidos-${b.id}"><b>${esc(b.nome)}</b><small>${esc(oQueLeva(b))}${x.length ? `<br>Fora da época: ${esc(x.map(y => y[0]).join(', '))}` : ''}</small></a>`; }).join(''); };
+  $('[data-f]', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; f = b.dataset.v; $$('[data-f] button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); pinta(); }; pinta(); ligaBatido(el);
+}
+function fichaBatido(el, b) {
+  const m = mesDe(new Date()), fora = foraDe(b, m), milk = b.g === 'Milkshakes', liquido = b.i.some(x => /leite|bebida/.test(x[0]));
+  const quando = k => { const e = M.epocas[k]; return e === undefined ? '' : e === 0 ? 'todo o ano' : e === 1 ? 'importado' : `${ha(k, m) ? 'na época' : 'fora da época'}, ${MESES[e[0] - 1].toLowerCase()} a ${MESES[e[1] - 1].toLowerCase()}`; };
+  M.marca('cozinha', b.nome, `#cozinha-batidos-${b.id}`);
+  el.innerHTML = `<div class="cartao cor"><h2 style="font-size:30px;margin:0 0 4px">${esc(b.nome)}</h2><p class="grande" style="margin:0">2 copos · 5 minutos</p></div>
+  <div class="duas l"><div class="cartao"><h2>Ingredientes</h2><ul class="linhas">${b.i.map(([n, c, k]) => `<li><span><b>${esc(n)}</b>${quando(k) ? `<small>${esc(quando(k))}</small>` : ''}</span><small>${esc(c)}</small></li>`).join('')}</ul></div>
+  <div class="cartao"><h2>Como se faz</h2><p>${esc(b.p || 'Tudo na liquidificadora, até ficar liso.')}</p>${milk || liquido ? '' : '<p>Junta gelo, e água aos poucos até ficar da espessura que quiseres.</p>'}${b.nota ? `<p><b>Nota:</b> ${esc(b.nota)}</p>` : ''}${fora.length ? `<p><b>Fora da época agora:</b> ${esc(fora.map(x => x[0]).join(', '))}. A fruta congelada resolve, e dispensa o gelo.</p>` : ''}</div></div>
+  <div class="acoes"><a class="bt" href="#cozinha-batidos">${ic('esq')} Todos os batidos</a><button class="bt" data-cmp>${ic('mais')} Pôr na lista de compras</button></div>`;
+  $('[data-cmp]', el).onclick = () => { const l = M.le('estado/compras', []); M.poe('estado/compras', [...l, ...b.i.filter(([n]) => !l.some(x => x.n === n)).map(([n, c]) => ({n, c}))]); M.avisa('Ingredientes na lista de compras.', 'Ver', () => M.ir('cozinha-compras')); };
 }
 function semanaMenu(el) {
   const m = menu();

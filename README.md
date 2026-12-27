@@ -172,6 +172,12 @@ Claude abrem no YouTube, já no ponto.
 
 As ligações de cada mundo aceitam também `obsidian://open` e `zotero://select`, que abrem o programa no computador.
 
+## Batidos
+
+*Cozinha → Batidos* junta smoothies, milkshakes e batidos da época, com as quantidades para dois copos. O de hoje, também em
+*Cozinha → Hoje*, é escolhido entre os que têm toda a fruta na época em Portugal; *Outro* passa ao seguinte. Os meses de cada
+fruta estão em `M.epocas` e as receitas em `M.batidos`, em `js/dados-casa.js`. São datas aproximadas.
+
 ## Pauta e sons
 
 Em Instrumentos, a **Pauta** toca e mostra os dedos nos seis instrumentos: peças, exercícios,

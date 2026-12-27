@@ -13,8 +13,8 @@ const ok = u => /^https:\/\//.test(u || '') ? u : '';
 const briefBotao = () => { const b = brief(), fora = M.briefFora?.ligado(), ant = fora ? '<button class="p-ant" data-antes>Briefs anteriores</button>' : '';
   if (!b) return fora ? `<div class="p-br"><p class="p-brief"><span>Brief da manhã</span>${[0, 6].includes(new Date().getDay()) ? 'Ao fim-de-semana não há brief.' : 'O brief de hoje ainda não chegou.'}</p>${ant}</div>` : ''; const n = (b.atencao || []).length;
   return `<div class="p-br"><button class="p-brief" data-brief><span>Brief da manhã</span><b>${esc(b.titulo)}</b><small>${n ? `${n} ${n > 1 ? 'coisas pedem' : 'coisa pede'} atenção` : 'Nada urgente'} · ${(b.seccoes || []).length} secções de notícias</small></button>${ant}</div>`; };
-/* por cima da agenda: o brief e o que vestir */
-const topoPorta = () => { const b = briefBotao(), v = M.vestirHoje?.() || ''; return !v ? b : b ? b.replace(/<\/div>$/, v + '</div>') : `<div class="p-br">${v}</div>`; };
+/* por cima da agenda: o brief, o que vestir e o batido do dia */
+const topoPorta = () => { const b = briefBotao(), v = (M.vestirHoje?.() || '') + (M.batidoPorta?.() || ''); return !v ? b : b ? b.replace(/<\/div>$/, v + '</div>') : `<div class="p-br">${v}</div>`; };
 M.briefHtml = b => {
   const item = x => `<li>${ok(x.u) ? `<a href="${esc(ok(x.u))}" target="_blank" rel="noopener"><b>${esc(x.t)}</b></a>` : `<b>${esc(x.t)}</b>`}<p>${esc(x.s)}</p></li>`;
   const lista = (tit, l) => l?.length ? `<h3>${esc(tit)}</h3><ol>${l.map(item).join('')}</ol>` : '';

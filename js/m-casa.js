@@ -59,6 +59,8 @@ const daEpoca = m => M.batidos.filter(b => sazonal(b) && !foraDe(b, m).length), 
 const batidoDe = (d = new Date()) => { const l = daEpoca(mesDe(d)), dias = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); return M.batidos.find(b => b.id === M.dia(M.iso(d)).batido) || l[dias % l.length]; };
 const oQueLeva = b => b.i.map(x => x[0]).join(', ');
 const batidoHoje = () => { const b = batidoDe(), m = mesDe(new Date()), f = b.i.filter(x => Array.isArray(M.epocas[x[2]])).map(x => x[0]); return `<div class="cartao"><p class="nota" style="margin:0">Batido de hoje</p><h2 style="margin:2px 0 6px">${esc(b.nome)}</h2><p style="margin:0">${esc(oQueLeva(b))}</p><p class="nota">Da época em ${MESES[m - 1]}: ${esc(f.join(', '))}.</p><div class="acoes"><a class="bt cheio" href="#cozinha-batidos-${b.id}">Fazer ${ic('seta')}</a><button class="bt" data-outro>${ic('repetir')} Outro</button></div></div>`; };
+/* a linha da página inicial, que abre logo a receita */
+M.batidoPorta = () => { const b = batidoDe(); return `<a class="p-brief" href="#cozinha-batidos-${b.id}"><span>Batido de hoje</span><b>${esc(b.nome)}</b><small>${esc(oQueLeva(b))}</small></a>`; };
 const ligaBatido = el => $('[data-outro]', el)?.addEventListener('click', () => { const l = daEpoca(mesDe(new Date())), i = l.indexOf(batidoDe()); M.mudaDia(x => { x.batido = l[(i + 1) % l.length].id; }); M.rota(); });
 function listaBatidos(el) {
   const m = mesDe(new Date()), frutas = Object.keys(M.epocas).filter(k => Array.isArray(M.epocas[k]) && ha(k, m)); let f = 'agora';

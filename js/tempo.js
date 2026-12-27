@@ -167,12 +167,14 @@ M.tempoHoje = async nome => {
 
 /* ---------- a tira de cidades ---------- */
 const telas = {}; /* o último desenho de cada cidade: voltar ao painel não o refaz */
+/* a máxima e a mínima distinguem-se só pela cor: laranja, ou bordeaux a partir dos 30 graus, e azul */
+const quente = t => Math.round(t) >= 30 ? 't-hi muito' : 't-hi';
 function cartao(c) {
   const v = ve(c.id);
   if (!v) return `<span class="t-q vazio"><b>${esc(c.nome)}</b><i>–</i><em>${falhou ? (semChave ? 'Falta a tua chave' : DENTRO ? 'Sem previsão' : 'Sem ligação. Repetir') : 'A ler o céu…'}</em></span>`;
-  return `<span class="t-q${v.fase === 'night' ? ' noite' : ''}"><b>${esc(c.nome)}</b><i>${g(v.t ?? v.hi)}<sup>C</sup></i>${v.t == null ? '<em>Máxima de hoje</em>' : ''}<span class="t-x">${esc(v.ceu)}, ${v.parc ? 'até' : 'máxima'} ${g(v.hi)}, mínima ${g(v.lo)}</span>${v.uv == null ? '' : uvSob(v.uv)}</span>`;
+  return `<span class="t-q${v.fase === 'night' ? ' noite' : ''}"><span class="t-o"><b>${esc(c.nome)}</b><span class="t-gr"><i${v.t == null ? ` class="${quente(v.hi)}"` : ''}>${g(v.t ?? v.hi)}<sup>C</sup></i><span class="t-mm">${v.t == null ? '' : `<b class="${quente(v.hi)}">${g(v.hi)}</b>`}<span class="t-lo">${g(v.lo)}</span></span></span><span class="t-x">${esc(v.ceu)}</span></span>${v.uv == null ? '' : uvSob(v.uv)}</span>`;
 }
-const resumo = (c, v) => v ? `${c.nome}: ${v.t == null ? 'máxima de ' + g(v.hi) : g(v.t)}C, ${v.ceu.toLowerCase()}${v.uv == null ? '' : `, índice UV ${Math.round(v.uv)}, ${uvDe(v.uv)[1].toLowerCase()}`}${v.ar ? `, qualidade do ar ${Math.round(v.ar.i)}, ${arDe(v.ar.i)[1].toLowerCase()}` : ''}. Abrir` : `${c.nome}: ${falhou ? (semChave ? 'falta a tua chave, abrir as opções' : 'sem ligação, tentar outra vez') : 'a ler'}`;
+const resumo = (c, v) => v ? `${c.nome}: ${v.t == null ? 'máxima de ' + g(v.hi) : g(v.t)}C, ${v.ceu.toLowerCase()}${v.t == null ? '' : `, ${v.parc ? 'até' : 'máxima'} ${g(v.hi)}`}, mínima ${g(v.lo)}${v.uv == null ? '' : `, índice UV ${Math.round(v.uv)}, ${uvDe(v.uv)[1].toLowerCase()}`}${v.ar ? `, qualidade do ar ${Math.round(v.ar.i)}, ${arDe(v.ar.i)[1].toLowerCase()}` : ''}. Abrir` : `${c.nome}: ${falhou ? (semChave ? 'falta a tua chave, abrir as opções' : 'sem ligação, tentar outra vez') : 'a ler'}`;
 /* onde, no cartão, cabe o farol: no intervalo antes da previsão ou, em ecrã estreito, no canto por cima dela */
 const lugar = (w, h, pv) => { const e = pv.offsetLeft, t = pv.offsetTop; return e > 150 ? {x: e - 104, b: h - 20, alt: Math.min(h - 26, 176), sol: e - 26, fim: e - 170, chao: h} : {x: w - 62, b: t - 20, alt: t - 58, sol: w - 18, fim: w - 130, chao: t}; };
 function desenha(bt, pv) {
@@ -195,7 +197,7 @@ function previsao(c) {
   /* à vista ficam as horas de três em três; as do meio só se abrem quando se lhes mexe */
   const cheia = x => horaEm(x.em, v.z).slice(0, 2) % 3 === 0, poucas = v.horas.filter(cheia).length < 3;
   return `${v.horas.length ? `<div class="t-hs">${M.ic('esq')}<ol class="t-ph" tabindex="0" aria-label="Tempo de três em três horas. Desliza para ver hora a hora">${v.todas.map(x => `<li data-em="${x.em}" class="${poucas || cheia(x) ? '' : 'meio'}${x.em <= agora ? ' foi' : ''}"><time>${x.em <= agora && agora < x.em + H ? 'Agora' : hora(x)}</time>${sinalDe(x.c, !x.d)}<b>${g(x.t)}</b>${uvSob(x.u)}</li>`).join('')}</ol>${M.ic('dir')}</div>` : '<p class="t-pn">Desta vez não encontrei a previsão hora a hora.</p>'}
-  <ol class="t-pd" style="--n:${dias.length}" aria-label="Próximos dias: máxima, mínima e UV máximo">${dias.map(x => `<li><span ${x.hoje ? '' : `aria-label="${esc(nome(x))}"`}>${x.hoje ? 'Hoje' : esc(nome(x).slice(0, 3))}</span>${sinalDe(x.c)}<span class="t-mm"><b>${g(x.hi)}</b> <span class="t-lo">${g(x.lo)}</span></span>${uvSob(x.u)}</li>`).join('')}</ol>
+  <ol class="t-pd" style="--n:${dias.length}" aria-label="Próximos dias: máxima, mínima e UV máximo">${dias.map(x => `<li><span ${x.hoje ? '' : `aria-label="${esc(nome(x))}"`}>${x.hoje ? 'Hoje' : esc(nome(x).slice(0, 3))}</span>${sinalDe(x.c)}<span class="t-mm"><b class="${quente(x.hi)}">${g(x.hi)}</b> <span class="t-lo">${g(x.lo)}</span></span>${uvSob(x.u)}</li>`).join('')}</ol>
   ${a ? `<p class="t-pa" title="Partículas e gases em µg/m³"><span class="t-ar" style="--e:${arDe(a.i)[2]}">Ar ${arDe(a.i)[1].toLowerCase()} <b>${Math.round(a.i)}</b></span>${POLUENTES.map(([n, k]) => `<span>${n} <b>${num(a[k])}</b></span>`).join('')}<small>µg/m³</small></p>` : '<p class="t-pn">Sem dados do ar neste momento.</p>'}
   ${DENTRO ? `<p class="t-pn">${dados.fonte ? `<a href="${esc(dados.fonte)}" target="_blank" rel="noopener">Fonte</a>, lida` : 'Lida'} às ${horaEm(dados.em, undefined)}. ${mudar}</p>` : ''}`;
 }

@@ -167,21 +167,22 @@ M.tempoHoje = async nome => {
 
 /* ---------- a tira de cidades ---------- */
 const telas = {}; /* o último desenho de cada cidade: voltar ao painel não o refaz */
-const ponto = (n, v, e) => v == null ? '' : `<span style="--e:${e(v)[2]}">${n} ${Math.round(v)}</span>`;
 function cartao(c) {
   const v = ve(c.id);
   if (!v) return `<span class="t-q vazio"><b>${esc(c.nome)}</b><i>–</i><em>${falhou ? (semChave ? 'Falta a tua chave' : DENTRO ? 'Sem previsão' : 'Sem ligação. Repetir') : 'A ler o céu…'}</em></span>`;
-  return `<span class="t-q${v.fase === 'night' ? ' noite' : ''}"><b>${esc(c.nome)}</b><i>${g(v.t ?? v.hi)}<sup>C</sup></i>${v.t == null ? '<em>Máxima de hoje</em>' : ''}<span class="t-x">${esc(v.ceu)}, ${v.parc ? 'até' : 'máxima'} ${g(v.hi)}, mínima ${g(v.lo)}</span><span class="t-m">${ponto('UV', v.uv, uvDe)}</span></span>`;
+  return `<span class="t-q${v.fase === 'night' ? ' noite' : ''}"><b>${esc(c.nome)}</b><i>${g(v.t ?? v.hi)}<sup>C</sup></i>${v.t == null ? '<em>Máxima de hoje</em>' : ''}<span class="t-x">${esc(v.ceu)}, ${v.parc ? 'até' : 'máxima'} ${g(v.hi)}, mínima ${g(v.lo)}</span>${v.uv == null ? '' : uvSob(v.uv)}</span>`;
 }
 const resumo = (c, v) => v ? `${c.nome}: ${v.t == null ? 'máxima de ' + g(v.hi) : g(v.t)}C, ${v.ceu.toLowerCase()}${v.uv == null ? '' : `, índice UV ${Math.round(v.uv)}, ${uvDe(v.uv)[1].toLowerCase()}`}${v.ar ? `, qualidade do ar ${Math.round(v.ar.i)}, ${arDe(v.ar.i)[1].toLowerCase()}` : ''}. Abrir` : `${c.nome}: ${falhou ? (semChave ? 'falta a tua chave, abrir as opções' : 'sem ligação, tentar outra vez') : 'a ler'}`;
-function desenha(bt) {
+/* onde, no cartão, cabe o farol: no intervalo antes da previsão ou, em ecrã estreito, no canto por cima dela */
+const lugar = (w, h, pv) => { const e = pv.offsetLeft, t = pv.offsetTop; return e > 150 ? {x: e - 104, b: h - 20, alt: Math.min(h - 26, 176), sol: e - 26, fim: e - 170, chao: h} : {x: w - 62, b: t - 20, alt: t - 58, sol: w - 18, fim: w - 130, chao: t}; };
+function desenha(bt, pv) {
   const id = bt.dataset.c, v = ve(id), q = $('.t-q', bt); if (!v) return;
-  const w = q.clientWidth, h = q.clientHeight, k = [w, h, v.fase, v.tipo, devicePixelRatio].join(); if (!w) return;
-  if (telas[id]?.k !== k) { const t = document.createElement('canvas'); t.setAttribute('aria-hidden', 'true'); try { M.arteTempo.cena(t, w, h, {phase: v.fase, kind: v.tipo}); } catch (e) { return console.warn('aguarela', e); } telas[id] = {k, t}; }
+  const w = q.clientWidth, h = q.clientHeight, l = lugar(w, h, pv); if (!w || l.alt < 40) return; const k = [w, h, l.x, l.b, v.fase, v.tipo, devicePixelRatio].join();
+  if (telas[id]?.k !== k) { const t = document.createElement('canvas'); t.setAttribute('aria-hidden', 'true'); try { M.arteTempo.cena(t, w, h, {phase: v.fase, kind: v.tipo}, {...l, calma: [[0, 0, l.fim, l.chao]], fim: [l.fim, l.chao]}); } catch (e) { return console.warn('aguarela', e); } telas[id] = {k, t}; }
   q.prepend(telas[id].t);
 }
-/* ---------- a previsão, no mesmo cartão: as horas, quatro de cada vez, os dias e o ar de hoje ---------- */
-const uvSob = u => u == null ? '<span class="t-u nada">UV –</span>' : `<span class="t-u" style="--e:${uvDe(u)[2]}">UV ${Math.round(u)}</span>`;
+/* ---------- a previsão, no mesmo cartão: as horas, os dias e o ar de hoje ---------- */
+const uvSob = u => u == null ? '<span class="t-u nada"><small>UV</small> –</span>' : `<span class="t-u" style="--e:${uvDe(u)[2]}"><small>UV</small> ${Math.round(u)}</span>`;
 const sinalDe = (c, noite) => `<canvas data-s="${cod(c)[1]}" ${noite ? 'data-noite' : ''} role="img" aria-label="${cod(c)[2]}" title="${cod(c)[2]}"></canvas>`;
 const POLUENTES = [['PM2,5', 'pm25'], ['PM10', 'pm10'], ['Ozono', 'o3'], ['NO₂', 'no2']];
 /* os sinais repetem-se muito: cada um pinta-se uma vez e depois copia-se */
@@ -191,32 +192,58 @@ function previsao(c) {
   if (!v) return DENTRO ? `<p class="t-pn" role="status">${falhou ? `${esc(falhaPt || 'Não consegui ler a previsão.')} <button class="lig" data-outra>Tentar outra vez</button>` : `A procurar a previsão para ${esc(c.nome)}…`} ${mudar}</p>` : '';
   const dias = [{c: v.c, hi: v.hi, lo: v.lo, u: v.uvMax, hoje: 1}, ...v.dias.slice(0, 6)], a = v.ar, nome = x => fmt(v.z, {weekday: 'long'}).format(x.em);
   const agora = Date.now(), hora = x => { const h = horaEm(x.em, v.z).slice(0, 2) + 'h'; return h === '00h' && x.em > agora ? `${esc(nome(x).slice(0, 3))} 00h` : h; };
-  return `${v.horas.length ? `<div class="t-hs"><button data-h="-1" aria-label="Horas anteriores">${M.ic('esq')}</button><ol class="t-ph" tabindex="0" aria-label="Tempo hora a hora">${v.todas.map(x => `<li data-em="${x.em}"${x.em <= agora ? ' class="foi"' : ''}><time>${x.em <= agora && agora < x.em + H ? 'Agora' : hora(x)}</time>${sinalDe(x.c, !x.d)}<b>${g(x.t)}</b>${uvSob(x.u)}</li>`).join('')}</ol><button data-h="1" aria-label="Horas seguintes">${M.ic('dir')}</button></div>` : '<p class="t-pn">Desta vez não encontrei a previsão hora a hora.</p>'}
+  /* à vista ficam as horas de três em três; as do meio só se abrem quando se lhes mexe */
+  const cheia = x => horaEm(x.em, v.z).slice(0, 2) % 3 === 0, poucas = v.horas.filter(cheia).length < 3;
+  return `${v.horas.length ? `<div class="t-hs">${M.ic('esq')}<ol class="t-ph" tabindex="0" aria-label="Tempo de três em três horas. Desliza para ver hora a hora">${v.todas.map(x => `<li data-em="${x.em}" class="${poucas || cheia(x) ? '' : 'meio'}${x.em <= agora ? ' foi' : ''}"><time>${x.em <= agora && agora < x.em + H ? 'Agora' : hora(x)}</time>${sinalDe(x.c, !x.d)}<b>${g(x.t)}</b>${uvSob(x.u)}</li>`).join('')}</ol>${M.ic('dir')}</div>` : '<p class="t-pn">Desta vez não encontrei a previsão hora a hora.</p>'}
   <ol class="t-pd" style="--n:${dias.length}" aria-label="Próximos dias: máxima, mínima e UV máximo">${dias.map(x => `<li><span ${x.hoje ? '' : `aria-label="${esc(nome(x))}"`}>${x.hoje ? 'Hoje' : esc(nome(x).slice(0, 3))}</span>${sinalDe(x.c)}<span class="t-mm"><b>${g(x.hi)}</b> <span class="t-lo">${g(x.lo)}</span></span>${uvSob(x.u)}</li>`).join('')}</ol>
-  ${a ? `<p class="t-pa" title="Partículas e gases em µg/m³"><span class="t-ar" style="--e:${arDe(a.i)[2]}">Ar <b>${arDe(a.i)[1].toLowerCase()}</b> ${Math.round(a.i)}</span>${POLUENTES.map(([n, k]) => `<span>${n} <b>${num(a[k])}</b></span>`).join('')}<small>µg/m³</small></p>` : '<p class="t-pn">Sem dados do ar neste momento.</p>'}
+  ${a ? `<p class="t-pa" title="Partículas e gases em µg/m³"><span class="t-ar" style="--e:${arDe(a.i)[2]}">Ar ${arDe(a.i)[1].toLowerCase()} <b>${Math.round(a.i)}</b></span>${POLUENTES.map(([n, k]) => `<span>${n} <b>${num(a[k])}</b></span>`).join('')}<small>µg/m³</small></p>` : '<p class="t-pn">Sem dados do ar neste momento.</p>'}
   ${DENTRO ? `<p class="t-pn">${dados.fonte ? `<a href="${esc(dados.fonte)}" target="_blank" rel="noopener">Fonte</a>, lida` : 'Lida'} às ${horaEm(dados.em, undefined)}. ${mudar}</p>` : ''}`;
 }
 let mostra = null; /* leva a tira a uma cidade escolhida na folha */
 M.tempo = el => { let fim = monta(el); const outra = () => { fim(); fim = monta(el); }; M.quando(DENTRO ? 'estado/previsao' : 'estado/tempo', outra); if (DENTRO) { let c = lista()[0].nome; M.quando('estado/geral', () => { if (lista()[0].nome !== c) { c = CIDADES[0].nome; falhou = false; outra(); } }); } M.aoSair(() => fim()); };
 function monta(el) {
   lista(); if (DENTRO) dados = M.le('estado/previsao', null); let cid = '', vivo = true; try { cid = localStorage.getItem(KC) || cid; } catch {} if (!CIDADES.some(c => c.id === cid)) cid = CIDADES[0].id;
-  el.innerHTML = `<div class="t-w"><div class="t-ag"><div class="t-r">${CIDADES.map(c => `<button class="t-c" data-c="${esc(c.id)}"></button>`).join('')}</div><button class="t-s" data-p="-1" aria-label="Cidade anterior">${M.ic('esq')}</button><button class="t-s" data-p="1" aria-label="Cidade seguinte">${M.ic('dir')}</button><div class="t-pts${CIDADES.length > 9 ? ' mtas' : ''}" aria-hidden="true">${CIDADES.map(() => '<i></i>').join('')}</div></div><div class="t-prev"></div></div>`;
+  el.innerHTML = `<div class="t-w"><div class="t-ag"><div class="t-r">${CIDADES.map(c => `<button class="t-c" data-c="${esc(c.id)}"></button>`).join('')}</div><div class="t-cs"><button data-p="-1" aria-label="Cidade anterior">${M.ic('esq')}</button><div class="t-pts${CIDADES.length > 9 ? ' mtas' : ''}" aria-hidden="true">${CIDADES.map(() => '<i></i>').join('')}</div><button data-p="1" aria-label="Cidade seguinte">${M.ic('dir')}</button></div></div><div class="t-prev"></div></div>`;
   const r = $('.t-r', el), bts = $$('.t-c', el), pts = $$('.t-pts i', el), n = () => CIDADES.findIndex(c => c.id === cid);
   const w = $('.t-w', el), pv = $('.t-prev', el), suave = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'; let feita = '', deQuem = '', olha = 0;
-  /* as horas: abre na hora seguinte, e fica onde a pessoa as deixou enquanto a cidade for a mesma */
-  const horas = () => { const o = $('.t-ph', pv), l = o ? [...o.children] : [], larg = l[0]?.getBoundingClientRect().width || 1; return {o, l, larg, i: o ? Math.round(o.scrollLeft / larg) : 0, ini: Math.max(0, l.findIndex(x => +x.dataset.em > Date.now()))}; };
-  const setas = () => { const {o} = horas(); if (!o) return; const [a, b] = $$('[data-h]', pv); a.disabled = o.scrollLeft < 4; b.disabled = o.scrollLeft > o.scrollWidth - o.clientWidth - 4; };
-  const poeHoras = () => { const {o, l, larg, ini} = horas(); if (!o) return; const k = olha ? l.findIndex(x => +x.dataset.em === olha) : -1; o.scrollTo({left: (k < 0 ? ini : k) * larg, behavior: 'instant'}); setas(); };
-  const andaHoras = p => { const {o, larg, i} = horas(); o.scrollTo({left: Math.max(0, i + p * 4) * larg, behavior: suave()}); };
-  const prev = () => { const c = CIDADES[n()], v = ve(c.id), h = previsao(c); if (deQuem !== cid) olha = 0; w.classList.toggle('noite', v?.fase === 'night'); w.classList.toggle('so', !h); w.style.backgroundColor = v ? M.arteTempo.chao({phase: v.fase, kind: v.tipo}) : ''; if (h === feita && deQuem === cid) return; feita = h; deQuem = cid;
-    const foco = pv.contains(document.activeElement) && document.activeElement.dataset.h; pv.innerHTML = h; $$('canvas', pv).forEach(t => poeSinal(t, 32)); poeHoras(); if (foco) $(`[data-h="${foco}"]`, pv)?.focus({preventScroll: true});
-    let th; const o = $('.t-ph', pv); if (o) o.onscroll = () => { setas(); clearTimeout(th); th = setTimeout(() => { if (!vivo || !o.isConnected) return; const {l, i, ini} = horas(); olha = i === ini ? 0 : +l[i]?.dataset.em || 0; }, 120); }; };
-  const sel = id => { cid = id; const i = n(); pts.forEach((p, k) => p.classList.toggle('sel', k === i)); bts.forEach((b, k) => { b.tabIndex = k === i ? 0 : -1; }); try { localStorage.setItem(KC, id); } catch {} prev(); };
+  /* as horas: em repouso, de três em três (q = 0); com o rato em cima, o dedo ou o teclado, abrem-se as do meio (q = 1).
+     Ao abrir e ao fechar, a hora que está debaixo do cursor não sai do sítio */
+  let q = 0, alvo = 0, anima = 0, fecha = 0, assenta = 0, arrasta = null, rumo = null, dedo = false;
+  const tira = () => { const o = $('.t-ph', pv); return o && {o, l: [...o.children], W: +o.dataset.w || 50}; };
+  const largura = (x, W, k) => x.classList.contains('meio') ? W * k : W;
+  const sitio = (l, i, W, k) => { let s = 0; for (let j = 0; j < i; j++) s += largura(l[j], W, k); return s; };
+  const qual = (t, x) => { let i = 0, s = 0; for (; i < t.l.length - 1; i++) { const w = largura(t.l[i], t.W, q); if (s + w > x + .5) break; s += w; } const w = largura(t.l[i], t.W, q); return {i, f: w ? (x - s) / w : 0}; };
+  const inicial = l => { const i = l.findIndex(x => +x.dataset.em > Date.now() && !x.classList.contains('meio')); return i < 0 ? Math.max(0, l.length - 1) : i; };
+  const setas = o => { const p = o.parentNode; p.classList.toggle('atras', o.scrollLeft > 4); p.classList.toggle('frente', o.scrollLeft < o.scrollWidth - o.clientWidth - 4); };
+  const poeHoras = () => { const t = tira(); if (!t) return; const {o, l} = t, W = t.W = o.clientWidth / Math.max(3, Math.floor(o.clientWidth / 50)); o.dataset.w = W; o.style.setProperty('--w', W + 'px'); o.style.setProperty('--q', q); const k = olha ? l.findIndex(x => +x.dataset.em === olha) : -1; o.scrollTo({left: sitio(l, k < 0 ? inicial(l) : k, W, q), behavior: 'instant'}); setas(o); };
+  const abre = (para, px, logo) => { const t = tira(); if (!t || (alvo === para && (anima || q === para))) return; alvo = para; cancelAnimationFrame(anima); anima = 0; rumo = null; const {o, l, W} = t, a = qual(t, o.scrollLeft + px), de = q, t0 = performance.now(); o.classList.add('livre');
+    const passo = agora => { const e = logo || suave() === 'instant' ? 1 : Math.min(1, Math.max(0, (agora - t0) / 240)); q = de + (para - de) * (1 - (1 - e) ** 3); o.style.setProperty('--q', q); o.scrollLeft = sitio(l, a.i, W, q) + a.f * largura(l[a.i], W, q) - px; if (e < 1 && o.isConnected) anima = requestAnimationFrame(passo); else { anima = 0; if (!arrasta) pousa(o); } }; logo ? passo(t0) : anima = requestAnimationFrame(passo); };
+  /* no fim de cada gesto, a tira pára certa numa hora */
+  const pousa = o => { clearTimeout(assenta); assenta = setTimeout(() => { const t = tira(); if (!t || t.o !== o || arrasta || anima) return; rumo = null; const {i, f} = qual(t, o.scrollLeft), n = sitio(t.l, i, t.W, q) + (f > .5 ? largura(t.l[i], t.W, q) : 0); if (Math.abs(n - o.scrollLeft) > 1.5) o.scrollTo({left: n, behavior: suave()}); o.classList.remove('livre'); }, 160); };
+  const fechaJa = ms => { clearTimeout(fecha); fecha = setTimeout(() => { const o = tira()?.o; if (vivo && o && !arrasta && !o.matches(':focus-visible')) abre(0, o.clientWidth / 2); }, ms); };
+  const anda = (o, d) => { const max = o.scrollWidth - o.clientWidth, de = rumo ?? o.scrollLeft, n = Math.min(max, Math.max(0, de + d)); if (Math.abs(n - de) < 1) return false; rumo = n; o.classList.add('livre'); o.scrollTo({left: n, behavior: Math.abs(d) >= 40 ? suave() : 'instant'}); return true; };
+  const liga = o => {
+    const px = e => e.clientX - o.getBoundingClientRect().left;
+    o.onpointerenter = e => { dedo = e.pointerType !== 'mouse'; if (!dedo) { clearTimeout(fecha); abre(1, px(e)); } };
+    o.onpointerleave = e => { if (e.pointerType === 'mouse') fechaJa(450); };
+    o.onpointerdown = e => { if (e.pointerType !== 'mouse') { clearTimeout(fecha); abre(1, px(e), true); return fechaJa(6000); } if (e.button) return; e.preventDefault(); o.focus({preventScroll: true, focusVisible: false}); clearTimeout(assenta); rumo = null; arrasta = {x: e.clientX, s: o.scrollLeft}; o.classList.add('livre', 'agarra'); o.setPointerCapture(e.pointerId); };
+    o.onpointermove = e => { if (!arrasta) return; if (anima) { arrasta = {x: e.clientX, s: o.scrollLeft}; return; } o.scrollLeft = arrasta.s - (e.clientX - arrasta.x); };
+    o.onpointerup = o.onpointercancel = e => { if (!arrasta) return; arrasta = null; o.classList.remove('agarra'); pousa(o); const r = o.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fechaJa(450); };
+    /* a roda anda nas horas; nas pontas, a página volta a rolar como sempre */
+    o.addEventListener('wheel', e => { if (e.ctrlKey) return; const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 32 : 1); if (!d) return; if (alvo !== 1) abre(1, px(e), true); if (anima || anda(o, d)) { e.preventDefault(); pousa(o); } }, {passive: false});
+    o.onfocus = () => { if (o.matches(':focus-visible')) { dedo = false; clearTimeout(fecha); abre(1, 0); } }; o.onblur = () => fechaJa(300);
+    o.onkeydown = e => { const s = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (!s) return; e.preventDefault(); clearTimeout(fecha); if (alvo !== 1) abre(1, 0, true); anda(o, s * tira().W); pousa(o); };
+    let th; o.onscroll = () => { setas(o); if (dedo && alvo === 1) fechaJa(6000); clearTimeout(th); th = setTimeout(() => { if (!vivo || !o.isConnected || anima) return; if (!arrasta) pousa(o); const t = tira(), {i, f} = qual(t, o.scrollLeft), k = Math.min(t.l.length - 1, i + (f > .5 ? 1 : 0)); olha = k === inicial(t.l) ? 0 : +t.l[k].dataset.em; }, 120); };
+  };
+  const prev = () => { const c = CIDADES[n()], v = ve(c.id), h = previsao(c); if (deQuem !== cid) olha = 0; w.classList.toggle('noite', v?.fase === 'night'); w.classList.toggle('so', !h); w.style.setProperty('--chao', v ? M.arteTempo.chao({phase: v.fase, kind: v.tipo}) : ''); w.style.backgroundColor = v ? 'var(--chao)' : ''; if (h === feita && deQuem === cid) return; feita = h; deQuem = cid;
+    const foco = pv.contains(document.activeElement) && document.activeElement.classList.contains('t-ph'); cancelAnimationFrame(anima); anima = 0; q = alvo; arrasta = rumo = null; pv.innerHTML = h; $$('canvas', pv).forEach(t => poeSinal(t, 32)); const o = $('.t-ph', pv); if (!o) return; liga(o); poeHoras(); if (foco) o.focus({preventScroll: true}); };
+  const sel = id => { cid = id; const i = n(); pts.forEach((p, k) => p.classList.toggle('sel', k === i)); bts.forEach((b, k) => { b.tabIndex = k === i ? 0 : -1; }); try { localStorage.setItem(KC, id); } catch {} prev(); aguarelas(); };
   const vai = (id, suave) => r.scrollTo({left: CIDADES.findIndex(c => c.id === id) * r.clientWidth, behavior: suave && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant'});
-  let fila = 0; const pinta = () => {
+  /* uma aguarela de cada vez, e só a da cidade à vista e as dos lados, para o painel não prender */
+  let fila = 0; const aguarelas = () => { const f = ++fila, i = n(), l = [i, i + 1, i - 1].map(k => bts[k]).filter(Boolean), passo = () => { const b = l.shift(); if (!b || f !== fila || !vivo) return; if ($('.t-q', b)) desenha(b, pv); setTimeout(passo, 16); }; setTimeout(passo, 30); };
+  const pinta = () => {
     if (!vivo) return; prev(); bts.forEach((b, i) => { const c = CIDADES[i], v = ve(c.id), t = telas[c.id]; b.innerHTML = cartao(c); b.setAttribute('aria-label', resumo(c, v)); b.disabled = !v && !falhou; if (t && v) $('.t-q', b).prepend(t.t); });
-    /* uma aguarela de cada vez, a começar pela que está à vista, para o painel não prender */
-    const f = ++fila, l = [...bts].sort((a, b) => (b.dataset.c === cid) - (a.dataset.c === cid)), passo = () => { const b = l.shift(); if (!b || f !== fila || !vivo) return; desenha(b); setTimeout(passo, 16); }; setTimeout(passo, 30);
+    aguarelas();
   };
   /* dentro do Claude só se pesquisa depois de chegarem os dados: outro aparelho pode já ter feito a pesquisa */
   let espera; const ve2 = () => { pinta(); if (DENTRO && !M.chegou.has('estado')) { clearTimeout(espera); espera = setTimeout(() => vivo && ve2(), 2000); return; }
@@ -224,12 +251,12 @@ function monta(el) {
   let ts, preso = 0; r.addEventListener('scroll', () => { clearTimeout(ts); ts = setTimeout(() => { if (Date.now() < preso || !r.clientWidth) return; sel(CIDADES[Math.min(Math.max(Math.round(r.scrollLeft / r.clientWidth), 0), CIDADES.length - 1)].id); }, 90); }, {passive: true});
   const escolhe = (id, suave) => { preso = Date.now() + 900; sel(id); vai(id, suave); }; mostra = id => vivo && escolhe(id);
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.p) return escolhe(CIDADES[(n() + +b.dataset.p + CIDADES.length) % CIDADES.length].id, true);
-    if (b.dataset.h) return andaHoras(+b.dataset.h); if ('gere' in b.dataset) return abreGere(); if ('outra' in b.dataset) { falhou = false; pinta(); return actualiza().then(pinta); }
+    if ('gere' in b.dataset) return abreGere(); if ('outra' in b.dataset) { falhou = false; pinta(); return actualiza().then(pinta); }
     const c = CIDADES.find(x => x.id === b.dataset.c); if (!c) return; if (ve(c.id)) detalhe(c); else if (falhou && semChave) abreGere(); else { falhou = false; pinta(); actualiza().then(pinta); } };
   let tr; const tam = () => r.clientWidth + 'x' + r.clientHeight; let lw = tam(); const ro = new ResizeObserver(() => { if (tam() === lw) return; lw = tam(); preso = Date.now() + 400; vai(cid); poeHoras(); clearTimeout(tr); tr = setTimeout(pinta, 150); }); ro.observe(r);
   preso = Date.now() + 400; sel(cid); ve2(); vai(cid);
   const rel = setInterval(ve2, 6e4); document.addEventListener('visibilitychange', ve2);
-  return () => { vivo = false; mostra = null; clearTimeout(ts); clearTimeout(tr); clearTimeout(espera); clearInterval(rel); ro.disconnect(); document.removeEventListener('visibilitychange', ve2); };
+  return () => { vivo = false; mostra = null; clearTimeout(ts); clearTimeout(tr); clearTimeout(espera); clearTimeout(fecha); clearTimeout(assenta); cancelAnimationFrame(anima); clearInterval(rel); ro.disconnect(); document.removeEventListener('visibilitychange', ve2); };
 }
 
 /* ---------- uma cidade por dentro ---------- */

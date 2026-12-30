@@ -43,6 +43,9 @@ Tudo é opcional, e cada autorização só se pede quando se liga essa coisa.
 - O Nextcloud precisa da aplicação **WebAppPassword**, com o endereço do teu site autorizado.
 - O Outlook precisa de um registo no Microsoft Entra, que pede um directório do Azure.
 - O Ollama precisa de `OLLAMA_ORIGINS` com o endereço do teu site.
+- O calendário abre-se pelo ícone do cimo ou pela agenda da página inicial: por **semana**, **mês** ou **ano**. As setas do
+  teclado andam para trás e para a frente, S, M e A mudam de vista e H volta a hoje. A rotina do plano semanal pode
+  esconder-se, e um toque num dia mostra-o por inteiro. O código está em `js/calendario.js`.
 - O serviço de cada coisa escolhe-se sempre no mesmo ecrã: em *Os teus serviços*, na página inicial, ou ao
   fundo de cada mundo. Pode mudar-se quando se quiser, e o que já lá estava vai junto.
 - As assinaturas do ChatGPT, do Claude e do Gemini não respondem dentro de outros sites. Pode escolher-se uma

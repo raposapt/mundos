@@ -103,7 +103,7 @@ Cada bloco é um destes, e nada mais:
 Regras: 1 a 4 separadores, 1 a 6 blocos cada. Português europeu com a ortografia antiga (acordo de 1945). Conteúdo concreto e utilizável, nada de exemplos vazios. Não inventes factos que não saibas; para conhecimento que muda, usa a peça "perguntar" com web:true.`;
 
 /* no site dita-se com o reconhecimento de voz do próprio browser, se o tiver: as mesmas funções que o Claude dá */
-const ditaBrowser = el => {
+const ditaBrowser = M.ditaBrowser = el => {
   const R = !window.claude?.use && (window.SpeechRecognition || window.webkitSpeechRecognition); if (!R) return null; let r = null; const o = {}, estado = s => o.s?.({state: s});
   return {onState: f => { o.s = f; }, onPartial: f => { o.p = f; }, onFinal: f => { o.f = f; }, stop: () => r?.stop(), start: () => new Promise((ok, mal) => {
     r = new R(); r.lang = 'pt-PT'; r.continuous = true; r.interimResults = true; let v; r.onstart = () => { v = setInterval(() => el.isConnected || r?.abort(), 500); estado('listening'); ok(); }; /* a janela fechou-se: o microfone também */

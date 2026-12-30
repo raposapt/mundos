@@ -177,6 +177,19 @@ Quatro listas: **tarefas** que se repetem, cada uma com o seu ritmo; **contas**,
 directo passa sozinha para a data seguinte. A lista de compras é a mesma da Cozinha. O código está em
 `js/m-lar.js`, e cada linha é um registo `itens/lar-…`; `js/casa.js` é outra coisa, a casa dos dados.
 
+## Organizar o dia
+
+**Apontar**, no cimo de todas as páginas (tecla N, ou o atalho do ícone no telemóvel), recebe uma frase escrita ou ditada, como «ligar ao canalizador sexta», e
+mostra o mundo, o dia e a hora que percebeu, para corrigir antes de guardar. Percebe-se no próprio aparelho, sem assistente; o ditado é o do browser. O que é da Casa fica nas
+listas da Casa, o que tem hora vai para a agenda, e «comprar…» vai para a lista de compras. O calendário externo não muda.
+
+**Por fazer**, ao lado da agenda, junta as tarefas e contas da Casa, o que foi apontado nos outros mundos, as prioridades da semana e o próximo passo de cada
+projecto. O relógio de cada linha **encaixa-a no tempo livre**: diz-se quanto demora e aparecem espaços vagos das duas semanas seguintes, entre as 8:30 e as 22:00 (telefonemas, das 9 às 19).
+
+**Revisão da semana** (`#revisao`) aparece ao domingo e à segunda: o que ficou feito, o que passa e até três prioridades. **Modo foco** (`#foco`) é um temporizador ligado a uma
+tarefa ou a um bloco; o tempo medido, e os blocos dados por feitos, vêem-se ao lado do planeado, mundo a mundo. O código está em `js/tarefas.js` e `js/foco.js`; outras partes
+do Mundos criam tarefas com `M.captura.junta({nome, mundo, dia, hora, min})`.
+
 ## Filmes, livros, cozinha e vídeo
 
 Nas **séries** guardas a temporada e o episódio, e nos filmes a meio o minuto; o que estás a ver aparece em

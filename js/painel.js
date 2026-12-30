@@ -50,7 +50,7 @@ function porta() {
     : `<div class="p-agora livre"><span>${s ? `A seguir, às ${M.hora(s.i)}` : 'O dia está fechado'}</span><h2>${s ? esc(s.t) : 'Boa noite'}</h2>${onde(s)}<div class="acoes">${s && A.rota(s) ? `<a class="bt cheio" href="${esc(A.rota(s))}">Adiantar ${ic('seta')}</a>` : '<a class="bt cheio" href="#noite-amanha">Preparar amanhã</a>'}</div></div>`}</div>
   <ol class="p-lista">${l.map(linha).join('') || '<li class="vazio">Hoje não há nada marcado. Junta um bloco ou entra num mundo à escolha.</li>'}</ol>
   ${continuar(b, s)}
-  <div class="p-baixo">${amanha(l, t)}<div class="p-pe"><button class="lig" data-novo>${ic('mais')} Só hoje</button>${porFazer.length ? `<button class="lig" data-encaixa>${ic('repetir')} Encaixar ${porFazer.length} por fazer</button>` : ''}<a class="lig" href="#semana">${ic('agenda')} Semana</a>${M.lig ? `<button class="lig" data-sv="tudo">${ic('roda')} Serviços</button>` : ''}</div>
+  <div class="p-baixo">${amanha(l, t)}<div class="p-pe"><button class="lig" data-novo>${ic('mais')} Só hoje</button>${porFazer.length ? `<button class="lig" data-encaixa>${ic('repetir')} Encaixar ${porFazer.length} por fazer</button>` : ''}<a class="lig" href="#calendario">${ic('agenda')} Calendário</a>${M.lig ? `<button class="lig" data-sv="tudo">${ic('roda')} Serviços</button>` : ''}</div>
   <div class="p-cx">${avisoCal()}</div></div>`;
 }
 /* o que a agenda precisa: uma conta que pede que se volte a entrar, uma por ligar neste aparelho, ou nenhuma ainda */
@@ -59,6 +59,13 @@ function avisoCal() {
     if (!A.ligado()) return `<button class="p-cal" data-sv="agenda">${ic('agenda')} Ligar os teus calendários, para veres aqui os compromissos</button>`; }
   return A.ligado() ? (A.falha ? `<p class="p-cal">${esc(A.falha)}</p>` : '') : `<button class="p-cal" data-cal>${ic('agenda')} Ligar a Google Agenda, para veres aqui os teus compromissos</button>`;
 }
+M.avisoCal = avisoCal;
+/* os botões do aviso: voltar a entrar numa conta, ou pedir acesso à Google Agenda. Diz se o botão era dele */
+M.trataCal = (b, fim) => {
+  if (b.dataset.reentra) { const l = M.lig.uma(b.dataset.reentra); b.disabled = true; M.lig.f(l).entra(l).then(() => A.carrega()).catch(x => x?.code !== 'cancelled' && M.avisa(x?.pt || 'Não consegui.')).finally(fim); return true; }
+  if ('cal' in b.dataset) { b.disabled = true; b.textContent = 'A pedir acesso…'; A.carrega().then(n => { M.avisa(`Agenda ligada: ${n} compromissos nos próximos dias.`); fim(); }, x => { M.avisa(x.pt); fim(); }); return true; }
+  return false;
+};
 /* põe o que ficou por fazer nos espaços livres até às 23:15 */
 function encaixa() {
   const t = Math.ceil(M.agoraMin() / 5) * 5 + 5, l = A.doDia(), falta = l.filter(b => !b.feito && !b.cal && b.f <= M.agoraMin() && b.m), antes = JSON.stringify(M.dia());
@@ -90,8 +97,7 @@ function painel(el) {
     else if (b.dataset.enviei) M.vendas.enviei(b.dataset.enviei);
     else if (b.dataset.op) opcoes(A.doDia().find(x => x.k === b.dataset.op));
     else if ('seguir' in b.dataset) A.seguir(); else if ('novo' in b.dataset) A.edita(null, {hoje: true, d: M.iso(), i: Math.ceil(M.agoraMin() / 15) * 15, f: Math.ceil(M.agoraMin() / 15) * 15 + 45}); else if ('encaixa' in b.dataset) encaixa();
-    else if (b.dataset.reentra) { const l = M.lig.uma(b.dataset.reentra); b.disabled = true; M.lig.f(l).entra(l).then(() => A.carrega()).catch(x => x?.code !== 'cancelled' && M.avisa(x?.pt || 'Não consegui.')).finally(pinta); }
-    else if ('cal' in b.dataset) { b.disabled = true; b.textContent = 'A pedir acesso…'; A.carrega().then(n => { M.avisa(`Agenda ligada: ${n} compromissos nos próximos dias.`); pinta(); }, x => { M.avisa(x.pt); pinta(); }); }
+    else M.trataCal(b, pinta);
   };
   js.onclick = e => { if (e.target.closest('[data-novo-mundo]')) novoMundo(); };
 }
@@ -136,14 +142,14 @@ let desde = 0;
 const conta = () => { if (!actual || document.visibilityState !== 'visible') { desde = Date.now(); return; } const n = Math.floor((Date.now() - desde) / 6e4); if (n >= 1) { const m = actual; M.mudaDia(x => { (x.min = x.min || {})[m] = (x.min[m] || 0) + n; }); desde = Date.now(); } };
 setInterval(() => { if (Date.now() - desde >= 18e4) conta(); }, 3e4);
 M.rota = () => {
-  const {m, v, id} = M.parte(), el = $('#vista'), w = !['painel', 'semana', 'definicoes', 'listas'].includes(m) && M.mundo(m);
+  const {m, v, id} = M.parte(), el = $('#vista'), w = !['painel', 'semana', 'calendario', 'definicoes', 'listas'].includes(m) && M.mundo(m);
   if (w && (!v || !w.seps.some(s => s[0] === v))) { const p = M.pos(m), ok = p?.h && p.h.startsWith(`#${m}-`) && Date.now() - p.ts < 14 * 864e5; location.replace(ok ? p.h : `#${m}-${w.seps[0][0]}`); return; }
   const muda = (w ? m : null) !== actual || !w, veio = actual; conta();
   const faz = () => {
     M.limpaVista(); M.voz.para(); M.teclas = null; M.$('#busca').hidden = true; if (!$('#folha').hidden) M.fechaFolha?.();
     actual = w ? m : null; desde = Date.now(); document.body.dataset.onde = w ? 'mundo' : m; document.body.style.cssText = w ? M.cores(w) : '';
     document.title = w ? `${w.nome} · Mundos` : 'Mundos';
-    if (w) abreMundo(el, w, v, id); else (m === 'semana' ? semana : m === 'definicoes' ? definicoes : m === 'listas' ? M.vistaListas : painel)(el);
+    if (w) abreMundo(el, w, v, id); else (m === 'semana' ? semana : m === 'calendario' ? M.vistaCalendario : m === 'definicoes' ? definicoes : m === 'listas' ? M.vistaListas : painel)(el);
     if (muda) scrollTo(0, 0); doca(); const f = M.aoChegar; M.aoChegar = null; f?.();
   };
   if (!document.startViewTransition || reduz.matches || !muda || document.visibilityState !== 'visible') return faz();
@@ -169,7 +175,7 @@ setInterval(doca, 20000); M.doca = doca;
 /* ---------- pesquisa ---------- */
 function abreBusca() {
   const b = $('#busca'); if (!b.hidden) { b.hidden = true; return; }
-  const itens = [...M.todos().flatMap(m => [{t: m.nome, s: m.sub, h: `#${m.id}`, m: m.id}, ...m.seps.map(([k, n]) => ({t: `${m.nome}: ${n}`, s: '', h: `#${m.id}-${k}`, m: m.id}))]), {t: 'Semana', s: 'O plano semanal', h: '#semana'}, {t: 'As minhas listas', s: 'Filmes, livros, música e o que quiseres', h: '#listas'}, {t: 'Definições', s: M.lig ? 'Tempo, som, séries, instalar' : 'Calendários, som, atalho', h: '#definicoes'}, ...(M.lig ? [{t: 'Ligações', s: 'Calendários, Google, Outlook, Nextcloud, drives, assistente', h: '#definicoes-ligacoes'}, {t: 'Dados e cópia de segurança', s: '', h: '#definicoes-dados'}] : []), ...M.indice.flatMap(f => typeof f === 'function' ? f() : [f])];
+  const itens = [...M.todos().flatMap(m => [{t: m.nome, s: m.sub, h: `#${m.id}`, m: m.id}, ...m.seps.map(([k, n]) => ({t: `${m.nome}: ${n}`, s: '', h: `#${m.id}-${k}`, m: m.id}))]), {t: 'Calendário', s: 'Ver por semana, mês ou ano', h: '#calendario'}, {t: 'Plano da semana', s: 'Os blocos que se repetem', h: '#semana'}, {t: 'As minhas listas', s: 'Filmes, livros, música e o que quiseres', h: '#listas'}, {t: 'Definições', s: M.lig ? 'Tempo, som, séries, instalar' : 'Calendários, som, atalho', h: '#definicoes'}, ...(M.lig ? [{t: 'Ligações', s: 'Calendários, Google, Outlook, Nextcloud, drives, assistente', h: '#definicoes-ligacoes'}, {t: 'Dados e cópia de segurança', s: '', h: '#definicoes-dados'}] : []), ...M.indice.flatMap(f => typeof f === 'function' ? f() : [f])];
   const lisa = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   b.innerHTML = `<div class="busca-c" role="dialog" aria-label="Pesquisar"><label class="busca-i">${ic('lupa')}<input id="q-busca" type="search" placeholder="Mundo, exercício, técnica, receita, projecto…" autocomplete="off"></label><ul></ul></div>`; b.hidden = false;
   const q = $('input', b), ul = $('ul', b); let sel = 0, res = [];
@@ -205,8 +211,8 @@ function semana(el) {
   const tot = {}; for (const b of bl) { const i = M.min(b.i); let f = M.min(b.f); if (f <= i) f += 1440; tot[b.m || '-'] = (tot[b.m || '-'] || 0) + (f - i) * b.d.length; }
   const sono = M.cfg('sono', 8) * 60 * 7, usado = Object.values(tot).reduce((a, b) => a + b, 0), livre = 10080 - sono - usado, des = p.desejos || [], ordem = Object.entries(tot).filter(x => x[0] !== '-').sort((a, b) => b[1] - a[1]), mx = Math.max(...ordem.map(x => x[1]), ...des.map(d => d.b * 7), 1);
   const dmin = des.reduce((a, d) => a + d.a, 0), dmax = des.reduce((a, d) => a + d.b, 0), pior = p.pior;
-  el.innerHTML = `<section class="pagina sem"><header class="pg-t"><h1>A tua semana</h1><div class="seg" role="group" aria-label="Plano">${['aulas', 'ferias', 'leve'].filter(k => p[k]?.length || k === 'aulas').map(k => `<button data-modo="${k}" aria-pressed="${k === modoSem}">${A.nomeModo[k]}</button>`).join('')}</div></header>
-  <div class="acoes"><button class="bt" data-novo>${ic('mais')} Bloco</button><button class="bt cheio" data-exp>${ic('agenda')} ${M.lig ? 'Pôr no calendário' : 'Pôr na Google Agenda'}</button></div>
+  el.innerHTML = `<section class="pagina sem"><header class="pg-t"><h1>O plano da semana</h1><div class="seg" role="group" aria-label="Plano">${['aulas', 'ferias', 'leve'].filter(k => p[k]?.length || k === 'aulas').map(k => `<button data-modo="${k}" aria-pressed="${k === modoSem}">${A.nomeModo[k]}</button>`).join('')}</div></header>
+  <div class="acoes"><a class="bt" href="#calendario">${ic('esq')} Calendário</a><button class="bt" data-novo>${ic('mais')} Bloco</button><button class="bt cheio" data-exp>${ic('agenda')} ${M.lig ? 'Pôr no calendário' : 'Pôr na Google Agenda'}</button></div>
   <div class="dias" role="group" aria-label="Dia">${NM.map((n, i) => `<button data-d="${i + 1}" aria-pressed="${diaSem === i + 1}">${n}</button>`).join('')}</div>
   <div class="grelha-sem"><div class="horas">${Array.from({length: 10}, (_, i) => `<span style="top:${i * 120 / H * 100}%">${M.hora(I + i * 120)}</span>`).join('')}</div>${NM.map((n, i) => `<div class="col${diaSem === i + 1 ? ' sel' : ''}" data-col="${i + 1}"><h2>${n}</h2><div class="col-b">${doDia(i + 1).map(b => { const m = M.mundo(b.m), h = (b.f - b.i); return `<button class="bloco${h < 26 ? ' fino' : h < 46 ? ' curto' : ''}" data-b="${esc(b.id)}" style="top:${(b.i - I) / H * 100}%;height:${h / H * 100}%;--c:${m?.c || '#8a8577'};--t:${m?.t || '#fff'}" title="${esc(b.t)}, ${M.hora(b.i)}–${M.hora(b.f)}"><b>${esc(b.t)}</b><small>${M.hora(b.i)}</small></button>`; }).join('')}</div></div>`).join('')}</div>
   <section class="orc"><h2>${des.length ? 'O que cabe mesmo' : 'Para onde vão as horas'}</h2>

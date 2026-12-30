@@ -26,8 +26,12 @@ A.activos = () => A.cfg().calendarios.filter(c => c.on && (CLAUDE ? !c.lig : c.l
 /* os de outro aparelho, ou de uma conta que caducou */
 A.porLigar = () => CLAUDE ? [] : [...new Set(A.cfg().calendarios.filter(c => c.on && c.lig && !L?.uma(c.lig)).map(c => c.lig))];
 const doClaude = async (c, de, ate) => {
-  const r = await M.liga.chama(CAL, 'list_events', {...(c.id === 'primary' ? {} : {calendarId: c.id}), startTime: de + 'T00:00:00', endTime: ate + 'T00:00:00', orderBy: 'startTime', pageSize: 150}, {cache: {staleTime: 60000, gcTime: 6e5}});
-  return (r?.events || []).filter(x => x.status !== 'cancelled' && x.start).map(x => { const h = x.start.dateTime; return {id: x.id, uid: x.iCalUID, t: x.summary, l: x.location, u: x.htmlLink, desc: x.description, reuniao: x.hangoutLink, todo: !h, ini: h ? new Date(h) : x.start.date, fim: h ? new Date(x.end?.dateTime || h) : x.end?.date}; });
+  const l = []; let pag = '';
+  do {
+    const r = await M.liga.chama(CAL, 'list_events', {...(c.id === 'primary' ? {} : {calendarId: c.id}), startTime: de + 'T00:00:00', endTime: ate + 'T00:00:00', orderBy: 'startTime', pageSize: 150, ...(pag ? {pageToken: pag} : {})}, {cache: {staleTime: 60000, gcTime: 6e5}});
+    l.push(...(r?.events || [])); pag = r?.nextPageToken;
+  } while (pag && l.length < 2000);
+  return l.filter(x => x.status !== 'cancelled' && x.start).map(x => { const h = x.start.dateTime; return {id: x.id, uid: x.iCalUID, t: x.summary, l: x.location, u: x.htmlLink, desc: x.description, reuniao: x.hangoutLink, todo: !h, ini: h ? new Date(h) : x.start.date, fim: h ? new Date(x.end?.dateTime || h) : x.end?.date}; });
 };
 /* um compromisso que passa por vários dias dá uma linha por dia; os de dia inteiro acabam na véspera do fim */
 const dias = (x, de, ate) => {
@@ -35,22 +39,37 @@ const dias = (x, de, ate) => {
   const d = M.iso(x.ini), i = x.ini.getHours() * 60 + x.ini.getMinutes(); return d >= de && d < ate ? [{d, i, f: Math.max(i + 10, i + Math.round((x.fim - x.ini) / 6e4))}] : [];
 };
 const sala = t => (String(t || '').match(/https:\/\/(?:[\w-]+\.)*(?:zoom\.us|teams\.microsoft\.com|teams\.live\.com|meet\.google\.com|webex\.com|whereby\.com)\/[^\s<>"')]+/i) || [])[0] || '';
-A.carrega = async () => {
-  const hoje = new Date(); hoje.setHours(0, 0, 0, 0); const de = M.iso(hoje), cals = A.activos(), out = [], maus = new Set(), falhas = new Map(); let erro = null, bons = 0;
+const ordena = l => l.sort((x, y) => (x.d + String(x.i ?? 0).padStart(4, 0)).localeCompare(y.d + String(y.i ?? 0).padStart(4, 0)));
+/* lê vários calendários entre duas datas; ate(c) diz até quando se lê cada um */
+const leTodos = async (cals, de, ate) => {
+  const out = [], maus = new Set(), falhas = new Map(); let erro = null, bons = 0;
   await Promise.all(cals.map(async (c, n) => {
     try {
-      const ate = M.iso(M.mais(hoje, c.dias || 9)), l = c.lig ? L.uma(c.lig) : null, r = c.lig ? await L.f(l).agenda.eventos(l, c.id, de, ate) : await doClaude(c, de, ate);
+      const fim = ate(c), l = c.lig ? L.uma(c.lig) : null, r = c.lig ? await L.f(l).agenda.eventos(l, c.id, de, fim) : await doClaude(c, de, fim);
       bons++; for (const x of r) { if (/\[mundos\]/.test(x.desc || '')) continue;
-        for (const q of dias(x, de, ate)) { const e = {id: x.id, t: String(x.t || 'Sem título').trim(), l: x.l || '', u: x.u || '', c: c.id, cn: c.n, ag: c.agenda !== false, ...q}, r2 = x.reuniao || sala(x.l) || sala(x.desc); if (c.lig) e.lg = c.lig; if (c.cor) e.cor = c.cor; if (r2) e.r = r2; e.m = mundoDe(e, c); out.push({e, n, k: `${x.uid || e.t.toLowerCase()}|${e.d}|${e.i ?? ''}`}); } }
+        for (const q of dias(x, de, fim)) { const e = {id: x.id, t: String(x.t || 'Sem título').trim(), l: x.l || '', u: x.u || '', c: c.id, cn: c.n, ag: c.agenda !== false, ...q}, r2 = x.reuniao || sala(x.l) || sala(x.desc); if (c.lig) e.lg = c.lig; if (c.cor) e.cor = c.cor; if (r2) e.r = r2; e.m = mundoDe(e, c); out.push({e, n, k: `${x.uid || e.t.toLowerCase()}|${e.d}|${e.i ?? ''}`}); } }
     } catch (x) { erro = x; maus.add(`${c.lig || ''}|${c.id}`); if (c.lig) falhas.set(c.lig, x); console.warn('calendário', c.n, x); }
   }));
   /* o mesmo compromisso em dois calendários aparece uma vez: fica o que está na agenda e, entre iguais, o do primeiro calendário da lista */
   const um = new Map(); for (const o of out.sort((a, b) => b.e.ag - a.e.ag || a.n - b.n)) { const v = um.get(o.k); if (!v) um.set(o.k, o); else { if (!v.e.m && o.e.m) v.e.m = o.e.m; if (!v.e.l && o.e.l) v.e.l = o.e.l; } }
+  return {l: [...um.values()].map(o => o.e), maus, falhas, erro, bons};
+};
+A.carrega = async () => {
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0); const de = M.iso(hoje), cals = A.activos(), {l, maus, falhas, erro, bons} = await leTodos(cals, de, c => M.iso(M.mais(hoje, c.dias || 9)));
   A.falhas = falhas; if (bons || !cals.length) {
     if (CLAUDE) M.liga.pode(CAL); const antes = ev.filter(e => maus.has(`${e.lg || ''}|${e.c}`) && e.d >= de);   /* de um calendário que hoje não respondeu, fica o que já se sabia */
-    ev = [...[...um.values()].map(o => o.e), ...antes].sort((x, y) => (x.d + String(x.i ?? 0).padStart(4, 0)).localeCompare(y.d + String(y.i ?? 0).padStart(4, 0))); try { localStorage.setItem('mundos1cal', JSON.stringify(ev)); } catch {} A.lido = Date.now(); }
+    ev = ordena([...l, ...antes]); try { localStorage.setItem('mundos1cal', JSON.stringify(ev)); } catch {} A.lido = Date.now(); }
   A.falha = erro?.pt || ''; A.pinta(); if (erro && !bons) throw erro; return ev.length;
 };
+/* os compromissos da agenda entre duas datas (a segunda fica de fora), para as vistas de semana, mês e ano.
+   Ficam em memória 5 minutos; o que um calendário não disse completa-se com o que já se sabia dos próximos dias. */
+const lidos = new Map();
+A.entre = (de, ate) => {
+  const cals = A.activos().filter(c => c.agenda !== false), k = JSON.stringify([de, ate, cals.map(c => [c.lig, c.id])]), v = lidos.get(k); if (v && Date.now() - v.q < 3e5) return v.p;
+  const p = leTodos(cals, de, () => ate).then(({l, maus, erro}) => { if (erro) lidos.delete(k); return {l: ordena([...l, ...A.sabidos(de, ate).filter(e => maus.has(`${e.lg || ''}|${e.c}`))]), falha: erro ? erro.pt || 'Um dos calendários não respondeu.' : ''}; });
+  if (lidos.size > 30) lidos.clear(); lidos.set(k, {q: Date.now(), p}); return p;
+};
+A.sabidos = (de, ate) => ev.filter(e => e.d >= de && e.d < ate);
 A.ligado = () => CLAUDE ? M.liga.jaPode(CAL) : A.activos().length > 0;
 A.arranca = () => { const vai = () => A.ligado() && A.carrega().catch(e => { A.falha = e.pt; }); vai(); setInterval(() => document.visibilityState === 'visible' && vai(), 6e5); if (!CLAUDE) document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (A.lido || 0) > 3e5) vai(); }); };
 /* no site, onde se escrevem os compromissos novos: um calendário só, escolhido pela pessoa */
@@ -60,16 +79,16 @@ const cria = async e => { if (CLAUDE) { const r = await M.liga.chama(CAL, 'creat
 const apaga = async (id, onde) => { if (CLAUDE) { try { await M.liga.chama(CAL, 'delete_event', {eventId: id}); } catch (e) { if (e.code !== 'tool_error') throw e; } return; } const x = onde || A.escreveEm(), l = L.uma(x?.lig); if (!l) throw {code: 'sem', pt: 'O calendário onde estas séries foram escritas não está ligado neste aparelho.'}; await L.f(l).agenda.apaga(l, x.id, id); };
 
 /* ---------- o dia ---------- */
-A.doDia = (d = M.iso()) => {
+A.doDia = (d = M.iso(), evs = ev) => {
   const p = A.plano(), dia = M.dia(d), ds = M.diaSem(M.deIso(d)), s = A.cfg().series || {};
-  const cal = ev.filter(e => e.d === d && !e.todo && e.ag && !s[e.t]?.x), tem = new Set(cal.map(e => e.m).filter(Boolean));
+  const cal = evs.filter(e => e.d === d && !e.todo && e.ag && !s[e.t]?.x), tem = new Set(cal.map(e => e.m).filter(Boolean));
   let l = (p[A.modo(d)] || []).filter(b => b.d.includes(ds) && !(b.fx && tem.has(b.m))).map(b => ({...b, k: b.id, i: M.min(b.i), f: M.min(b.f)}));
   l.push(...(dia.extra || []).map(b => ({...b, k: b.id, i: M.min(b.i), f: M.min(b.f), extra: true})));
   l.push(...cal.map(e => ({k: 'c' + e.id.replace(/[^\w]/g, ''), i: e.i, f: e.f, m: e.m, t: e.t, n: e.l, u: e.u, cal: e.cn, ...(e.l ? {l: e.l} : {}), ...(e.r ? {r: e.r} : {}), ...(e.cor ? {cor: e.cor} : {}), ...(e.m === 'instrumentos' && M.ins?.qual(e.t) ? {v: 'hoje-' + M.ins.qual(e.t)} : {})})));
   l = l.filter(b => !dia.saltado?.[b.k]).map(b => { const h = dia.hora?.[b.k]; if (h) { b.i = h[0]; b.f = h[1]; } if (b.f <= b.i) b.f += 1440; b.feito = dia.feito?.[b.k]; const x = M.dossiers?.doBloco(b, d); if (x) b.dos = x; else delete b.dos; return b; });
   return l.sort((a, b) => a.i - b.i || a.f - b.f);
 };
-A.todoDia = (d = M.iso()) => ev.filter(e => e.d === d && e.todo && e.ag && !A.cfg().series?.[e.t]?.x);
+A.todoDia = (d = M.iso(), evs = ev) => evs.filter(e => e.d === d && e.todo && e.ag && !A.cfg().series?.[e.t]?.x);
 A.agora = () => {
   const l = A.doDia(), t = M.agoraMin(); let actual = l.filter(b => b.i <= t && b.f > t && !b.feito).sort((a, b) => b.i - a.i)[0];
   const seguinte = l.find(b => b.i > (actual ? actual.i : t) - (actual ? 0 : .01) && !b.feito && b !== actual) || null; return {l, t, actual: actual || null, seguinte};
@@ -88,7 +107,7 @@ A.acesos = (d = M.iso()) => { const x = M.dia(d), s = new Set(Object.entries(x.m
 /* ---------- editar um bloco ---------- */
 const DS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'], DN = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
 A.edita = (b, o = {}) => {
-  const novo = !b, modo = o.modo || A.modo(o.d || M.iso()), x = b || {t: '', m: 'corpo', i: o.i ?? 9 * 60, f: o.f ?? 10 * 60, d: [o.ds || M.diaSem()]};
+  const novo = !b, modo = o.modo || A.modo(o.d || M.iso()), x = b || {t: '', m: o.m ?? 'corpo', i: o.i ?? 9 * 60, f: o.f ?? 10 * 60, d: [o.ds || M.diaSem()]};
   const soHoje = o.hoje, num = v => typeof v === 'number' ? M.hora(v) : v;
   M.folha(novo ? 'Novo bloco' : 'Mudar bloco', `<form class="form"><label>O que é<input name="t" required maxlength="80" value="${M.esc(x.t)}" autofocus></label>
    <label>Mundo<select name="m">${M.todos().map(m => `<option value="${m.id}" ${m.id === x.m ? 'selected' : ''}>${M.esc(m.nome)}</option>`).join('')}<option value="" ${x.m ? '' : 'selected'}>Nenhum</option></select></label>

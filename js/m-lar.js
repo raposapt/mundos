@@ -108,5 +108,7 @@ function separador(el, v) {
   if (t) $('[data-ideias]', el).onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const [n, z, c] = IDEIAS[b.dataset.i]; M.poeItem({tipo: 'lar', lista: 'tarefa', nome: n, zona: z, cada: c, prox: M.iso(M.mais(new Date(), lar('tarefa').length % Math.min(c, 7)))}); };
 }
 
+/* para a página inicial, a revisão e a captura (tarefas.js): as mesmas listas e as mesmas regras. «fecha» dá por feita ou paga, e devolve como desfazer */
+M.lar = {tarefas, contas, euros, edita: id => { const x = M.itens('lar').find(i => i.id === id); if (x) FAZ.editar(x); }, fecha: id => { const x = M.itens('lar').find(i => i.id === id), p = 'itens/' + id, antes = M.le(p); if (!x) return () => {}; FAZ[{conta: 'paga', arranjo: 'arranjado'}[x.lista] || 'feita'](x); return () => M.poe(p, antes); }};
 M.indice.push(() => M.itens('lar').filter(x => !x.fim).map(x => ({t: x.nome, s: {tarefa: 'Tarefa da casa', conta: 'Conta', arranjo: 'Arranjo', garantia: 'Garantia'}[x.lista], h: '#casa-' + x.lista + 's', m: 'casa'})));
 })();

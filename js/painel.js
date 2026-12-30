@@ -46,7 +46,7 @@ function porta() {
   const {l, actual: b, seguinte: s} = A.agora(), m = b && M.mundo(b.m), t = M.agoraMin(), td = A.todoDia(), env = M.vendas?.linhas() || '', porFazer = l.filter(x => !x.feito && !x.cal && x.f <= t && x.m);
   return `${topoPorta()}
   ${td.length || env ? `<div class="todo-dia">${td.length ? `<p>${td.map(e => esc(e.t)).join(' · ')}</p>` : ''}${env}</div>` : ''}
-  <div class="p-lado">${b ? `<div class="p-agora" style="${m ? M.cores(m) : ''}"><span>Agora, até às ${M.hora(b.f)}</span><h2>${esc(b.t)}</h2>${onde(b) || (b.n ? `<p>${esc(b.n)}</p>` : '')}<div class="barra"><i style="width:${Math.min(100, (t - b.i) / (b.f - b.i) * 100)}%"></i></div><div class="acoes">${A.rota(b) ? `<a class="bt cheio" href="${esc(A.rota(b))}" ${A.rota(b)[0] === '#' ? '' : 'target="_blank" rel="noopener"'}>Entrar ${ic('seta')}</a>` : ''}<button class="bt" data-seguir>Feito, seguir</button></div></div>`
+  <div class="p-lado">${b ? `<div class="p-agora" style="${m ? M.cores(m) : ''}"><span>Agora, até às ${M.hora(b.f)}</span><h2>${esc(b.t)}</h2>${onde(b) || (b.n ? `<p>${esc(b.n)}</p>` : '')}<div class="barra"><i style="width:${Math.min(100, (t - b.i) / (b.f - b.i) * 100)}%"></i></div><div class="acoes">${A.rota(b) ? `<a class="bt cheio" href="${esc(A.rota(b))}" ${A.rota(b)[0] === '#' ? '' : 'target="_blank" rel="noopener"'}>Entrar ${ic('seta')}</a>` : ''}${M.foco ? `<button class="bt" data-foco title="Começar o temporizador" aria-label="Começar o temporizador">${ic('relogio')}</button>` : ''}<button class="bt" data-seguir>Feito, seguir</button></div></div>`
     : `<div class="p-agora livre"><span>${s ? `A seguir, às ${M.hora(s.i)}` : 'O dia está fechado'}</span><h2>${s ? esc(s.t) : 'Boa noite'}</h2>${onde(s)}<div class="acoes">${s && A.rota(s) ? `<a class="bt cheio" href="${esc(A.rota(s))}">Adiantar ${ic('seta')}</a>` : '<a class="bt cheio" href="#noite-amanha">Preparar amanhã</a>'}</div></div>`}</div>
   <ol class="p-lista">${l.map(linha).join('') || '<li class="vazio">Hoje não há nada marcado. Junta um bloco ou entra num mundo à escolha.</li>'}</ol>
   ${continuar(b, s)}
@@ -76,7 +76,7 @@ function encaixa() {
 function janela(m, luz, agora) {
   return `<a class="janela${luz.has(m.id) ? ' acesa' : ''}${agora === m.id ? ' agora' : ''}" href="#${m.id}" data-m="${m.id}" style="${M.cores(m)}"><span class="vidro"><svg preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></span><span class="placa"><b>${esc(m.nome)}</b></span></a>`; }
 function painel(el) {
-  el.innerHTML = `<div class="parede"><section class="faixa" aria-label="Hora e tempo"><div class="p-rel"></div><div class="tempo" role="group" aria-label="Tempo nas tuas cidades"></div></section><section class="porta" aria-label="Agenda de hoje"><div class="p-resto"></div></section><section class="fachada" aria-label="Todos os mundos"><header class="cornija"><h1 class="oculto">Todos os mundos</h1><p data-luz></p></header><div class="janelas"></div></section></div>`;
+  el.innerHTML = `<div class="parede"><section class="faixa" aria-label="Hora e tempo"><div class="p-rel"></div><div class="tempo" role="group" aria-label="Tempo nas tuas cidades"></div></section><section class="porta" aria-label="Agenda de hoje"><div class="p-resto"></div></section><section class="fachada" aria-label="Todos os mundos"><div class="tf-h"></div><header class="cornija"><h1 class="oculto">Todos os mundos</h1><p data-luz></p></header><div class="janelas"></div></section></div>`;
   const pt = $('.porta', el), js = $('.janelas', el);
   const resto = $('.p-resto', pt);
   /* a hora e a agenda refazem-se de 20 em 20 segundos; o tempo, ao lado da hora, fica quieto para não perder o deslize */
@@ -86,6 +86,7 @@ function painel(el) {
     $$('.janela', js).forEach(j => M.pintaCena($('svg', j), j.dataset.m ? (j.dataset.m[0] === 'x' ? 'meu' : j.dataset.m) : 'novo')); luzes(); };
   const luzes = () => { const luz = A.acesos(), ag = A.agora().actual?.m; $$('.janela[data-m]', js).forEach(j => { j.classList.toggle('acesa', luz.has(j.dataset.m)); j.classList.toggle('agora', ag === j.dataset.m); }); $('[data-luz]', el).textContent = luz.size ? `Hoje já acendeste ${luz.size} ${luz.size > 1 ? 'janelas' : 'janela'}` : 'Entra num mundo e a janela dele acende-se'; };
   pinta(); vidros(); M.tempo?.($('.tempo', el)); /* sem ele, se o browser ainda tiver o index antigo */ { const {v, id} = M.parte(); if (v === 'tempo') M.tempoAbre?.(id); }
+  M.hojeCartao?.($('.tf-h', el));
   const saltoAgora = () => { const l = $('.p-lista', pt), i = $$('li', l).find(x => !x.classList.contains('feito') && !x.classList.contains('passou')); if (i) l.scrollTop = Math.max(0, i.offsetTop - l.offsetTop - 60); }; saltoAgora();
   A.ouve = [pinta]; const rel = setInterval(() => { if (!resto.contains(document.activeElement)) pinta(); else relogio(); luzes(); }, 20000); M.aoSair(() => { clearInterval(rel); A.ouve = []; });
   M.quando('dias/', () => { pinta(); luzes(); }); M.quando('estado/', () => { pinta(); luzes(); }); M.quando('itens/mundo', vidros); M.quando('itens/venda', pinta);
@@ -96,16 +97,18 @@ function painel(el) {
     else if (b.dataset.k) A.faz(b.dataset.k, b.getAttribute('aria-pressed') !== 'true');
     else if (b.dataset.enviei) M.vendas.enviei(b.dataset.enviei);
     else if (b.dataset.op) opcoes(A.doDia().find(x => x.k === b.dataset.op));
-    else if ('seguir' in b.dataset) A.seguir(); else if ('novo' in b.dataset) A.edita(null, {hoje: true, d: M.iso(), i: Math.ceil(M.agoraMin() / 15) * 15, f: Math.ceil(M.agoraMin() / 15) * 15 + 45}); else if ('encaixa' in b.dataset) encaixa();
+    else if ('foco' in b.dataset) focar(A.agora().actual); else if ('seguir' in b.dataset) A.seguir(); else if ('novo' in b.dataset) A.edita(null, {hoje: true, d: M.iso(), i: Math.ceil(M.agoraMin() / 15) * 15, f: Math.ceil(M.agoraMin() / 15) * 15 + 45}); else if ('encaixa' in b.dataset) encaixa();
     else M.trataCal(b, pinta);
   };
   js.onclick = e => { if (e.target.closest('[data-novo-mundo]')) novoMundo(); };
 }
+/* o temporizador de um bloco conta até ao fim dele */
+const focar = b => { if (!b) return; const t = M.agoraMin(); M.foco.comeca({t: b.t, m: b.m, k: b.k, ref: b.ref, alvo: Math.max(5, Math.round(b.f - Math.max(b.i, b.f > t ? t : b.i)))}); };
 function opcoes(b) {
   if (!b) return; const d = M.iso();
-  M.folha(b.t, `<p class="nota">${M.hora(b.i)}–${M.hora(b.f)}${b.cal ? ' · do calendário ' + esc(b.cal) : ''}</p><div class="menu">${ok(b.r) ? `<a href="${esc(b.r)}" target="_blank" rel="noopener">Entrar na reunião</a>` : ''}${sitio(b.l) ? `<a href="${esc(M.mapa(b.l))}" target="_blank" rel="noopener">Como chegar a ${esc(b.l)}</a>` : ''}<button data-x="15">Atrasar 15 min</button><button data-x="30">Atrasar 30 min</button><button data-x="curto">Fazer só 10 minutos</button><button data-x="salta">Tirar de hoje</button>${!b.m || ['coro', 'instrumentos'].includes(b.m) ? `<button data-x="dos">${b.dos ? 'Mudar o espectáculo que abre' : 'Abrir um espectáculo aqui'}</button>` : ''}${b.cal ? '<button data-x="serie">Esconder esta série do painel</button>' : '<button data-x="edita">Mudar hora, dias ou nome</button>'}${b.u ? `<a href="${esc(b.u)}" target="_blank" rel="noopener">${M.lig ? 'Abrir no calendário' : 'Abrir na Google Agenda'}</a>` : ''}</div>`, (el, fecha) => {
+  M.folha(b.t, `<p class="nota">${M.hora(b.i)}–${M.hora(b.f)}${b.cal ? ' · do calendário ' + esc(b.cal) : ''}</p><div class="menu">${ok(b.r) ? `<a href="${esc(b.r)}" target="_blank" rel="noopener">Entrar na reunião</a>` : ''}${sitio(b.l) ? `<a href="${esc(M.mapa(b.l))}" target="_blank" rel="noopener">Como chegar a ${esc(b.l)}</a>` : ''}${M.foco ? '<button data-x="foco">Começar agora, com temporizador</button>' : ''}<button data-x="15">Atrasar 15 min</button><button data-x="30">Atrasar 30 min</button><button data-x="curto">Fazer só 10 minutos</button><button data-x="salta">Tirar de hoje</button>${!b.m || ['coro', 'instrumentos'].includes(b.m) ? `<button data-x="dos">${b.dos ? 'Mudar o espectáculo que abre' : 'Abrir um espectáculo aqui'}</button>` : ''}${b.cal ? '<button data-x="serie">Esconder esta série do painel</button>' : '<button data-x="edita">Mudar hora, dias ou nome</button>'}${b.u ? `<a href="${esc(b.u)}" target="_blank" rel="noopener">${M.lig ? 'Abrir no calendário' : 'Abrir na Google Agenda'}</a>` : ''}</div>`, (el, fecha) => {
     el.onclick = e => { const x = e.target.closest('[data-x]')?.dataset.x; if (!x) return; fecha();
-      if (x === 'salta') A.salta(b.k); else if (x === 'dos') M.dossiers.escolhe(b, d); else if (x === 'curto') { const i = Math.max(b.i, Math.floor(M.agoraMin())); A.move(b, i, i + 10); } else if (x === 'serie') { const c = A.cfg(); M.poe('estado/agenda', {...c, series: {...(c.series || {}), [b.t]: {...(c.series?.[b.t] || {}), x: 1}}}); M.avisa('Série escondida. Podes mostrá-la nas Definições.'); } else if (x === 'edita') A.edita({...(b.extra ? M.dia().extra : A.plano()[A.modo(d)]).find(y => y.id === b.k)}, {hoje: b.extra, d}); else A.move(b, b.i + +x, b.f + +x); };
+      if (x === 'foco') focar(b); else if (x === 'salta') A.salta(b.k); else if (x === 'dos') M.dossiers.escolhe(b, d); else if (x === 'curto') { const i = Math.max(b.i, Math.floor(M.agoraMin())); A.move(b, i, i + 10); } else if (x === 'serie') { const c = A.cfg(); M.poe('estado/agenda', {...c, series: {...(c.series || {}), [b.t]: {...(c.series?.[b.t] || {}), x: 1}}}); M.avisa('Série escondida. Podes mostrá-la nas Definições.'); } else if (x === 'edita') A.edita({...(b.extra ? M.dia().extra : A.plano()[A.modo(d)]).find(y => y.id === b.k)}, {hoje: b.extra, d}); else A.move(b, b.i + +x, b.f + +x); };
   });
 }
 function novoMundo() { const cs = ['#1d6f86', '#2f6b3f', '#8a5a14', '#a33a5e', '#5b3fa0', '#444c57'];
@@ -121,11 +124,11 @@ function abreMundo(el, m, v, id) {
   else {
     const todos = M.todos(), i = todos.findIndex(x => x.id === m.id), viz = n => todos[(i + n + todos.length) % todos.length];
     el.innerHTML = `<section class="mundo" data-m="${m.id}" style="${M.cores(m)}"><header class="m-topo"><div class="m-tit"><h1>${esc(m.nome)}</h1><p>${esc(m.sub)}</p></div><svg class="m-cena" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="m-viz"><a class="ic" href="#${viz(-1).id}" aria-label="Mundo anterior: ${esc(viz(-1).nome)}" title="${esc(viz(-1).nome)}">${ic('esq')}</a><a class="ic" href="#${viz(1).id}" aria-label="Mundo seguinte: ${esc(viz(1).nome)}" title="${esc(viz(1).nome)}">${ic('dir')}</a></div>${M.barras[m.id] ? '<div class="m-barra" role="group"></div>' : ''}
-    <nav class="m-seps" aria-label="Partes de ${esc(m.nome)}">${m.seps.map(([k, n]) => `<a href="#${m.id}-${k}" data-v="${k}" aria-current="${k === v ? 'page' : 'false'}">${n}</a>`).join('')}</nav></header><div class="m-corpo"></div>${M.peMundo ? '<footer class="m-serv"></footer>' : ''}</section>`;
+    <nav class="m-seps" aria-label="Partes de ${esc(m.nome)}">${m.seps.map(([k, n]) => `<a href="#${m.id}-${k}" data-v="${k}" aria-current="${k === v ? 'page' : 'false'}">${n}</a>`).join('')}</nav></header><div class="m-tar cartao" hidden></div><div class="m-corpo"></div>${M.peMundo ? '<footer class="m-serv"></footer>' : ''}</section>`;
     M.pintaCena($('.m-cena', el), m.meu ? 'meu' : m.id); corpo = $('.m-corpo', el);
   }
   $('.m-seps a[aria-current=page]', el)?.scrollIntoView({block: 'nearest', inline: 'center'});
-  M.barras[m.id]?.($('.m-barra', el), v, id); M.peMundo?.($('.m-serv', el), m);
+  M.tarefasDoMundo?.($('.m-tar', el), m); M.barras[m.id]?.($('.m-barra', el), v, id); M.peMundo?.($('.m-serv', el), m);
   corpo.innerHTML = '';
   try { (m.meu ? (M.le('itens/' + m.chave, {}).spec ? M.meuMundoSpec : meuMundo) : M.vistas[m.id])(corpo, v, id, m); } catch (x) { console.error(x); corpo.innerHTML = '<p class="nota">Esta parte falhou ao abrir. Recarrega a página; os teus dados estão guardados.</p>'; }
 }
@@ -141,7 +144,10 @@ function meuMundo(el, v, id, m) {
 let desde = 0;
 const conta = () => { if (!actual || document.visibilityState !== 'visible') { desde = Date.now(); return; } const n = Math.floor((Date.now() - desde) / 6e4); if (n >= 1) { const m = actual; M.mudaDia(x => { (x.min = x.min || {})[m] = (x.min[m] || 0) + n; }); desde = Date.now(); } };
 setInterval(() => { if (Date.now() - desde >= 18e4) conta(); }, 3e4);
+let ultima = '';   /* onde se estava: «#apontar» abre a caixa por cima, sem sair daí */
 M.rota = () => {
+  if (/^#apontar\b/.test(location.hash) && M.captura) { let t = ''; try { t = decodeURIComponent(location.hash.slice(9)); } catch {} history.replaceState(null, '', ultima || '#painel'); if (ultima) return M.captura.abre(t); setTimeout(() => M.captura.abre(t), 0); }
+  ultima = location.hash || '#painel';
   const {m, v, id} = M.parte(), el = $('#vista'), w = !['painel', 'semana', 'calendario', 'definicoes', 'listas'].includes(m) && M.mundo(m);
   if (w && (!v || !w.seps.some(s => s[0] === v))) { const p = M.pos(m), ok = p?.h && p.h.startsWith(`#${m}-`) && Date.now() - p.ts < 14 * 864e5; location.replace(ok ? p.h : `#${m}-${w.seps[0][0]}`); return; }
   const muda = (w ? m : null) !== actual || !w, veio = actual; conta();
@@ -149,7 +155,7 @@ M.rota = () => {
     M.limpaVista(); M.voz.para(); M.teclas = null; M.$('#busca').hidden = true; if (!$('#folha').hidden) M.fechaFolha?.();
     actual = w ? m : null; desde = Date.now(); document.body.dataset.onde = w ? 'mundo' : m; document.body.style.cssText = w ? M.cores(w) : '';
     document.title = w ? `${w.nome} · Mundos` : 'Mundos';
-    if (w) abreMundo(el, w, v, id); else (m === 'semana' ? semana : m === 'calendario' ? M.vistaCalendario : m === 'definicoes' ? definicoes : m === 'listas' ? M.vistaListas : painel)(el);
+    if (w) abreMundo(el, w, v, id); else (m === 'semana' ? semana : m === 'calendario' ? M.vistaCalendario : m === 'definicoes' ? definicoes : m === 'listas' ? M.vistaListas : M.paginas?.[m] || painel)(el);
     if (muda) scrollTo(0, 0); doca(); const f = M.aoChegar; M.aoChegar = null; f?.();
   };
   if (!document.startViewTransition || reduz.matches || !muda || document.visibilityState !== 'visible') return faz();
@@ -194,6 +200,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!$('#folha').hidden) M.fechaFolha(); else if (!$('#busca').hidden) $('#busca').hidden = true; else if (!campo) { const v = $('[data-volta]'); v ? v.click() : M.ir('painel'); } return; }
   if (campo || e.ctrlKey || e.metaKey || e.altKey || !$('#folha').hidden || !$('#busca').hidden) return;
   if (M.teclas?.(e)) { e.preventDefault(); return; }
+  if (e.key.toLowerCase() === 'n' && M.captura) { e.preventDefault(); M.captura.abre(); return; }
   if (actual && /^Arrow(Left|Right)$/.test(e.key) && !e.target.closest?.('button,[role=slider]')) { const l = M.todos(), i = l.findIndex(x => x.id === actual); M.ir(l[(i + (e.key === 'ArrowRight' ? 1 : -1) + l.length) % l.length].id); }
 });
 /* beliscar para dentro no touchpad ou no ecrã, ou deslizar 3 dedos para cima: volta ao painel */
@@ -218,7 +225,7 @@ function semana(el) {
   <section class="orc"><h2>${des.length ? 'O que cabe mesmo' : 'Para onde vão as horas'}</h2>
   ${des.length ? `<p class="grande">Somado por dia, o que pediste dá entre <b>${String(dmin / 60).replace('.', ',')} e ${String(dmax / 60).replace('.', ',')} horas</b>${pior ? `. ${esc(pior)}` : ''}</p>` : ''}
   <div class="tiras">${[['Sono', sono, '#10224a'], ['Planeado', usado, '#cf3b22'], ['Livre', Math.max(livre, 0), '#cfc6b6']].map(([n, v, c]) => `<div style="flex:${v};background:${c};color:${n === 'Livre' ? '#2a2418' : '#fff'}"><b>${Math.round(v / 60)} h</b>${n}</div>`).join('')}</div>
-  <ul class="barras">${ordem.map(([id, v]) => { const m = M.mundo(id), d = des.find(x => x.m === id); return m ? `<li style="--c:${m.c}"><span>${esc(m.nome)}</span><div class="bb"><i style="width:${v / mx * 100}%"></i>${d ? `<em style="left:${d.a * 7 / mx * 100}%;width:${Math.max((d.b - d.a) * 7 / mx * 100, .6)}%"></em>` : ''}</div><b>${M.duracao(v)}</b></li>` : ''; }).join('')}</ul>${des.length ? '<p class="nota">A barra é o que está no plano por semana. O traço é o que pediste, se fosse feito todos os dias.</p>' : ''}</section></section>`;
+  <ul class="barras">${ordem.map(([id, v]) => { const m = M.mundo(id), d = des.find(x => x.m === id); return m ? `<li style="--c:${m.c}"><span>${esc(m.nome)}</span><div class="bb"><i style="width:${v / mx * 100}%"></i>${d ? `<em style="left:${d.a * 7 / mx * 100}%;width:${Math.max((d.b - d.a) * 7 / mx * 100, .6)}%"></em>` : ''}</div><b>${M.duracao(v)}</b></li>` : ''; }).join('')}</ul>${des.length ? '<p class="nota">A barra é o que está no plano por semana. O traço é o que pediste, se fosse feito todos os dias.</p>' : ''}</section>${M.tempoReal ? '<section class="orc"><h2>Esta semana, de facto e planeado</h2><div data-real></div></section>' : ''}</section>`; M.tempoReal?.($('[data-real]', el));
   M.quando('estado/plano', () => semana(el));
   el.firstChild.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;

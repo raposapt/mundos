@@ -85,7 +85,7 @@ A.doDia = (d = M.iso(), evs = ev) => {
   let l = (p[A.modo(d)] || []).filter(b => b.d.includes(ds) && !(b.fx && tem.has(b.m))).map(b => ({...b, k: b.id, i: M.min(b.i), f: M.min(b.f)}));
   l.push(...(dia.extra || []).map(b => ({...b, k: b.id, i: M.min(b.i), f: M.min(b.f), extra: true})));
   l.push(...cal.map(e => ({k: 'c' + e.id.replace(/[^\w]/g, ''), i: e.i, f: e.f, m: e.m, t: e.t, n: e.l, u: e.u, cal: e.cn, ...(e.l ? {l: e.l} : {}), ...(e.r ? {r: e.r} : {}), ...(e.cor ? {cor: e.cor} : {}), ...(e.m === 'instrumentos' && M.ins?.qual(e.t) ? {v: 'hoje-' + M.ins.qual(e.t)} : {})})));
-  l = l.filter(b => !dia.saltado?.[b.k]).map(b => { const h = dia.hora?.[b.k]; if (h) { b.i = h[0]; b.f = h[1]; } if (b.f <= b.i) b.f += 1440; b.feito = dia.feito?.[b.k]; const x = M.dossiers?.doBloco(b, d); if (x) b.dos = x; else delete b.dos; return b; });
+  l = l.filter(b => !dia.saltado?.[b.k]).map(b => { const h = dia.hora?.[b.k]; if (h) { b.i = h[0]; b.f = h[1]; } if (b.f <= b.i) b.f += 1440; b.feito = dia.feito?.[b.k] || (b.ref && A.refFeita?.(b.ref, d)) || undefined; const x = M.dossiers?.doBloco(b, d); if (x) b.dos = x; else delete b.dos; return b; });
   return l.sort((a, b) => a.i - b.i || a.f - b.f);
 };
 A.todoDia = (d = M.iso(), evs = ev) => evs.filter(e => e.d === d && e.todo && e.ag && !A.cfg().series?.[e.t]?.x);
@@ -94,7 +94,7 @@ A.agora = () => {
   const seguinte = l.find(b => b.i > (actual ? actual.i : t) - (actual ? 0 : .01) && !b.feito && b !== actual) || null; return {l, t, actual: actual || null, seguinte};
 };
 A.rota = b => { if (b.dos && M.dossiers.le(b.dos)) return M.dossiers.rota(b.dos); if (!b.m) return b.u || ''; const p = M.pos(b.m); return '#' + (b.v ? `${b.m}-${b.v}` : p?.h && Date.now() - p.ts < 14 * 864e5 ? p.h.replace(/^#/, '') : b.m); };
-A.faz = (k, v = true) => M.mudaDia(x => { x.feito = x.feito || {}; if (v) x.feito[k] = Date.now(); else delete x.feito[k]; });
+A.faz = (k, v = true) => { M.mudaDia(x => { x.feito = x.feito || {}; if (v) x.feito[k] = Date.now(); else delete x.feito[k]; }); A.aoFazer?.(k, v); };   /* aoFazer (tarefas.js): a tarefa a que o bloco pertence vai atrás */
 A.salta = k => { M.mudaDia(x => { (x.saltado = x.saltado || {})[k] = 1; }); M.avisa('Tirado de hoje.', 'Desfazer', () => M.mudaDia(x => { delete x.saltado[k]; })); };
 A.move = (b, i, f) => M.mudaDia(x => { (x.hora = x.hora || {})[b.k] = [i, f]; });
 /* termina o bloco e passa ao seguinte com um clique */
@@ -117,7 +117,7 @@ A.edita = (b, o = {}) => {
    <div class="acoes"><button class="bt cheio">Guardar</button>${novo ? '' : `<button type="button" class="bt" data-apaga>${M.ic('lixo')} Apagar</button>`}</div></form>`, (el, fecha) => {
     el.querySelector('form').onsubmit = e => {
       e.preventDefault(); const f = M.campos(e.target), d = TODOS.filter(n => f['d' + n]); if (!soHoje && !d.length) return M.avisa('Escolhe pelo menos um dia.');
-      const y = {id: x.id || 'n' + Date.now().toString(36), t: f.t.trim(), m: f.m, i: f.i, f: f.f, n: f.n.trim(), ...(x.v && f.m === x.m ? {v: x.v} : {}), ...(x.fx ? {fx: 1} : {}), ...(x.dos ? {dos: x.dos} : {})};
+      const y = {id: x.id || 'n' + Date.now().toString(36), t: f.t.trim(), m: f.m, i: f.i, f: f.f, n: f.n.trim(), ...(x.v && f.m === x.m ? {v: x.v} : {}), ...(x.fx ? {fx: 1} : {}), ...(x.dos ? {dos: x.dos} : {}), ...(x.ref ? {ref: x.ref} : {})};
       if (soHoje) M.mudaDia(q => { q.extra = [...(q.extra || []).filter(z => z.id !== y.id), y]; }, o.d);
       else { const p = JSON.parse(JSON.stringify(A.plano())); y.d = d; p[modo] = [...(p[modo] || []).filter(z => z.id !== y.id), y]; M.poe('estado/plano', p); }
       fecha(); };

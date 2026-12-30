@@ -15,6 +15,7 @@
     {"src": "icones/mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
+    {"name": "Apontar", "url": "./#apontar"},
     {"name": "Partituras", "url": "./#instrumentos-estante"},
     {"name": "A tua semana", "url": "./#semana"}
   ],

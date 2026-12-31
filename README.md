@@ -57,6 +57,18 @@ se dois aparelhos mexeram na mesma coisa sem se verem, juntam-se os dois. Cada l
 sítio, vai para o novo tudo o que há no aparelho, junta-se ao que lá houver, e no antigo fica uma cópia que deixa de mudar.
 A escolha de cada lista acompanha-te; num aparelho novo só tens de entrar na conta.
 
+## Falar com o Mundos
+
+O ponto no canto de baixo abre uma conversa por voz: diz o que há na agenda e por fazer, aponta tarefas, marca como feito, junta
+compras, filmes e livros, e abre páginas. Não apaga nada, e cada coisa que faz pode desfazer-se ali mesmo. Também se pode escrever.
+
+- **Em directo**, com o Gemini Live (`gemini-4-live`) e a chave do Gemini de cada um. Pode-se interromper a meio. Tem escalão gratuito, em que a
+  Google pode usar a conversa para melhorar os produtos dela; com facturação, paga-se ao minuto. O som vai do browser directamente para a Google.
+- **À vez**, com qualquer assistente que responda aqui. O browser passa a voz a texto e lê a resposta. Dentro do Claude é assim, com o Claude.
+
+O microfone só liga com um toque e desliga-se ao fim de um minuto sem ninguém falar. O que foi dito não fica guardado. A OpenAI pede um servidor
+para a voz em directo e não tem interface para o Dot, por isso não estão aqui. O código está em `js/directo.js`; as ferramentas são a lista `FER`.
+
 ## Partituras
 
 O separador **Partituras**, em Instrumentos e em Voz e coro, abre PDF, gravações e imagens

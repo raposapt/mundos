@@ -78,8 +78,8 @@ M.vistaCalendario = el => {
     if (!A.activos().length || !A.ligado()) { evs = A.sabidos(a, z); aLer = false; mudou ? mudou() : pinta(); return; }
     aLer = true; mudou ? mudou() : pinta(); const r = await A.entre(a, z); if (v !== vez || !raiz.isConnected) return; aLer = false; evs = r.l; falha = r.falha; const p = () => v === vez && raiz.isConnected && pinta(); $('.mg-sai', corpo) ? setTimeout(p, 450) : p();
   };
-  /* mudar de vista fica na história, para o «voltar» do browser a desfazer; andar para o lado não */
-  const vai = (v, d, junta) => { const n = grau(v) - grau(vista), igual = !n && M.iso(d) === M.iso(dia), tipo = igual ? '' : n ? (n < 0 ? 'dentro' : 'fora') : d > dia ? 'frente' : 'tras', dias = n < 0 ? nucleo(v, d) : nucleo(vista, dia); vista = v; dia = d; try { localStorage.setItem(KV, v); } catch {} try { history[junta ? 'pushState' : 'replaceState'](null, '', ende(v, d)); } catch {} if (junta) scrollTo(0, 0); le(() => passa(tipo, dias)); };
+  /* o painel ocupa um só passo na história: o «voltar» do browser fecha-o. junta: mudou-se de vista, começa-se do cimo */
+  const vai = (v, d, junta) => { const n = grau(v) - grau(vista), igual = !n && M.iso(d) === M.iso(dia), tipo = igual ? '' : n ? (n < 0 ? 'dentro' : 'fora') : d > dia ? 'frente' : 'tras', dias = n < 0 ? nucleo(v, d) : nucleo(vista, dia); vista = v; dia = d; try { localStorage.setItem(KV, v); } catch {} try { history.replaceState(null, '', ende(v, d)); } catch {} if (junta) raiz.parentElement.scrollTop = 0; le(() => passa(tipo, dias)); };
   const passo = n => vai(vista, anda(vista, dia, n)), muda = v => v !== vista && vai(v, mesmoPeriodo() ? hoje0() : dia, true);
   const hoje0 = () => { const h = new Date(); h.setHours(0, 0, 0, 0); return h; };
   const mesmoPeriodo = () => { const [a, z] = limites(vista, dia), h = hoje0(); return h >= a && h < z && (vista !== 'mes' || h.getMonth() === dia.getMonth()); };
@@ -114,4 +114,35 @@ M.vistaCalendario = el => {
   M.quando('dias/', pinta); M.quando('estado/', pinta);
   let mexeu = false; aoDia(); le().then(() => { if (raiz.isConnected && !mexeu) aoDia(); }); for (const t of ['touchstart', 'wheel', 'keydown']) raiz.addEventListener(t, () => { mexeu = true; }, {passive: true, once: true});
 };
+
+/* ---------- o painel largo, por cima da página ---------- */
+let aberto = null; const REDUZ = matchMedia('(prefers-reduced-motion: reduce)');
+const quadro = () => { const r = $('.porta')?.getBoundingClientRect(); return r && r.width && r.bottom > 0 && r.top < innerHeight ? r : null; };
+/* cresce a partir da agenda da página inicial, e encolhe de volta para ela */
+const cresce = (c, volta) => { if (REDUZ.matches || !c.animate) return null; const a = quadro(), b = c.getBoundingClientRect();
+  const k = [{transform: a ? `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})` : 'translateY(40px) scale(.96)', opacity: 0}, {opacity: 1, offset: .5}, {transform: 'none', opacity: 1}];
+  return c.animate(k, {duration: volta ? 280 : 380, easing: 'cubic-bezier(.3,.1,.15,1)', direction: volta ? 'reverse' : 'normal', fill: 'both'}); };
+M.calendarioAberto = () => !!aberto;
+M.calendarioAbre = () => {
+  if (!M.$('#folha').hidden) M.fechaFolha?.(); M.$('#busca').hidden = true;
+  const novo = !aberto; if (novo) {
+    const p = document.createElement('div'); p.id = 'kal-p'; p.innerHTML = `<div class="kp-c" role="dialog" aria-modal="true" aria-label="Calendário"><button class="ic kp-x" aria-label="Minimizar o calendário" title="Minimizar (Esc)">${ic('encolhe')}</button><div class="kp-r"></div></div>`;
+    aberto = {p, antes: document.activeElement, ouve: A.ouve || [], teclas: M.teclas, limpar: []}; document.body.append(p); document.body.classList.add('com-kal');
+    aberto.inertes = ['.topo', '#vista', '#doca', '#voz', '#foco-p'].map(s => $(s)).filter(x => x && !x.inert); aberto.inertes.forEach(x => { x.inert = true; });
+    p.onclick = e => { if (e.target === p || e.target.closest('.kp-x')) M.calendarioSai(); };
+    /* com o dedo: puxar a barra do cimo para baixo minimiza */
+    let y0 = null; p.addEventListener('touchstart', e => { y0 = e.touches.length === 1 && e.target.closest('.pg-t,.kp-x') ? e.touches[0].clientY : null; }, {passive: true}); p.addEventListener('touchend', e => { if (y0 != null && e.changedTouches[0].clientY - y0 > 70) M.calendarioSai(); y0 = null; }, {passive: true});
+  } else aberto.limpar.splice(0).forEach(f => f());
+  /* o que a vista liga é dela: a página de baixo continua com o que é seu */
+  const sai = M.aoSair, eu = aberto; M.aoSair = f => eu.limpar.push(f);
+  try { M.vistaCalendario($('.kp-r', eu.p)); } finally { M.aoSair = sai; }
+  A.ouve = [...eu.ouve, ...A.ouve]; if (novo) { cresce($('.kp-c', eu.p))?.finished.then(a => a.cancel(), () => {}); $('.kp-x', eu.p).focus({preventScroll: true}); }
+};
+/* fecha o painel, sem mexer no endereço; diz se estava aberto */
+M.calendarioFecha = () => {
+  if (!aberto) return false; const eu = aberto; aberto = null; eu.limpar.forEach(f => f()); A.ouve = eu.ouve; M.teclas = eu.teclas; eu.inertes.forEach(x => { x.inert = false; }); document.body.classList.remove('com-kal'); eu.antes?.isConnected && eu.antes.focus?.({preventScroll: true});
+  eu.p.classList.add('sai'); const a = cresce($('.kp-c', eu.p), true), fim = () => eu.p.remove(); if (a) setTimeout(fim, 290); else fim(); return true;
+};
+/* o botão, o Esc e o toque fora: volta-se ao passo anterior, que é a página de baixo */
+M.calendarioSai = () => { history.back(); setTimeout(() => { if (aberto && /^#calendario\b/.test(location.hash)) M.ir('painel'); }, 400); };
 })();

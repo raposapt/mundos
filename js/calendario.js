@@ -44,39 +44,42 @@ M.vistaCalendario = el => {
     const a = seg(dia), hoje = M.iso(), ds = Array.from({length: 7}, (_, i) => M.iso(M.mais(a, i))).map(d => ({d, l: faixas(doDia(d)), td: A.todoDia(d, evs)}));
     const tudo = ds.flatMap(x => x.l), I = Math.floor(Math.min(480, ...tudo.map(b => b.i)) / 60) * 60, F = Math.min(1560, Math.ceil(Math.max(1320, ...tudo.map(b => b.f)) / 60) * 60), H = F - I, t = M.agoraMin(), y = m => (m - I) / H * 100;
     return `<div class="k-sem" style="--n:${H / 60}"><div class="k-hs" aria-hidden="true">${Array.from({length: H / 60}, (_, i) => `<span style="top:${i * 6000 / H}%">${M.hora(I + i * 60)}</span>`).join('')}</div>
-    ${ds.map(({d, l, td}, i) => { const n = M.deIso(d); return `<section class="k-col${d === hoje ? ' hoje' : ''}" aria-label="${M.porExtenso(n)}"><button class="k-cab" data-abre="${d}"><span>${NM[i]}</span><b>${n.getDate()}</b></button><div class="k-tds">${td.map(e => inteiro(e, d)).join('')}</div><div class="k-dia">${l.map(b => { const f = Math.min(b.f, F), h = f - b.i; return bloco(b, d, `--y:${y(b.i)}%;--h:${h / H * 100}%;--x:${b.fx1 / b.fxn * 100}%;--w:${100 / b.fxn}%`, h < 32 ? ' fino' : h < 58 ? ' curto' : ''); }).join('')}${d === hoje && t > I && t < F ? `<i class="k-ag" style="top:${y(t)}%"></i>` : ''}${l.length || td.length ? '' : '<p class="nota k-nada">Nada marcado</p>'}</div></section>`; }).join('')}</div>`;
+    ${ds.map(({d, l, td}, i) => { const n = M.deIso(d); return `<section data-z="${d}" class="k-col${d === hoje ? ' hoje' : ''}" aria-label="${M.porExtenso(n)}"><button class="k-cab" data-abre="${d}"><span>${NM[i]}</span><b>${n.getDate()}</b></button><div class="k-tds">${td.map(e => inteiro(e, d)).join('')}</div><div class="k-dia">${l.map(b => { const f = Math.min(b.f, F), h = f - b.i; return bloco(b, d, `--y:${y(b.i)}%;--h:${h / H * 100}%;--x:${b.fx1 / b.fxn * 100}%;--w:${100 / b.fxn}%`, h < 32 ? ' fino' : h < 58 ? ' curto' : ''); }).join('')}${d === hoje && t > I && t < F ? `<i class="k-ag" style="top:${y(t)}%"></i>` : ''}${l.length || td.length ? '' : '<p class="nota k-nada">Nada marcado</p>'}</div></section>`; }).join('')}</div>`;
   };
   const mes = () => {
     const [a, z] = limites('mes', dia), hoje = M.iso(), m = dia.getMonth(), n = Math.round((z - a) / 864e5), MAX = 4;
     return `<div class="k-mes"><div class="k-nm" aria-hidden="true">${NM.map(x => `<span>${x}</span>`).join('')}</div><div class="k-g">${Array.from({length: n}, (_, i) => { const x = M.mais(a, i), d = M.iso(x), l = [...A.todoDia(d, evs).map(e => ({e})), ...doDia(d).map(b => ({b}))], cabe = l.length > MAX ? MAX - 1 : MAX;
-      return `<div class="k-c${x.getMonth() === m ? '' : ' fora'}${d === hoje ? ' hoje' : ''}${A.modo(d) === 'ferias' ? ' ferias' : ''}"><button class="k-n" data-abre="${d}" aria-label="${M.porExtenso(x)}, ${l.length ? `${l.length} ${l.length > 1 ? 'coisas marcadas' : 'coisa marcada'}` : 'nada marcado'}"><b>${x.getDate()}</b><span class="k-pts" aria-hidden="true">${l.slice(0, 4).map(o => `<i style="${cor(o.e || o.b)}"></i>`).join('')}</span></button>${l.slice(0, cabe).map(o => o.e ? inteiro(o.e, d) : bloco(o.b, d)).join('')}${l.length > cabe ? `<button class="k-mais" data-abre="${d}">mais ${l.length - cabe}</button>` : ''}</div>`; }).join('')}</div></div>`;
+      return `<div data-z="${d}" class="k-c${x.getMonth() === m ? '' : ' fora'}${d === hoje ? ' hoje' : ''}${A.modo(d) === 'ferias' ? ' ferias' : ''}"><button class="k-n" data-abre="${d}" aria-label="${M.porExtenso(x)}, ${l.length ? `${l.length} ${l.length > 1 ? 'coisas marcadas' : 'coisa marcada'}` : 'nada marcado'}"><b>${x.getDate()}</b><span class="k-pts" aria-hidden="true">${l.slice(0, 4).map(o => `<i style="${cor(o.e || o.b)}"></i>`).join('')}</span></button>${l.slice(0, cabe).map(o => o.e ? inteiro(o.e, d) : bloco(o.b, d)).join('')}${l.length > cabe ? `<button class="k-mais" data-abre="${d}">mais ${l.length - cabe}</button>` : ''}</div>`; }).join('')}</div></div>`;
   };
   const ano = () => {
     const A0 = dia.getFullYear(), hoje = M.iso(), conta = new Map(); let temF = false;
     const um = m => { const p = new Date(A0, m, 1), n = new Date(A0, m + 1, 0).getDate(); let tot = 0;
       const ds = Array.from({length: n}, (_, i) => { const d = `${A0}-${dois(m + 1)}-${dois(i + 1)}`, q = doDia(d).length + A.todoDia(d, evs).length, f = A.modo(d) === 'ferias'; tot += q; temF ||= f; conta.set(d, q);
-        return `<button data-abre="${d}" class="n${q > 4 ? 3 : q > 2 ? 2 : q ? 1 : 0}${d === hoje ? ' hoje' : ''}${f ? ' ferias' : ''}"${i ? '' : ` style="grid-column:${M.diaSem(p)}"`} aria-label="${i + 1} de ${M.MESES[m]}, ${q ? `${q} ${q > 1 ? 'coisas marcadas' : 'coisa marcada'}` : 'nada marcado'}">${i + 1}</button>`; }).join('');
+        return `<button data-abre="${d}" data-z="${d}" class="n${q > 4 ? 3 : q > 2 ? 2 : q ? 1 : 0}${d === hoje ? ' hoje' : ''}${f ? ' ferias' : ''}"${i ? '' : ` style="grid-column:${M.diaSem(p)}"`} aria-label="${i + 1} de ${M.MESES[m]}, ${q ? `${q} ${q > 1 ? 'coisas marcadas' : 'coisa marcada'}` : 'nada marcado'}">${i + 1}</button>`; }).join('');
       return `<section class="k-m"><button class="k-mt" data-mes="${A0}-${dois(m + 1)}"><b>${M.MESES[m]}</b><small>${tot || ''}</small></button><div class="k-md"><span aria-hidden="true">S</span><span aria-hidden="true">T</span><span aria-hidden="true">Q</span><span aria-hidden="true">Q</span><span aria-hidden="true">S</span><span aria-hidden="true">S</span><span aria-hidden="true">D</span>${ds}</div></section>`; };
     const h = Array.from({length: 12}, (_, m) => um(m)).join('');
     return `<div class="k-ano">${h}</div><p class="k-leg nota"><span><i class="n1"></i>1 ou 2</span><span><i class="n2"></i>3 ou 4</span><span><i class="n3"></i>5 ou mais coisas marcadas</span>${temF ? '<span><i class="ferias"></i>Férias</span>' : ''}</p>`;
   };
 
   /* ---------- pintar e ler ---------- */
+  /* cada vista traz os dias marcados com data-z, para o zoom saber de onde sai e para onde vai */
+  const passa = (tipo, dias) => (M.magia?.troca || ((c, f) => f()))(corpo, pinta, tipo, dias), grau = v => VISTAS.findIndex(x => x[0] === v);
   const pinta = () => {
-    $('h1', raiz).textContent = titulo(vista, dia); $$('[data-vista]', raiz).forEach(b => b.setAttribute('aria-pressed', b.dataset.vista === vista));
+    $('.seg', raiz).style.setProperty('--n', grau(vista)); $('h1', raiz).textContent = titulo(vista, dia); $$('[data-vista]', raiz).forEach(b => b.setAttribute('aria-pressed', b.dataset.vista === vista));
     const nome = {semana: 'Semana', mes: 'Mês', ano: 'Ano'}[vista]; $('[data-anda="-1"]', raiz).setAttribute('aria-label', nome + ' anterior'); $('[data-anda="1"]', raiz).setAttribute('aria-label', nome + ' seguinte');
     $('.k-rot', raiz).hidden = vista === 'ano'; $('[data-rot]', raiz).checked = !!rotina();
     $('.k-est', raiz).innerHTML = aLer ? '<p class="nota">A ler os calendários…</p>' : M.avisoCal() || (falha ? `<p class="nota">${esc(falha)} O que falta pode não estar aqui.</p>` : '');
     corpo.dataset.vista = vista; const foco = document.activeElement, onde = corpo.contains(foco) ? ['abre', 'mes', 'k'].map(k => foco.dataset[k] && `[data-${k}="${CSS.escape(foco.dataset[k])}"]${foco.dataset.dia ? `[data-dia="${foco.dataset.dia}"]` : ''}`).find(Boolean) : '';
-    corpo.innerHTML = vista === 'semana' ? semana() : vista === 'mes' ? mes() : ano(); if (onde) $(onde, corpo)?.focus({preventScroll: true});
+    corpo.innerHTML = `<div class="k-v">${vista === 'semana' ? semana() : vista === 'mes' ? mes() : ano()}</div>`; if (onde) $(onde, corpo)?.focus({preventScroll: true});
   };
-  const le = async () => {
+  const nucleo = (v, d) => (v === 'mes' ? [mes1(d), new Date(d.getFullYear(), d.getMonth() + 1, 1)] : limites(v, d)).map(x => M.iso(x));
+  const le = async mudou => {
     const [a, z] = limites(vista, dia).map(d => M.iso(d)), v = ++vez, k = a + z; if (k !== chave) { evs = A.sabidos(a, z); falha = ''; chave = k; }
-    if (!A.activos().length || !A.ligado()) { evs = A.sabidos(a, z); aLer = false; pinta(); return; }
-    aLer = true; pinta(); const r = await A.entre(a, z); if (v !== vez || !raiz.isConnected) return; aLer = false; evs = r.l; falha = r.falha; pinta();
+    if (!A.activos().length || !A.ligado()) { evs = A.sabidos(a, z); aLer = false; mudou ? mudou() : pinta(); return; }
+    aLer = true; mudou ? mudou() : pinta(); const r = await A.entre(a, z); if (v !== vez || !raiz.isConnected) return; aLer = false; evs = r.l; falha = r.falha; const p = () => v === vez && raiz.isConnected && pinta(); $('.mg-sai', corpo) ? setTimeout(p, 450) : p();
   };
   /* mudar de vista fica na história, para o «voltar» do browser a desfazer; andar para o lado não */
-  const vai = (v, d, junta) => { vista = v; dia = d; try { localStorage.setItem(KV, v); } catch {} try { history[junta ? 'pushState' : 'replaceState'](null, '', ende(v, d)); } catch {} if (junta) scrollTo(0, 0); le(); };
+  const vai = (v, d, junta) => { const n = grau(v) - grau(vista), igual = !n && M.iso(d) === M.iso(dia), tipo = igual ? '' : n ? (n < 0 ? 'dentro' : 'fora') : d > dia ? 'frente' : 'tras', dias = n < 0 ? nucleo(v, d) : nucleo(vista, dia); vista = v; dia = d; try { localStorage.setItem(KV, v); } catch {} try { history[junta ? 'pushState' : 'replaceState'](null, '', ende(v, d)); } catch {} if (junta) scrollTo(0, 0); le(() => passa(tipo, dias)); };
   const passo = n => vai(vista, anda(vista, dia, n)), muda = v => v !== vista && vai(v, mesmoPeriodo() ? hoje0() : dia, true);
   const hoje0 = () => { const h = new Date(); h.setHours(0, 0, 0, 0); return h; };
   const mesmoPeriodo = () => { const [a, z] = limites(vista, dia), h = hoje0(); return h >= a && h < z && (vista !== 'mes' || h.getMonth() === dia.getMonth()); };
@@ -101,12 +104,13 @@ M.vistaCalendario = el => {
   };
   $('[data-rot]', raiz).onchange = e => M.poeCfg(vista === 'mes' ? 'rotMes' : 'rotSemana', e.target.checked);   /* a mudança em estado/ repinta */
   /* com o dedo: deslizar para o lado passa ao período seguinte */
+  M.magia?.gestos(corpo, {zoom: (n, onde) => { const i = grau(vista) - n; if (i < 0 || i > 2) return; const z = n > 0 && onde.closest?.('.k-m') ? onde.closest('.k-m').querySelector('[data-z]') : n > 0 && onde.closest?.('[data-z]'); vai(VISTAS[i][0], z ? M.deIso(z.dataset.z) : mesmoPeriodo() ? hoje0() : dia, true); }});
   let g = null; corpo.addEventListener('touchstart', e => { g = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, {passive: true});
   corpo.addEventListener('touchend', e => { if (!g) return; const X = e.changedTouches[0].clientX - g[0], Y = e.changedTouches[0].clientY - g[1]; g = null; if (Math.abs(X) > 70 && Math.abs(X) > 2 * Math.abs(Y)) passo(X > 0 ? -1 : 1); }, {passive: true});
   M.teclas = e => { const k = e.key.toLowerCase(), v = {s: 'semana', m: 'mes', a: 'ano'}[k]; if (k === 'arrowleft' || k === 'arrowright') passo(k === 'arrowleft' ? -1 : 1); else if (v) muda(v); else if (k === 'h') vai(vista, hoje0()); else return false; return true; };
   /* no telemóvel a semana é uma lista: começa-se em hoje */
   const aoDia = () => { if (vista === 'semana' && innerWidth <= 760) requestAnimationFrame(() => { const c = $('.k-col.hoje', corpo); if (c && c.previousElementSibling?.classList.contains('k-col')) c.scrollIntoView({block: 'start'}); }); };
-  A.ouve = [le]; const rel = setInterval(() => { if (vista === 'semana' && !aLer && mesmoPeriodo()) pinta(); }, 60000); M.aoSair(() => { clearInterval(rel); A.ouve = []; vez++; });
+  A.ouve = [() => le()]; const rel = setInterval(() => { if (vista === 'semana' && !aLer && mesmoPeriodo()) pinta(); }, 60000); M.aoSair(() => { clearInterval(rel); A.ouve = []; vez++; });
   M.quando('dias/', pinta); M.quando('estado/', pinta);
   let mexeu = false; aoDia(); le().then(() => { if (raiz.isConnected && !mexeu) aoDia(); }); for (const t of ['touchstart', 'wheel', 'keydown']) raiz.addEventListener(t, () => { mexeu = true; }, {passive: true, once: true});
 };

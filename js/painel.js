@@ -13,7 +13,7 @@ const ok = u => /^https:\/\//.test(u || '') ? u : '';
 const briefBotao = () => { const b = brief(), fora = M.briefFora?.ligado(), ant = fora ? '<button class="p-ant" data-antes>Briefs anteriores</button>' : '';
   if (!b) return fora ? `<div class="p-br"><p class="p-brief"><span>Brief da manhã</span>${[0, 6].includes(new Date().getDay()) ? 'Ao fim-de-semana não há brief.' : 'O brief de hoje ainda não chegou.'}</p>${ant}</div>` : ''; const n = (b.atencao || []).length;
   return `<div class="p-br"><button class="p-brief" data-brief><span>Brief da manhã</span><b>${esc(b.titulo)}</b><small>${n ? `${n} ${n > 1 ? 'coisas pedem' : 'coisa pede'} atenção` : 'Nada urgente'} · ${(b.seccoes || []).length} secções de notícias</small></button>${ant}</div>`; };
-/* por cima da agenda: o brief, o que vestir e o batido do dia */
+/* por baixo da agenda, uma linha cada: o brief, o que vestir e o batido do dia */
 const topoPorta = () => { const b = briefBotao(), v = (M.vestirHoje?.() || '') + (M.batidoPorta?.() || ''); return !v ? b : b ? b.replace(/<\/div>$/, v + '</div>') : `<div class="p-br">${v}</div>`; };
 M.briefHtml = b => {
   const item = x => `<li>${ok(x.u) ? `<a href="${esc(ok(x.u))}" target="_blank" rel="noopener"><b>${esc(x.t)}</b></a>` : `<b>${esc(x.t)}</b>`}<p>${esc(x.s)}</p></li>`;
@@ -44,14 +44,13 @@ M.mapa = l => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIC
 const onde = b => b ? [ok(b.r) ? `<a href="${esc(b.r)}" target="_blank" rel="noopener">Entrar na reunião ${ic('fora')}</a>` : '', sitio(b.l) ? `<a href="${esc(M.mapa(b.l))}" target="_blank" rel="noopener">Como chegar ${ic('fora')}</a><span>${esc(b.l)}</span>` : ''].filter(Boolean).map(x => `<p class="p-onde">${x}</p>`).join('') : '';
 function porta() {
   const {l, actual: b, seguinte: s} = A.agora(), m = b && M.mundo(b.m), t = M.agoraMin(), td = A.todoDia(), env = M.vendas?.linhas() || '', porFazer = l.filter(x => !x.feito && !x.cal && x.f <= t && x.m);
-  return `${topoPorta()}
-  ${td.length || env ? `<div class="todo-dia">${td.length ? `<p>${td.map(e => esc(e.t)).join(' · ')}</p>` : ''}${env}</div>` : ''}
+  return `${td.length || env ? `<div class="todo-dia">${td.length ? `<p>${td.map(e => esc(e.t)).join(' · ')}</p>` : ''}${env}</div>` : ''}
   <div class="p-lado">${b ? `<div class="p-agora" style="${m ? M.cores(m) : ''}"><span>Agora, até às ${M.hora(b.f)}</span><h2>${esc(b.t)}</h2>${onde(b) || (b.n ? `<p>${esc(b.n)}</p>` : '')}<div class="barra"><i style="width:${Math.min(100, (t - b.i) / (b.f - b.i) * 100)}%"></i></div><div class="acoes">${A.rota(b) ? `<a class="bt cheio" href="${esc(A.rota(b))}" ${A.rota(b)[0] === '#' ? '' : 'target="_blank" rel="noopener"'}>Entrar ${ic('seta')}</a>` : ''}${M.foco ? `<button class="bt" data-foco title="Começar o temporizador" aria-label="Começar o temporizador">${ic('relogio')}</button>` : ''}<button class="bt" data-seguir>Feito, seguir</button></div></div>`
-    : `<div class="p-agora livre"><span>${s ? `A seguir, às ${M.hora(s.i)}` : 'O dia está fechado'}</span><h2>${s ? esc(s.t) : 'Boa noite'}</h2>${onde(s)}<div class="acoes">${s && A.rota(s) ? `<a class="bt cheio" href="${esc(A.rota(s))}">Adiantar ${ic('seta')}</a>` : '<a class="bt cheio" href="#noite-amanha">Preparar amanhã</a>'}</div></div>`}</div>
+    : `<div class="p-agora livre"><span>${s ? `A seguir, às ${M.hora(s.i)}` : 'O dia está fechado'}</span><h2>${s ? esc(s.t) : 'Boa noite'}</h2>${onde(s)}<div class="acoes">${s && A.rota(s) ? `<a class="bt cheio" href="${esc(A.rota(s))}" aria-label="Adiantar: ${esc(s.t)}" title="Adiantar">${ic('seta')}</a>` : `<a class="bt cheio" href="#noite-amanha" aria-label="Preparar amanhã" title="Preparar amanhã">${ic('seta')}</a>`}</div></div>`}</div>
   <ol class="p-lista">${l.map(linha).join('') || '<li class="vazio">Hoje não há nada marcado. Junta um bloco ou entra num mundo à escolha.</li>'}</ol>
   ${continuar(b, s)}
-  <div class="p-baixo">${amanha(l, t)}<div class="p-pe"><button class="lig" data-novo>${ic('mais')} Só hoje</button>${porFazer.length ? `<button class="lig" data-encaixa>${ic('repetir')} Encaixar ${porFazer.length} por fazer</button>` : ''}<a class="lig" href="#calendario">${ic('agenda')} Calendário</a>${M.lig ? `<button class="lig" data-sv="tudo">${ic('roda')} Serviços</button>` : ''}</div>
-  <div class="p-cx">${avisoCal()}</div></div>`;
+  <div class="p-baixo">${amanha(l, t)}<div class="p-pe"><button class="lig" data-novo>${ic('mais')} Só hoje</button>${porFazer.length ? `<button class="lig" data-encaixa>${ic('repetir')} Encaixar ${porFazer.length}</button>` : ''}${M.lig ? `<button class="lig so" data-sv="tudo" aria-label="Os teus serviços" title="Os teus serviços">${ic('roda')}</button>` : ''}</div>
+  <div class="p-cx">${avisoCal()}</div></div>${topoPorta()}`;
 }
 /* o que a agenda precisa: uma conta que pede que se volte a entrar, uma por ligar neste aparelho, ou nenhuma ainda */
 function avisoCal() {
@@ -75,23 +74,26 @@ function encaixa() {
 }
 function janela(m, luz, agora) {
   return `<a class="janela${luz.has(m.id) ? ' acesa' : ''}${agora === m.id ? ' agora' : ''}" href="#${m.id}" data-m="${m.id}" style="${M.cores(m)}"><span class="vidro"><svg preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></span><span class="placa"><b>${esc(m.nome)}</b></span></a>`; }
+let chegou = false, altura = 0;   /* as janelas só chegam uma a uma da primeira vez; altura: onde se estava no painel ao sair dele */
 function painel(el) {
-  el.innerHTML = `<div class="parede"><section class="faixa" aria-label="Hora e tempo"><div class="p-rel"></div><div class="tempo" role="group" aria-label="Tempo nas tuas cidades"></div></section><section class="porta" aria-label="Agenda de hoje"><div class="p-resto"></div></section><section class="fachada" aria-label="Todos os mundos"><div class="tf-h"></div><header class="cornija"><h1 class="oculto">Todos os mundos</h1><p data-luz></p></header><div class="janelas"></div></section></div>`;
+  el.innerHTML = `<div class="parede"><section class="faixa" aria-label="Hora e tempo"><div class="p-rel"></div><div class="tempo" role="group" aria-label="Tempo nas tuas cidades"></div></section><section class="porta" aria-label="Agenda"><header class="p-cab"></header><div class="p-resto"></div></section><section class="fachada" aria-label="Todos os mundos"><div class="tf-h"></div><header class="cornija"><h1 class="oculto">Todos os mundos</h1><p data-luz></p></header><div class="janelas"></div></section></div>`;
   const pt = $('.porta', el), js = $('.janelas', el);
   const resto = $('.p-resto', pt);
   /* a hora e a agenda refazem-se de 20 em 20 segundos; o tempo, ao lado da hora, fica quieto para não perder o deslize */
   const relogio = () => { $('.p-rel', el).innerHTML = `<b>${M.hora(Math.floor(M.agoraMin()))}</b><span>${M.porExtenso(new Date()).replace(', ', ', <br>')}</span>`; };
-  const pinta = () => { relogio(); const y = $('.p-lista', pt)?.scrollTop || 0; resto.innerHTML = porta(); const l = $('.p-lista', pt); l.scrollTop = y; };
+  const ag = M.portaAgenda($('.p-cab', pt), resto, {hoje: porta, depois: () => saltoAgora()});
+  const pinta = () => { relogio(); ag.pinta(); };
   const vidros = () => { const luz = A.acesos(), ag = A.agora().actual?.m; js.innerHTML = M.todos().map(m => janela(m, luz, ag)).join('') + `<button class="janela nova" data-novo-mundo><span class="vidro"><svg preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></span><span class="placa"><b>Novo mundo</b></span></button>`;
     $$('.janela', js).forEach(j => M.pintaCena($('svg', j), j.dataset.m ? (j.dataset.m[0] === 'x' ? 'meu' : j.dataset.m) : 'novo')); luzes(); };
   const luzes = () => { const luz = A.acesos(), ag = A.agora().actual?.m; $$('.janela[data-m]', js).forEach(j => { j.classList.toggle('acesa', luz.has(j.dataset.m)); j.classList.toggle('agora', ag === j.dataset.m); }); $('[data-luz]', el).textContent = luz.size ? `Hoje já acendeste ${luz.size} ${luz.size > 1 ? 'janelas' : 'janela'}` : 'Entra num mundo e a janela dele acende-se'; };
   pinta(); vidros(); M.tempo?.($('.tempo', el)); /* sem ele, se o browser ainda tiver o index antigo */ { const {v, id} = M.parte(); if (v === 'tempo') M.tempoAbre?.(id); }
   M.hojeCartao?.($('.tf-h', el));
-  const saltoAgora = () => { const l = $('.p-lista', pt), i = $$('li', l).find(x => !x.classList.contains('feito') && !x.classList.contains('passou')); if (i) l.scrollTop = Math.max(0, i.offsetTop - l.offsetTop - 60); }; saltoAgora();
-  A.ouve = [pinta]; const rel = setInterval(() => { if (!resto.contains(document.activeElement)) pinta(); else relogio(); luzes(); }, 20000); M.aoSair(() => { clearInterval(rel); A.ouve = []; });
+  M.magia?.inclina(js); if (!chegou) { chegou = true; $$('.janela', js).forEach((j, i) => j.style.setProperty('--i', i)); js.classList.add('chega'); setTimeout(() => js.classList.remove('chega'), 1100); }
+  function saltoAgora() { if (!ag.hoje()) return; const l = $('.p-lista', pt), i = $$('li', l).find(x => !x.classList.contains('feito') && !x.classList.contains('passou')); if (i) l.scrollTop = Math.max(0, i.offsetTop - l.offsetTop - 60); } saltoAgora();
+  A.ouve = [() => { relogio(); ag.hoje() ? ag.pinta() : ag.le(); }]; const rel = setInterval(() => { if (!resto.contains(document.activeElement)) pinta(); else relogio(); luzes(); }, 20000); M.aoSair(() => { clearInterval(rel); A.ouve = []; });
   M.quando('dias/', () => { pinta(); luzes(); }); M.quando('estado/', () => { pinta(); luzes(); }); M.quando('itens/mundo', vidros); M.quando('itens/venda', pinta);
   pt.onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
+    const b = e.target.closest('button'); if (!b || (resto.contains(b) && ag.toque(e))) return;
     if ('antes' in b.dataset) return abreBrief();
     if ('brief' in b.dataset) abreBrief();
     else if (b.dataset.k) A.faz(b.dataset.k, b.getAttribute('aria-pressed') !== 'true');
@@ -119,8 +121,8 @@ function maoMundo(cs) {
 
 /* ---------- a moldura de um mundo ---------- */
 function abreMundo(el, m, v, id) {
-  const c = $('.mundo', el); let corpo;
-  if (c && c.dataset.m === m.id) { corpo = $('.m-corpo', c); $$('.m-seps a', c).forEach(a => a.setAttribute('aria-current', a.dataset.v === v ? 'page' : 'false')); }
+  const c = $('.mundo', el); let corpo, lado = 0;
+  if (c && c.dataset.m === m.id) { corpo = $('.m-corpo', c); const l = $$('.m-seps a', c), de = l.findIndex(a => a.getAttribute('aria-current') === 'page'); lado = Math.sign(l.findIndex(a => a.dataset.v === v) - de); $$('.m-seps a', c).forEach(a => a.setAttribute('aria-current', a.dataset.v === v ? 'page' : 'false')); }
   else {
     const todos = M.todos(), i = todos.findIndex(x => x.id === m.id), viz = n => todos[(i + n + todos.length) % todos.length];
     el.innerHTML = `<section class="mundo" data-m="${m.id}" style="${M.cores(m)}"><header class="m-topo"><div class="m-tit"><h1>${esc(m.nome)}</h1><p>${esc(m.sub)}</p></div><svg class="m-cena" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="m-viz"><a class="ic" href="#${viz(-1).id}" aria-label="Mundo anterior: ${esc(viz(-1).nome)}" title="${esc(viz(-1).nome)}">${ic('esq')}</a><a class="ic" href="#${viz(1).id}" aria-label="Mundo seguinte: ${esc(viz(1).nome)}" title="${esc(viz(1).nome)}">${ic('dir')}</a></div>${M.barras[m.id] ? '<div class="m-barra" role="group"></div>' : ''}
@@ -131,6 +133,7 @@ function abreMundo(el, m, v, id) {
   M.tarefasDoMundo?.($('.m-tar', el), m); M.barras[m.id]?.($('.m-barra', el), v, id); M.peMundo?.($('.m-serv', el), m);
   corpo.innerHTML = '';
   try { (m.meu ? (M.le('itens/' + m.chave, {}).spec ? M.meuMundoSpec : meuMundo) : M.vistas[m.id])(corpo, v, id, m); } catch (x) { console.error(x); corpo.innerHTML = '<p class="nota">Esta parte falhou ao abrir. Recarrega a página; os teus dados estão guardados.</p>'; }
+  if (lado) M.magia?.separador(corpo, lado);
 }
 function meuMundo(el, v, id, m) {
   if (v === 'ligacoes') { el.innerHTML = `<div class="cartao"><h2>Ligações</h2>${M.barraLigacoes(m.id)}</div>`; return; }
@@ -151,15 +154,23 @@ M.rota = () => {
   const {m, v, id} = M.parte(), el = $('#vista'), w = !['painel', 'semana', 'calendario', 'definicoes', 'listas'].includes(m) && M.mundo(m);
   if (w && (!v || !w.seps.some(s => s[0] === v))) { const p = M.pos(m), ok = p?.h && p.h.startsWith(`#${m}-`) && Date.now() - p.ts < 14 * 864e5; location.replace(ok ? p.h : `#${m}-${w.seps[0][0]}`); return; }
   const muda = (w ? m : null) !== actual || !w, veio = actual; conta();
+  const G = M.magia, meio = G?.larga(), noPainel = !!$('.parede .janelas', el); if (noPainel && !meio && w) altura = scrollY;
   const faz = () => {
     M.limpaVista(); M.voz.para(); M.teclas = null; M.$('#busca').hidden = true; if (!$('#folha').hidden) M.fechaFolha?.();
     actual = w ? m : null; desde = Date.now(); document.body.dataset.onde = w ? 'mundo' : m; document.body.style.cssText = w ? M.cores(w) : '';
     document.title = w ? `${w.nome} · Mundos` : 'Mundos';
     if (w) abreMundo(el, w, v, id); else (m === 'semana' ? semana : m === 'calendario' ? M.vistaCalendario : m === 'definicoes' ? definicoes : m === 'listas' ? M.vistaListas : M.paginas?.[m] || painel)(el);
-    if (muda) scrollTo(0, 0); doca(); const f = M.aoChegar; M.aoChegar = null; f?.();
+    if (muda) scrollTo(0, m === 'painel' && veio ? altura : 0); doca(); const f = M.aoChegar; M.aoChegar = null; f?.();
   };
-  if (!document.startViewTransition || reduz.matches || !muda || document.visibilityState !== 'visible') return faz();
+  /* do painel para um mundo, a janela vira-se como uma carta e cresce; de um mundo para o painel, volta a fechar-se nela */
+  const jan = x => $$('.janela[data-m]', el).find(j => j.dataset.m === x);
+  if (G && muda && !meio && !G.quieto()) {
+    if (w && noPainel && G.naVista(jan(m))) return G.entra(jan(m), w, faz);
+    if (m === 'painel' && veio && M.mundo(veio)) return G.sai(M.mundo(veio), faz, () => jan(veio));
+  }
+  if (!document.startViewTransition || meio || reduz.matches || !muda || document.visibilityState !== 'visible') return faz();
   const de = veio && !w ? null : $(`.janela[data-m="${m}"] svg`); if (de) de.style.viewTransitionName = 'cena';
+  if (w && veio) { const l = M.todos(), n = l.findIndex(x => x.id === m) - l.findIndex(x => x.id === veio); document.documentElement.dataset.passa = (Math.abs(n) === l.length - 1 ? -n : n) > 0 ? 'frente' : 'tras'; } else delete document.documentElement.dataset.passa;
   const t = document.startViewTransition(() => { faz(); if (veio && !w) { const j = $(`.janela[data-m="${veio}"] svg`); if (j) j.style.viewTransitionName = 'cena'; } });
   t.ready.catch(() => {}); /* se o browser desistir da animação, a página já mudou à mesma */
   t.finished.catch(() => {}).finally(() => $$('.janela svg').forEach(s => { s.style.viewTransitionName = ''; }));

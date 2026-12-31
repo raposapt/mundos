@@ -20,7 +20,7 @@ A.eventos = () => ev;
 A.repoe = l => { if (!Array.isArray(l)) return 0; ev = l; try { localStorage.setItem('mundos1cal', JSON.stringify(ev)); } catch {} A.lido = Date.now(); A.pinta(); return ev.length; };
 A.cfg = () => M.le('estado/agenda') || {calendarios: CLAUDE ? [{id: 'primary', n: 'O meu calendário', on: true, agenda: true}] : [], series: {}};
 const REGRAS = [[/jiu|bjj|bbj/i, 'jiujitsu'], [/fut|t[ée]nis|ping/i, 'tenis'], [/ensaio|coro|concerto/i, 'coro'], [/guitarr|piano|violin|violoncel|flauta|acorde[ãa]o/i, 'instrumentos'], [/lindy|swing|dan[çc]a|salsa|forr[oó]|flamenc/i, 'danca'], [/\baula|escola|turma|reuni[ãa]o de/i, 'ensino'], [/jantar|almo[çc]o/i, 'conversa']];
-const mundoDe = (e, c) => A.cfg().series?.[e.t]?.m || c?.m || REGRAS.find(r => r[0].test(e.t))?.[1] || '';
+const mundoDe = (e, c) => c?.m || REGRAS.find(r => r[0].test(e.t))?.[1] || '';
 /* os que este aparelho consegue ler agora */
 A.activos = () => A.cfg().calendarios.filter(c => c.on && (CLAUDE ? !c.lig : c.lig && L?.uma(c.lig)));
 /* os de outro aparelho, ou de uma conta que caducou */
@@ -81,14 +81,21 @@ const apaga = async (id, onde) => { if (CLAUDE) { try { await M.liga.chama(CAL, 
 /* ---------- o dia ---------- */
 A.doDia = (d = M.iso(), evs = ev) => {
   const p = A.plano(), dia = M.dia(d), ds = M.diaSem(M.deIso(d)), s = A.cfg().series || {};
-  const cal = evs.filter(e => e.d === d && !e.todo && e.ag && !s[e.t]?.x), tem = new Set(cal.map(e => e.m).filter(Boolean));
+  const cal = evs.filter(e => e.d === d && !e.todo && e.ag && !s[e.t]?.x), mu = e => s[e.t]?.m || e.m, tem = new Set(cal.map(mu).filter(Boolean));
   let l = (p[A.modo(d)] || []).filter(b => b.d.includes(ds) && !(b.fx && tem.has(b.m))).map(b => ({...b, k: b.id, i: M.min(b.i), f: M.min(b.f)}));
   l.push(...(dia.extra || []).map(b => ({...b, k: b.id, i: M.min(b.i), f: M.min(b.f), extra: true})));
-  l.push(...cal.map(e => ({k: 'c' + e.id.replace(/[^\w]/g, ''), i: e.i, f: e.f, m: e.m, t: e.t, n: e.l, u: e.u, cal: e.cn, ...(e.l ? {l: e.l} : {}), ...(e.r ? {r: e.r} : {}), ...(e.cor ? {cor: e.cor} : {}), ...(e.m === 'instrumentos' && M.ins?.qual(e.t) ? {v: 'hoje-' + M.ins.qual(e.t)} : {})})));
+  l.push(...cal.map(e => ({k: 'c' + e.id.replace(/[^\w]/g, ''), i: e.i, f: e.f, m: mu(e), t: e.t, n: e.l, u: e.u, cal: e.cn, ...(e.l ? {l: e.l} : {}), ...(e.r ? {r: e.r} : {}), ...(e.cor ? {cor: e.cor} : {}), ...(mu(e) === 'instrumentos' && M.ins?.qual(e.t) ? {v: 'hoje-' + M.ins.qual(e.t)} : {})})));
   l = l.filter(b => !dia.saltado?.[b.k]).map(b => { const h = dia.hora?.[b.k]; if (h) { b.i = h[0]; b.f = h[1]; } if (b.f <= b.i) b.f += 1440; b.feito = dia.feito?.[b.k] || (b.ref && A.refFeita?.(b.ref, d)) || undefined; const x = M.dossiers?.doBloco(b, d); if (x) b.dos = x; else delete b.dos; return b; });
   return l.sort((a, b) => a.i - b.i || a.f - b.f);
 };
-A.todoDia = (d = M.iso(), evs = ev) => evs.filter(e => e.d === d && e.todo && e.ag && !A.cfg().series?.[e.t]?.x);
+A.todoDia = (d = M.iso(), evs = ev) => { const s = A.cfg().series || {}; return evs.filter(e => e.d === d && e.todo && e.ag && !s[e.t]?.x).map(e => s[e.t]?.m ? {...e, m: s[e.t].m} : e); };
+/* o tipo de cada coisa é o mundo dela; sem mundo, é o calendário de onde vem, com a cor dele ou uma destas */
+const OUTRAS = ['#2f7499', '#7a5bab', '#47793b', '#8f6118', '#a04d73', '#367c78'], claro = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return r * .299 + g * .587 + b * .114 > 150; };
+A.tipo = b => { const m = M.mundo(b.m), n = b.cal || b.cn; if (m) return {k: m.id, n: m.nome, c: m.c, t: m.t || '#fff'}; if (!n) return {k: '~', n: 'Sem tipo', c: '#6f6a5e', t: '#fff'};
+  const c = /^#[0-9a-f]{6}$/i.test(b.cor || '') ? b.cor : OUTRAS[[...n].reduce((a, x) => (a * 31 + x.codePointAt(0)) % 997, 7) % OUTRAS.length]; return {k: '~' + n, n, c, t: claro(c) ? '#1d1b18' : '#fff'}; };
+A.cor = b => { const x = A.tipo(b); return `--c:${x.c};--t:${x.t}`; };
+/* muda o tipo de todos os compromissos com este nome; sem mundo, volta a ser escolhido pelo nome e pelo calendário */
+A.poeTipo = (t, m) => { const c = JSON.parse(JSON.stringify(A.cfg())); c.series = c.series || {}; const s = c.series[t] = c.series[t] || {}; if (m) s.m = m; else delete s.m; if (!Object.keys(s).length) delete c.series[t]; M.poe('estado/agenda', c); };
 A.agora = () => {
   const l = A.doDia(), t = M.agoraMin(); let actual = l.filter(b => b.i <= t && b.f > t && !b.feito).sort((a, b) => b.i - a.i)[0];
   const seguinte = l.find(b => b.i > (actual ? actual.i : t) - (actual ? 0 : .01) && !b.feito && b !== actual) || null; return {l, t, actual: actual || null, seguinte};

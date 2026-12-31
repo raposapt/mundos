@@ -48,7 +48,9 @@ Tudo é opcional, e cada autorização só se pede quando se liga essa coisa.
 - As animações estão em `js/magia.js` e `css/magia.css`. Quem pede menos movimento no aparelho não as vê.
 - O calendário abre-se pelo ícone do cimo ou pela agenda da página inicial: por **semana**, **mês** ou **ano**. As setas do
   teclado andam para trás e para a frente, S, M e A mudam de vista e H volta a hoje. A rotina do plano semanal pode
-  esconder-se, e um toque num dia mostra-o por inteiro. O código está em `js/calendario.js`.
+  esconder-se, e um toque num dia mostra-o por inteiro. No mês, cada dia traz tudo o que tem e desliza por dentro. No mês e no
+  ano as cores são os tipos (o mundo de cada coisa ou, sem mundo, o calendário), com legenda; tocar num tipo mostra só esse. O
+  tipo de um compromisso muda-se ao abri-lo. O código está em `js/calendario.js`.
 - O serviço de cada coisa escolhe-se sempre no mesmo ecrã: em *Os teus serviços*, na página inicial, ou ao
   fundo de cada mundo. Pode mudar-se quando se quiser, e o que já lá estava vai junto.
 - As assinaturas do ChatGPT, do Claude e do Gemini não respondem dentro de outros sites. Pode escolher-se uma

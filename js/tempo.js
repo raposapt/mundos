@@ -20,7 +20,7 @@ const COD = [[0, 'clear', 'Céu limpo', 'Sol'], [2, 'partly', 'Pouco nublado'], 
   [71, 'snow', 'Neve fraca'], [73, 'snow', 'Neve'], [75, 'snow', 'Neve forte'], [77, 'snow', 'Neve'], [80, 'rain', 'Aguaceiros'], [82, 'rain', 'Chuva forte'], [85, 'snow', 'Aguaceiros de neve'], [95, 'storm', 'Trovoada'], [96, 'storm', 'Trovoada com granizo']];
 const cod = n => COD.filter(c => c[0] <= (n ?? 3)).pop();
 /* índice UV: escalões da OMS. Ar: índice europeu (IQAr) nos escalões que o Open-Meteo usa */
-const UV = [[3, 'Baixo', '#3f8f3a'], [6, 'Moderado', '#e0b000'], [8, 'Alto', '#e8791a'], [11, 'Muito alto', '#d12f2f'], [1e9, 'Extremo', '#8d4bb8']];
+const UV = [[3, 'Baixo'], [6, 'Moderado'], [8, 'Alto'], [11, 'Muito alto'], [1e9, 'Extremo']];
 const AR = [[20, 'Bom', '#2fa79b'], [40, 'Razoável', '#3f8f3a'], [60, 'Moderado', '#e0b000'], [80, 'Mau', '#e8791a'], [100, 'Muito mau', '#d12f2f'], [1e9, 'Extremamente mau', '#7a2348']];
 const uvDe = v => UV.find(x => Math.round(v) < x[0]), arDe = v => AR.find(x => v <= x[0]);
 const g = v => `${Math.round(v) || 0}°`.replace('-', '−'), num = v => v == null ? '–' : String(Math.round(v * 10) / 10).replace('.', ',');
@@ -184,7 +184,7 @@ function desenha(bt, pv) {
   q.prepend(telas[id].t);
 }
 /* ---------- a previsão, no mesmo cartão: as horas, os dias e o ar de hoje ---------- */
-const uvSob = u => u == null ? '<span class="t-u nada"><small>UV</small> –</span>' : `<span class="t-u" style="--e:${uvDe(u)[2]}"><small>UV</small> ${Math.round(u)}</span>`;
+const uvSob = u => u == null ? '<span class="t-u nada"><small>UV</small> –</span>' : `<span class="t-u u${UV.indexOf(uvDe(u))}" title="Índice UV ${uvDe(u)[1].toLowerCase()}"><small>UV</small> ${Math.round(u)}</span>`;
 const sinalDe = (c, noite) => `<canvas data-s="${cod(c)[1]}" ${noite ? 'data-noite' : ''} role="img" aria-label="${cod(c)[2]}" title="${cod(c)[2]}"></canvas>`;
 /* cada número do ar tem a cor do seu nível no índice europeu: verde (bom e razoável), amarelo, laranja, vermelho e roxo */
 const nivel = (k, v) => { const i = k ? IQAR[k].findIndex(x => v <= x) : AR.findIndex(x => v <= x[0]); return i < 0 ? 5 : i; };
@@ -269,7 +269,7 @@ function monta(el) {
 /* ---------- uma cidade por dentro ---------- */
 function detalhe(c) {
   const v = ve(c.id); if (!v) return; const a = v.ar, sinal = (x, noite) => sinalDe(x.c, noite);
-  const uv = u => u == null ? '' : `<span class="t-u" style="--e:${uvDe(u)[2]}">UV ${Math.round(u)}</span>`;
+  const uv = u => u == null ? '' : `<span class="t-u u${UV.indexOf(uvDe(u))}">UV ${Math.round(u)}</span>`;
   M.folha(c.nome, `<div class="t-d"><div class="t-nn"><div class="t-n" role="group" aria-label="Cidade">${CIDADES.map(x => `<button data-ir="${esc(x.id)}" aria-pressed="${x.id === c.id}">${esc(x.nome)}</button>`).join('')}</div><button class="lig" data-gere>${M.ic('lapis')} Editar</button></div>
   <p class="grande">${v.t == null ? v.ceu : `${g(v.t)}C, ${v.ceu.toLowerCase()}`}. ${v.parc ? 'Até ao fim do dia, entre ' + g(v.lo) + ' e ' + g(v.hi) : `Máxima ${g(v.hi)}, mínima ${g(v.lo)}`}. São ${horaEm(Date.now(), v.z)}.</p>
   ${v.uv == null ? '' : `<p>Índice UV <b>${Math.round(v.uv)}, ${uvDe(v.uv)[1].toLowerCase()}</b>${v.uvMax == null ? '' : `; máximo de hoje ${Math.round(v.uvMax)}, ${uvDe(v.uvMax)[1].toLowerCase()}`}.</p>`}

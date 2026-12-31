@@ -14,7 +14,7 @@
 /* ano */
 .k-ano{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.k-m{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px 12px;min-width:0}.k-mt{display:flex;align-items:baseline;justify-content:space-between;width:100%;min-height:44px;padding:8px 4px;font:600 20px/1.2 var(--tit)}.k-mt small{font:500 14px/1 inherit;color:var(--mut)}
 .k-md{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.k-md span{text-align:center;font-size:12px;color:var(--mut)}.k-md button{min-height:31px;border-radius:6px;font-size:14px;font-variant-numeric:tabular-nums}
-.n1{background:light-dark(#d9e6f8,#223a5f)}.n2{background:light-dark(#9fc0ec,#31599a)}.n3{background:#1d4fa3;color:#fff}.k-md .hoje{outline:2px solid #d2341c;outline-offset:-1px;font-weight:700}.k-md .ferias,.k-leg .ferias{box-shadow:inset 0 -3px #e0a526}
+:is(.k-ano,.k-leg) .n1{background:light-dark(#d9e6f8,#223a5f)}:is(.k-ano,.k-leg) .n2{background:light-dark(#9fc0ec,#31599a)}:is(.k-ano,.k-leg) .n3{background:#1d4fa3;color:#fff}.k-md .hoje{outline:2px solid #d2341c;outline-offset:-1px;font-weight:700}.k-md .ferias,.k-leg .ferias{box-shadow:inset 0 -3px #e0a526}
 .k-leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px}.k-leg span{display:inline-flex;align-items:center;gap:7px}.k-leg i{width:18px;height:18px;border-radius:5px;border:1px solid var(--line)}
 @media(hover:hover){.k-b:hover{filter:brightness(1.07)}.k-md button:hover,.k-mt:hover,.k-cab:hover,.k-n:hover,.k-mais:hover{text-decoration:underline}}
 /* a folha de um dia */

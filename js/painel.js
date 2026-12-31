@@ -5,8 +5,6 @@ const reduz = matchMedia('(prefers-reduced-motion: reduce)');
 let actual = null; /* mundo aberto */
 
 /* ---------- a fachada ---------- */
-const linha = b => { const m = M.mundo(b.m), t = M.agoraMin(), passou = b.f <= t, h = A.rota(b);
-  return `<li class="${b.feito ? 'feito' : passou ? 'passou' : b.i <= t ? 'ja' : ''}" style="--c:${m?.c || '#8a8577'}"><time>${M.hora(b.i)}</time><a ${h ? `href="${esc(h)}"` : ''} ${h.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}><b>${esc(b.t)}</b><small>${m ? esc(m.nome) : esc(b.cal || 'Livre')} · ${M.duracao(b.f - b.i)}${b.n ? ' · ' + esc(b.n) : ''}</small></a><button class="vis" data-k="${esc(b.k)}" aria-pressed="${!!b.feito}" aria-label="Marcar ${esc(b.t)} como feito">${ic('certo')}</button><button class="mais-b" data-op="${esc(b.k)}" aria-label="Opções de ${esc(b.t)}">⋯</button></li>`; };
 /* brief da manhã: escrito todos os dias úteis pela tarefa agendada do Claude em estado/brief */
 const brief = () => { const c = M.le('estado/brief'), f = M.briefFora?.le(), b = !f ? c : !c || f.dia >= c.dia ? f : c; return b && b.dia === M.iso() ? b : null; };
 const ok = u => /^https:\/\//.test(u || '') ? u : '';
@@ -43,14 +41,9 @@ const sitio = l => l && !/^https?:|zoom|teams|meet\.google|webex|online|remoto/i
 M.mapa = l => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(l);
 const onde = b => b ? [ok(b.r) ? `<a href="${esc(b.r)}" target="_blank" rel="noopener">Entrar na reunião ${ic('fora')}</a>` : '', sitio(b.l) ? `<a href="${esc(M.mapa(b.l))}" target="_blank" rel="noopener">Como chegar ${ic('fora')}</a><span>${esc(b.l)}</span>` : ''].filter(Boolean).map(x => `<p class="p-onde">${x}</p>`).join('') : '';
 function porta() {
-  const {l, actual: b, seguinte: s} = A.agora(), m = b && M.mundo(b.m), t = M.agoraMin(), td = A.todoDia(), env = M.vendas?.linhas() || '', porFazer = l.filter(x => !x.feito && !x.cal && x.f <= t && x.m);
-  return `${td.length || env ? `<div class="todo-dia">${td.length ? `<p>${td.map(e => esc(e.t)).join(' · ')}</p>` : ''}${env}</div>` : ''}
-  <div class="p-lado">${b ? `<div class="p-agora" style="${m ? M.cores(m) : ''}"><span>Agora, até às ${M.hora(b.f)}</span><h2>${esc(b.t)}</h2>${onde(b) || (b.n ? `<p>${esc(b.n)}</p>` : '')}<div class="barra"><i style="width:${Math.min(100, (t - b.i) / (b.f - b.i) * 100)}%"></i></div><div class="acoes">${A.rota(b) ? `<a class="bt cheio" href="${esc(A.rota(b))}" ${A.rota(b)[0] === '#' ? '' : 'target="_blank" rel="noopener"'}>Entrar ${ic('seta')}</a>` : ''}${M.foco ? `<button class="bt" data-foco title="Começar o temporizador" aria-label="Começar o temporizador">${ic('relogio')}</button>` : ''}<button class="bt" data-seguir>Feito, seguir</button></div></div>`
-    : `<div class="p-agora livre"><span>${s ? `A seguir, às ${M.hora(s.i)}` : 'O dia está fechado'}</span><h2>${s ? esc(s.t) : 'Boa noite'}</h2>${onde(s)}<div class="acoes">${s && A.rota(s) ? `<a class="bt cheio" href="${esc(A.rota(s))}" aria-label="Adiantar: ${esc(s.t)}" title="Adiantar">${ic('seta')}</a>` : `<a class="bt cheio" href="#noite-amanha" aria-label="Preparar amanhã" title="Preparar amanhã">${ic('seta')}</a>`}</div></div>`}</div>
-  <ol class="p-lista">${l.map(linha).join('') || '<li class="vazio">Hoje não há nada marcado. Junta um bloco ou entra num mundo à escolha.</li>'}</ol>
-  ${continuar(b, s)}
-  <div class="p-baixo">${amanha(l, t)}<div class="p-pe"><button class="lig" data-novo>${ic('mais')} Só hoje</button>${porFazer.length ? `<button class="lig" data-encaixa>${ic('repetir')} Encaixar ${porFazer.length}</button>` : ''}${M.lig ? `<button class="lig so" data-sv="tudo" aria-label="Os teus serviços" title="Os teus serviços">${ic('roda')}</button>` : ''}</div>
-  <div class="p-cx">${avisoCal()}</div></div>${topoPorta()}`;
+  const a = A.agora(), {l, actual: b, seguinte: s, t} = a, env = M.vendas?.linhas() || '', porFazer = l.filter(x => !x.feito && !x.cal && x.f <= t && x.m);
+  const pe = `${porFazer.length ? `<button class="lig" data-encaixa>${ic('repetir')} Encaixar ${porFazer.length} por fazer</button>` : ''}${M.lig ? `<button class="lig so" data-sv="tudo" aria-label="Os teus serviços" title="Os teus serviços">${ic('roda')}</button>` : ''}`;
+  return `${env ? `<div class="todo-dia">${env}</div>` : ''}${M.portaDias(a, onde)}${amanha(l, t)}${continuar(b, s)}${pe ? `<div class="p-pe">${pe}</div>` : ''}<div class="p-cx">${avisoCal()}</div>${topoPorta()}`;
 }
 /* o que a agenda precisa: uma conta que pede que se volte a entrar, uma por ligar neste aparelho, ou nenhuma ainda */
 function avisoCal() {
@@ -76,24 +69,24 @@ function janela(m, luz, agora) {
   return `<a class="janela${luz.has(m.id) ? ' acesa' : ''}${agora === m.id ? ' agora' : ''}" href="#${m.id}" data-m="${m.id}" style="${M.cores(m)}"><span class="vidro"><svg preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></span><span class="placa"><b>${esc(m.nome)}</b></span></a>`; }
 let chegou = false, altura = 0;   /* as janelas só chegam uma a uma da primeira vez; altura: onde se estava no painel ao sair dele */
 function painel(el) {
-  el.innerHTML = `<div class="parede"><section class="faixa" aria-label="Hora e tempo"><div class="p-rel"></div><div class="tempo" role="group" aria-label="Tempo nas tuas cidades"></div></section><section class="porta" aria-label="Agenda"><header class="p-cab"></header><div class="p-resto"></div></section><section class="fachada" aria-label="Todos os mundos"><div class="tf-h"></div><header class="cornija"><h1 class="oculto">Todos os mundos</h1><p data-luz></p></header><div class="janelas"></div></section></div>`;
+  el.innerHTML = `<div class="parede"><section class="faixa" aria-label="Hora e tempo"><div class="p-rel"></div><div class="tempo" role="group" aria-label="Tempo nas tuas cidades"></div></section><section class="porta" aria-label="Agenda"><div class="p-tira"></div><header class="p-cab"><button class="ic" data-recolhe aria-label="Recolher a agenda" title="Recolher a agenda">${ic('recolhe')}</button><h2>Agenda</h2><button class="ic" data-novo aria-label="Juntar um bloco, só hoje" title="Só hoje">${ic('mais')}</button><a class="p-abre" href="#calendario-semana" title="Ver a semana, o mês e o ano">Calendário ${ic('abre')}</a></header><div class="p-resto"></div></section><section class="fachada" aria-label="Todos os mundos"><div class="tf-h"></div><header class="cornija"><h1 class="oculto">Todos os mundos</h1><p data-luz></p></header><div class="janelas"></div></section></div>`;
   const pt = $('.porta', el), js = $('.janelas', el);
   const resto = $('.p-resto', pt);
   /* a hora e a agenda refazem-se de 20 em 20 segundos; o tempo, ao lado da hora, fica quieto para não perder o deslize */
   const relogio = () => { $('.p-rel', el).innerHTML = `<b>${M.hora(Math.floor(M.agoraMin()))}</b><span>${M.porExtenso(new Date()).replace(', ', ', <br>')}</span>`; };
-  const ag = M.portaAgenda($('.p-cab', pt), resto, {hoje: porta, depois: () => saltoAgora()});
-  const pinta = () => { relogio(); ag.pinta(); };
+  const pinta = () => { relogio(); const y = $('.pd', pt)?.scrollTop || 0; resto.innerHTML = porta(); $('.pd', pt).scrollTop = y; const tf = $('.p-tira', pt).contains(document.activeElement); $('.p-tira', pt).innerHTML = M.portaTira(A.agora()); if (tf) $('[data-recolhe]', pt).focus({preventScroll: true}); };
+  M.portaRecolhe($('.parede', el));
   const vidros = () => { const luz = A.acesos(), ag = A.agora().actual?.m; js.innerHTML = M.todos().map(m => janela(m, luz, ag)).join('') + `<button class="janela nova" data-novo-mundo><span class="vidro"><svg preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></span><span class="placa"><b>Novo mundo</b></span></button>`;
     $$('.janela', js).forEach(j => M.pintaCena($('svg', j), j.dataset.m ? (j.dataset.m[0] === 'x' ? 'meu' : j.dataset.m) : 'novo')); luzes(); };
   const luzes = () => { const luz = A.acesos(), ag = A.agora().actual?.m; $$('.janela[data-m]', js).forEach(j => { j.classList.toggle('acesa', luz.has(j.dataset.m)); j.classList.toggle('agora', ag === j.dataset.m); }); $('[data-luz]', el).textContent = luz.size ? `Hoje já acendeste ${luz.size} ${luz.size > 1 ? 'janelas' : 'janela'}` : 'Entra num mundo e a janela dele acende-se'; };
   pinta(); vidros(); M.tempo?.($('.tempo', el)); /* sem ele, se o browser ainda tiver o index antigo */ { const {v, id} = M.parte(); if (v === 'tempo') M.tempoAbre?.(id); }
   M.hojeCartao?.($('.tf-h', el));
   M.magia?.inclina(js); if (!chegou) { chegou = true; $$('.janela', js).forEach((j, i) => j.style.setProperty('--i', i)); js.classList.add('chega'); setTimeout(() => js.classList.remove('chega'), 1100); }
-  function saltoAgora() { if (!ag.hoje()) return; const l = $('.p-lista', pt), i = $$('li', l).find(x => !x.classList.contains('feito') && !x.classList.contains('passou')); if (i) l.scrollTop = Math.max(0, i.offsetTop - l.offsetTop - 60); } saltoAgora();
-  A.ouve = [() => { relogio(); ag.hoje() ? ag.pinta() : ag.le(); }]; const rel = setInterval(() => { if (!resto.contains(document.activeElement)) pinta(); else relogio(); luzes(); }, 20000); M.aoSair(() => { clearInterval(rel); A.ouve = []; });
+  { const l = $('.pd', pt), i = $('.foco', l); if (i) l.scrollTop = Math.max(0, i.getBoundingClientRect().top - l.getBoundingClientRect().top - 84); }   /* começa-se no bloco de agora, com o anterior à vista */
+  A.ouve = [pinta]; const rel = setInterval(() => { if (!resto.contains(document.activeElement)) pinta(); else relogio(); luzes(); }, 20000); M.aoSair(() => { clearInterval(rel); A.ouve = []; });
   M.quando('dias/', () => { pinta(); luzes(); }); M.quando('estado/', () => { pinta(); luzes(); }); M.quando('itens/mundo', vidros); M.quando('itens/venda', pinta);
   pt.onclick = e => {
-    const b = e.target.closest('button'); if (!b || (resto.contains(b) && ag.toque(e))) return;
+    const b = e.target.closest('button'); if (!b) return;
     if ('antes' in b.dataset) return abreBrief();
     if ('brief' in b.dataset) abreBrief();
     else if (b.dataset.k) A.faz(b.dataset.k, b.getAttribute('aria-pressed') !== 'true');
@@ -150,8 +143,11 @@ setInterval(() => { if (Date.now() - desde >= 18e4) conta(); }, 3e4);
 let ultima = '';   /* onde se estava: «#apontar» abre a caixa por cima, sem sair daí */
 M.rota = () => {
   if (/^#apontar\b/.test(location.hash) && M.captura) { let t = ''; try { t = decodeURIComponent(location.hash.slice(9)); } catch {} history.replaceState(null, '', ultima || '#painel'); if (ultima) return M.captura.abre(t); setTimeout(() => M.captura.abre(t), 0); }
+  /* o calendário abre-se por cima da página onde se está; voltar atrás fecha-o e deixa a página como estava */
+  if (/^#calendario\b/.test(location.hash)) { if (!document.body.dataset.onde) { const h = location.hash; history.replaceState(null, '', '#painel'); M.rota(); history.pushState(null, '', h); } return M.calendarioAbre(); }
+  if (M.calendarioFecha?.() && (location.hash || '#painel') === ultima) return;
   ultima = location.hash || '#painel';
-  const {m, v, id} = M.parte(), el = $('#vista'), w = !['painel', 'semana', 'calendario', 'definicoes', 'listas'].includes(m) && M.mundo(m);
+  const {m, v, id} = M.parte(), el = $('#vista'), w = !['painel', 'semana', 'definicoes', 'listas'].includes(m) && M.mundo(m);
   if (w && (!v || !w.seps.some(s => s[0] === v))) { const p = M.pos(m), ok = p?.h && p.h.startsWith(`#${m}-`) && Date.now() - p.ts < 14 * 864e5; location.replace(ok ? p.h : `#${m}-${w.seps[0][0]}`); return; }
   const muda = (w ? m : null) !== actual || !w, veio = actual; conta();
   const G = M.magia, meio = G?.larga(), noPainel = !!$('.parede .janelas', el); if (noPainel && !meio && w) altura = scrollY;
@@ -159,7 +155,7 @@ M.rota = () => {
     M.limpaVista(); M.voz.para(); M.teclas = null; M.$('#busca').hidden = true; if (!$('#folha').hidden) M.fechaFolha?.();
     actual = w ? m : null; desde = Date.now(); document.body.dataset.onde = w ? 'mundo' : m; document.body.style.cssText = w ? M.cores(w) : '';
     document.title = w ? `${w.nome} · Mundos` : 'Mundos';
-    if (w) abreMundo(el, w, v, id); else (m === 'semana' ? semana : m === 'calendario' ? M.vistaCalendario : m === 'definicoes' ? definicoes : m === 'listas' ? M.vistaListas : M.paginas?.[m] || painel)(el);
+    if (w) abreMundo(el, w, v, id); else (m === 'semana' ? semana : m === 'definicoes' ? definicoes : m === 'listas' ? M.vistaListas : M.paginas?.[m] || painel)(el);
     if (muda) scrollTo(0, m === 'painel' && veio ? altura : 0); doca(); const f = M.aoChegar; M.aoChegar = null; f?.();
   };
   /* do painel para um mundo, a janela vira-se como uma carta e cresce; de um mundo para o painel, volta a fechar-se nela */
@@ -208,7 +204,7 @@ M.abreBusca = abreBusca;
 addEventListener('keydown', e => {
   const campo = e.target.closest?.('input,textarea,select,[contenteditable]');
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' || (e.key === '/' && !campo)) { e.preventDefault(); abreBusca(); return; }
-  if (e.key === 'Escape') { if (!$('#folha').hidden) M.fechaFolha(); else if (!$('#busca').hidden) $('#busca').hidden = true; else if (!campo) { const v = $('[data-volta]'); v ? v.click() : M.ir('painel'); } return; }
+  if (e.key === 'Escape') { if (!$('#folha').hidden) M.fechaFolha(); else if (!$('#busca').hidden) $('#busca').hidden = true; else if (M.calendarioAberto?.()) M.calendarioSai(); else if (!campo) { const v = $('[data-volta]'); v ? v.click() : M.ir('painel'); } return; }
   if (campo || e.ctrlKey || e.metaKey || e.altKey || !$('#folha').hidden || !$('#busca').hidden) return;
   if (M.teclas?.(e)) { e.preventDefault(); return; }
   if (e.key.toLowerCase() === 'n' && M.captura) { e.preventDefault(); M.captura.abre(); return; }

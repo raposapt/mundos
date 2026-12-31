@@ -43,9 +43,9 @@ Tudo é opcional, e cada autorização só se pede quando se liga essa coisa.
 - O Nextcloud precisa da aplicação **WebAppPassword**, com o endereço do teu site autorizado.
 - O Outlook precisa de um registo no Microsoft Entra, que pede um directório do Azure.
 - O Ollama precisa de `OLLAMA_ORIGINS` com o endereço do teu site.
-- A agenda da página inicial mostra o **dia**, a semana, o mês ou o ano no mesmo quadro. Toca-se num mês ou num dia para entrar nele, belisca-se
-  para aproximar ou afastar e desliza-se para andar para o lado. O código está em `js/porta.js`, e as animações todas em `js/magia.js` e
-  `css/magia.css`. Quem pede menos movimento no aparelho não vê animações.
+- A agenda da página inicial mostra só o **dia**, em blocos, com os dois dias seguintes por baixo no computador (`js/porta.js`). Recolhe-se para uma tira ao lado, e os mundos ficam com o espaço. *Calendário* abre um
+  painel largo por cima da página; minimiza-se no botão, com Esc, tocando fora, puxando a barra para baixo ou com o «voltar» do browser.
+- As animações estão em `js/magia.js` e `css/magia.css`. Quem pede menos movimento no aparelho não as vê.
 - O calendário abre-se pelo ícone do cimo ou pela agenda da página inicial: por **semana**, **mês** ou **ano**. As setas do
   teclado andam para trás e para a frente, S, M e A mudam de vista e H volta a hoje. A rotina do plano semanal pode
   esconder-se, e um toque num dia mostra-o por inteiro. O código está em `js/calendario.js`.

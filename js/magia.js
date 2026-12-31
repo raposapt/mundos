@@ -40,6 +40,14 @@ G.gestos = (el, {zoom, passo}) => {
   el.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); ac += e.deltaY; clearTimeout(t); t = setTimeout(() => { ac = 0; }, 260); if (Math.abs(ac) > 40) { const n = ac < 0 ? 1 : -1; ac = n * 320; zoom(n, e.target); } }, {passive: false});
 };
 
+/* o que muda de lugar desliza até ao sítio novo */
+G.desliza = (l, muda) => {
+  if (G.quieto()) return muda(); const antes = l.map(x => x.getBoundingClientRect()); muda();
+  l.forEach((x, i) => { const a = antes[i], b = x.getBoundingClientRect(); if (!a.width || !b.width || (b.top > innerHeight && a.top > innerHeight)) return; const so = !x.matches('.janela'); x.animate([{transformOrigin: '0 0', transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${so ? 1 : a.height / b.height})`}, {transformOrigin: '0 0', transform: 'none'}], {duration: 420, easing: ZOOM}); });
+};
+/* a agenda sai para o lado e fica a tira; ou volta de lá */
+G.surge = (el, tira) => { if (G.quieto()) return; el.animate([{transform: innerWidth > 820 ? `translateX(${tira ? -60 : -120}px)` : 'translateY(-16px)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 380, easing: SAI}); };
+
 /* ---------- a carta que abre um mundo ---------- */
 let voo = null;
 /* pára o que estiver a meio; diz se havia alguma coisa */

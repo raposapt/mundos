@@ -2,8 +2,7 @@
    A semana, o mês e o ano abrem-se por cima da página, num painel largo (M.calendarioAbre, em calendario.js). */
 (() => {
 const M = window.M, A = M.agenda, {esc, ic} = M, DS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'], DIAS = 3;
-const claro = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return r * .299 + g * .587 + b * .114 > 150; };
-const cor = b => { const m = M.mundo(b.m), c = m?.c || (/^#[0-9a-f]{6}$/i.test(b.cor || '') ? b.cor : '#6f6a5e'); return `--c:${c};--t:${m?.t || (claro(c) ? '#1d1b18' : '#fff')}`; };
+const cor = A.cor;
 /* a: o que A.agora() diz; onde(b): as ligações para o sítio ou a reunião. Só o dia de hoje tem botões */
 M.portaDias = (a, onde) => {
   const {l, t, actual, seguinte} = a, foco = actual || seguinte;

@@ -158,7 +158,8 @@ O código está em `js/dossiers.js`; outro mundo ganha dossiers com uma linha em
 
 *Inventário* (`js/m-inventario.js`) conta as peças por tipo, cor e tempo, soma o que custaram e o que valem, diz o que vender
 ou largar e o que falta, e mostra o custo por cada vez que se vestiu. Tocar no nome de uma peça abre a ficha. O inventário traz-se
-e leva-se em CSV; trazer a mesma folha outra vez actualiza as peças, sem as repetir. As peças ficam nos dados da pessoa, nunca
+e leva-se em CSV; trazer a mesma folha outra vez actualiza as peças, sem as repetir. Cada peça pode ter uma miniatura (até 200 px),
+que se junta na ficha ou vem na coluna `miniatura` da folha, como `data:image/jpeg;base64,…`. As peças ficam nos dados da pessoa, nunca
 neste repositório.
 
 Botões para a Vinted e a OLX, listas do que queres comprar e vender, e o teu guarda-roupa. Com pelo menos

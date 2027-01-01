@@ -1,6 +1,7 @@
 /* m-inventario.js — Roupa > Inventário: a ficha de cada peça, quantas há, quanto valem, o que largar e o que falta.
    As peças são as mesmas do guarda-roupa (itens/roupa-…, lista «armario»), com mais estes campos, todos opcionais:
-   cor, marca, tam, estado, naoserve, desde (data), pago (€), estim (1 se o preço pago é uma estimativa), vale (€ hoje, em segunda mão), valeEstim, vezes (quantas vezes se vestiu), foto (nome do ficheiro), notas */
+   cor, marca, tam, estado, naoserve, desde (data), pago (€), estim (1 se o preço pago é uma estimativa), vale (€ hoje, em segunda mão), valeEstim, vezes (quantas vezes se vestiu), foto (nome do ficheiro), notas,
+   mini (a miniatura: uma imagem JPEG pequena, escrita como data:image/…; as fotografias grandes ficam onde a pessoa as tem) */
 (() => {
 const M = window.M, {$, esc, ic} = M, {TIPOS, CLIMAS} = M.roupa;
 const ESTADOS = ['Como nova', 'Boa', 'Gasta'], DIA = 864e5;
@@ -13,6 +14,18 @@ const vezes = x => x?.vezes ?? (x?.usada ? 1 : 0);
 const vale = x => x.vale != null ? x.vale : x.pago != null ? Math.round(x.pago * (PARTE[x.estado] ?? PARTE.Boa) * 100) / 100 : null;
 const dias = iso => Math.round((M.deIso(M.iso()) - M.deIso(iso)) / DIA);
 const tenho = () => M.roupa.pecas('armario');
+
+/* ---------- a miniatura ---------- */
+/* vai dentro do registo, por isso é pequena: o browser dá uns 5 MB a tudo, e uma célula do Excel não leva mais de 32 767 letras */
+const LADO = 200, MAXMINI = 30000, eMini = v => typeof v === 'string' && v.length <= MAXMINI && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(v);
+const mini = (x, classe = '') => eMini(x?.mini) ? `<img class="r-mini ${classe}" src="${x.mini}" alt="" loading="lazy">` : '';
+async function encolhe(f) {
+  let u = ''; const i = new Image();
+  try { u = URL.createObjectURL(f); i.src = u; await i.decode(); const e = Math.min(1, LADO / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(i.naturalWidth * e)); c.height = Math.max(1, Math.round(i.naturalHeight * e));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height);
+    for (const q of [.7, .5, .3]) { const d = c.toDataURL('image/jpeg', q); if (eMini(d)) return d; } } catch {} finally { if (u) URL.revokeObjectURL(u); }
+  throw {pt: 'Não consegui abrir essa fotografia. Experimenta com uma em JPEG ou PNG.'};
+}
 
 /* ---------- o que largar ---------- */
 /* só com motivos que estão nas fichas; uma peça acabada de registar, sem data nenhuma, não é acusada de estar parada */
@@ -35,7 +48,7 @@ const grupos = (l, f) => { const g = new Map(); for (const x of l) { const k = f
 const cor1 = x => { const c = String(x.cor || '').trim().toLowerCase(); return c && c[0].toUpperCase() + c.slice(1); };
 
 /* ---------- a folha de cálculo ---------- */
-const COLUNAS = [['nome', 'nome'], ['tipo', 'cat'], ['cor', 'cor'], ['marca', 'marca'], ['tamanho', 'tam'], ['tempo', 'clima'], ['estado', 'estado'], ['ja_nao_serve', 'naoserve'], ['comprada_em', 'desde'], ['preco_pago', 'pago'], ['preco_estimado', 'estim'], ['vale_hoje', 'vale'], ['vale_estimado', 'valeEstim'], ['vezes_vestida', 'vezes'], ['ultima_vez', 'usada'], ['foto', 'foto'], ['notas', 'notas'], ['id', 'id']];
+const COLUNAS = [['nome', 'nome'], ['tipo', 'cat'], ['cor', 'cor'], ['marca', 'marca'], ['tamanho', 'tam'], ['tempo', 'clima'], ['estado', 'estado'], ['ja_nao_serve', 'naoserve'], ['comprada_em', 'desde'], ['preco_pago', 'pago'], ['preco_estimado', 'estim'], ['vale_hoje', 'vale'], ['vale_estimado', 'valeEstim'], ['vezes_vestida', 'vezes'], ['ultima_vez', 'usada'], ['foto', 'foto'], ['notas', 'notas'], ['id', 'id'], ['miniatura', 'mini']];
 const SIM = new Set(['naoserve', 'estim', 'valeEstim']), NUM = new Set(['pago', 'vale', 'vezes']), DATA = new Set(['desde', 'usada']);
 const sem = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const cela = v => /[";\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
@@ -60,7 +73,7 @@ function deCsv(t) {
   for (const c of r) { const x = {};
     for (const [k, i] of onde) { const v = (c[i] || '').trim(); if (!v) continue;
       if (SIM.has(k)) x[k] = /^(sim|s|1|x|true)$/i.test(v) ? 1 : 0; else if (NUM.has(k)) { const n = num(v); if (n != null) x[k] = k === 'vezes' ? Math.round(n) : n; } else if (DATA.has(k)) { const d = data(v); if (d) x[k] = d; }
-      else if (k === 'cat') x.cat = lista(v, TIPOS) || 'Outros'; else if (k === 'clima') { const y = lista(v, CLIMAS); if (y) x.clima = y; } else if (k === 'estado') { const y = lista(v, ESTADOS); if (y) x.estado = y; } else x[k] = v.slice(0, k === 'notas' ? 500 : 80); }
+      else if (k === 'mini') { if (eMini(v)) x.mini = v; } else if (k === 'cat') x.cat = lista(v, TIPOS) || 'Outros'; else if (k === 'clima') { const y = lista(v, CLIMAS); if (y) x.clima = y; } else if (k === 'estado') { const y = lista(v, ESTADOS); if (y) x.estado = y; } else x[k] = v.slice(0, k === 'notas' ? 500 : 80); }
     x.nome ? l.push(x) : ignoradas++; }
   return {pecas: l, ignoradas};
 }
@@ -79,7 +92,7 @@ const descarrega = (txt, nome) => M.guardaFicheiro(nome, txt, 'text/csv;charset=
 function ficha(id) {
   const x = M.le('itens/' + id); if (!x) return;
   const op = (l, v) => l.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join(''), t = (n, r, v, mais = '') => `<label>${r}<input name="${n}" value="${esc(v ?? '')}" ${mais}></label>`, eu = 'inputmode="decimal" autocomplete="off"', d = v => v == null ? '' : String(v).replace('.', ',');
-  M.folha('Ficha da peça', `<form class="form">${t('nome', 'Nome', x.nome, 'required maxlength="80"')}
+  M.folha('Ficha da peça', `<form class="form"><div class="r-foto"><span data-mini></span><div class="acoes"><label class="bt" tabindex="0"><span data-mt></span><input type="file" accept="image/*" hidden data-foto></label><button type="button" class="lig" data-semfoto>Apagar a fotografia</button></div></div>${t('nome', 'Nome', x.nome, 'required maxlength="80"')}
   <div class="par"><label>Tipo<select name="cat">${op(TIPOS, x.cat)}</select></label><label>Para que tempo<select name="clima">${op(CLIMAS, x.clima || CLIMAS[0])}</select></label></div>
   <div class="par">${t('cor', 'Cor', x.cor, 'maxlength="40"')}${t('marca', 'Marca', x.marca, 'maxlength="40"')}</div>
   <div class="par">${t('tam', 'Tamanho', x.tam, 'maxlength="20"')}<label>Estado<select name="estado"><option value="">Por dizer</option>${op(ESTADOS, x.estado)}</select></label></div>
@@ -89,10 +102,15 @@ function ficha(id) {
   <div class="par">${t('vezes', 'Vezes que vestiste', vezes(x), 'type="number" min="0" step="1"')}${t('foto', 'Nome da fotografia', x.foto, 'maxlength="80"')}</div>
   <label class="op"><input type="checkbox" name="naoserve" ${x.naoserve ? 'checked' : ''}> Já não me serve</label>
   <label>Notas<textarea name="notas" rows="2" maxlength="500">${esc(x.notas || '')}</textarea></label><p role="alert" hidden></p><button class="bt cheio">Guardar</button></form>`, (el, fecha) => {
+    let nova = eMini(x.mini) ? x.mini : ''; const al0 = $('[role=alert]', el), escolhe = $('label.bt', el);
+    const mostra = () => { $('[data-mini]', el).innerHTML = mini({mini: nova}, 'grande'); $('[data-mt]', el).textContent = nova ? 'Mudar a fotografia' : 'Juntar uma fotografia'; $('[data-semfoto]', el).hidden = !nova; }; mostra();
+    $('[data-foto]', el).onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { nova = await encolhe(f); al0.hidden = true; if (!$('[name=foto]', el).value) $('[name=foto]', el).value = f.name.slice(0, 80); mostra(); } catch (er) { al0.hidden = false; al0.textContent = er.pt; } };
+    $('[data-semfoto]', el).onclick = () => { nova = ''; mostra(); escolhe.focus(); };
+    escolhe.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('[data-foto]', el).click(); } };
     $('form', el).onsubmit = e => {
       e.preventDefault(); const f = M.campos(e.target), pago = num(f.pago), v = num(f.vale), al = $('[role=alert]', el);
       if ((f.pago.trim() && pago == null) || (f.vale.trim() && v == null)) { al.hidden = false; al.textContent = 'Escreve os preços só com números, como 25 ou 12,50.'; return; }
-      const y = {...M.le('itens/' + id), nome: f.nome.trim() || x.nome, cat: f.cat, clima: f.clima, cor: f.cor.trim(), marca: f.marca.trim(), tam: f.tam.trim(), estado: f.estado, pago, vale: v, estim: f.estim && pago != null ? 1 : 0, valeEstim: v != null && v === x.vale && x.valeEstim ? 1 : 0, desde: f.desde, usada: f.usada, vezes: Math.max(0, Math.round(+f.vezes || 0)), foto: f.foto.trim(), naoserve: f.naoserve ? 1 : 0, notas: f.notas.trim() };
+      const y = {...M.le('itens/' + id), nome: f.nome.trim() || x.nome, cat: f.cat, clima: f.clima, cor: f.cor.trim(), marca: f.marca.trim(), tam: f.tam.trim(), estado: f.estado, pago, vale: v, estim: f.estim && pago != null ? 1 : 0, valeEstim: v != null && v === x.vale && x.valeEstim ? 1 : 0, desde: f.desde, usada: f.usada, vezes: Math.max(0, Math.round(+f.vezes || 0)), foto: f.foto.trim(), naoserve: f.naoserve ? 1 : 0, notas: f.notas.trim(), mini: nova };
       for (const k in y) if (y[k] === '' || y[k] == null || (y[k] === 0 && SIM.has(k))) delete y[k];
       M.poe('itens/' + id, y); fecha(); M.avisa('Ficha guardada.');
     };
@@ -131,7 +149,7 @@ function vista(fora) {
     <div class="duas"><div class="cartao"><h2>Por tipo</h2>${barras(grupos(l, x => x.cat || 'Outros'), n)}</div>
     <div class="pilha"><div class="cartao"><h2>Por cor</h2>${l.some(x => x.cor) ? barras(grupos(l, x => cor1(x) || 'Por dizer').slice(0, 8), n) : '<p>Ainda não há cores nas fichas. Toca numa peça no guarda-roupa para as preencher.</p>'}</div>
     <div class="cartao"><h2>Por tempo</h2>${barras(grupos(l, x => x.clima || CLIMAS[0]), n)}</div></div></div>
-    <div class="cartao"><h2>Para vender ou largar</h2>${sai.length ? `<ul class="linhas">${sai.map(({x, destino, porque}) => `<li><span><button class="r-nome" data-b="ficha" data-id="${esc(x.id)}"><b>${esc(x.nome)}</b></button><small>${esc(porque)}${vale(x) != null ? ` · vale cerca de ${eur(vale(x))}` : ''}</small></span>${destino === 'vender' ? `<button class="bt" data-b="vender" data-id="${esc(x.id)}">Pôr à venda</button>` : `<button class="bt" data-b="larga" data-id="${esc(x.id)}">${destino === 'dar' ? 'Já dei' : 'Já reciclei'}</button>`}</li>`).join('')}</ul>` : '<p>Nada, por agora. Uma peça aparece aqui quando já não te serve, está gasta, ou passa um ano sem a vestires.</p>'}</div>
+    <div class="cartao"><h2>Para vender ou largar</h2>${sai.length ? `<ul class="linhas">${sai.map(({x, destino, porque}) => `<li>${mini(x)}<span><button class="r-nome" data-b="ficha" data-id="${esc(x.id)}"><b>${esc(x.nome)}</b></button><small>${esc(porque)}${vale(x) != null ? ` · vale cerca de ${eur(vale(x))}` : ''}</small></span>${destino === 'vender' ? `<button class="bt" data-b="vender" data-id="${esc(x.id)}">Pôr à venda</button>` : `<button class="bt" data-b="larga" data-id="${esc(x.id)}">${destino === 'dar' ? 'Já dei' : 'Já reciclei'}</button>`}</li>`).join('')}</ul>` : '<p>Nada, por agora. Uma peça aparece aqui quando já não te serve, está gasta, ou passa um ano sem a vestires.</p>'}</div>
     <div class="cartao"><h2>O que falta</h2>${falta.length ? `<ul class="linhas">${falta.map(x => `<li><span><b>${esc(x.nome)}</b><small>${esc(x.porque)}</small></span><button class="bt" data-b="comprar" data-nome="${esc(x.nome)}" data-cat="${esc(x.cat)}">Juntar a comprar</button></li>`).join('')}</ul>` : `<p>${n < 10 ? 'Com dez peças ou mais, digo-te o que falta para cada tempo.' : 'Não dei por falta de nada para o frio, a chuva e o calor.'}</p>`}
       ${rep.length ? `<p class="nota">Destas já tens muitas: ${rep.map(([k, c]) => { const [t, c1] = k.split('|'); return `${esc(t.toLowerCase())}, ${esc(c1.toLowerCase())} (${c})`; }).join('; ')}.</p>` : ''}
       <button class="bt" data-b="ideias" ${ocupado ? 'disabled' : ''}>${ocupado === 'ideias' ? 'A pensar…' : `Pedir ideias ao ${esc(M.IA)}`}</button></div>
@@ -158,5 +176,5 @@ function vista(fora) {
     catch (x) { M.avisa(x?.pt || 'Não consegui ler esse ficheiro.'); }
   };
 }
-M.inventario = {vista, ficha, vezes, largar, vale, deCsv, paraCsv, traz};
+M.inventario = {vista, ficha, mini, vezes, largar, vale, deCsv, paraCsv, traz};
 })();

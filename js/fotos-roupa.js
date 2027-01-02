@@ -4,8 +4,8 @@
 (() => {
 const M = window.M, L = M.lig; if (!L) return;
 const {$, esc, ic} = M, KF = 'mundos-fotos-roupa', onde = () => L.le(KF, '') || '', plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-const DENTRO = /^(localhost|.*\.local|127\..*|10\..*|192\.168\..*|172\.(1[6-9]|2\d|3[01])\..*|[^.:]+)$/i;
-/* aceita «192.168.1.50», «truenas.local:30815» ou o endereço inteiro; só serve um endereço da rede de casa */
+const DENTRO = /^(localhost|.*\.local|127\..*|10\..*|192\.168\..*|172\.(1[6-9]|2\d|3[01])\..*|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\..*|.*\.ts\.net|[^.:]+)$/i;
+/* aceita «192.168.1.50», «truenas.local:30815» ou o endereço inteiro; só serve um endereço da rede de casa ou do Tailscale */
 function endereco(t) {
   let u; try { u = new URL(/^https?:\/\//i.test(t = t.trim()) ? t : 'http://' + t); } catch { return ''; }
   return t && DENTRO.test(u.hostname) ? `http://${u.hostname}:${u.port || 30815}` : '';
@@ -14,7 +14,7 @@ let fila = [], falta = [], aEnviar = false, aviso = '', mal = false, perg = [], 
 const espaco = () => /^http:\/\/(localhost|127\.)/.test(onde()) ? 'loopback' : 'local';
 /* perguntas, respostas e notas: o NAS é que fala com o Gemini e corrige a ficha */
 async function fala(c, d) {
-  let r; try { r = await fetch(onde() + c, d ? {method: 'POST', headers: {'X-Mundos': '1', 'Content-Type': 'application/json'}, body: JSON.stringify(d), targetAddressSpace: espaco()} : {targetAddressSpace: espaco()}); } catch { throw {pt: 'Não cheguei ao NAS. Confirma que estás na rede de casa.'}; }
+  let r; try { r = await fetch(onde() + c, d ? {method: 'POST', headers: {'X-Mundos': '1', 'Content-Type': 'application/json'}, body: JSON.stringify(d), targetAddressSpace: espaco()} : {targetAddressSpace: espaco()}); } catch { throw {pt: 'Não cheguei ao NAS. Confirma que estás na rede de casa ou com o Tailscale ligado.'}; }
   const j = await r.json().catch(() => ({})); if (!r.ok) throw {pt: String(j.erro || 'O NAS não conseguiu. Tenta outra vez.')}; return j;
 }
 async function ve() {
@@ -35,11 +35,11 @@ async function manda(ficheiros) {
     catch { falta.push(f); }
   }
   aEnviar = false; mal = !!(falta.length || nao.length);
-  aviso = [ok && `${plural(ok, 'fotografia enviada', 'fotografias enviadas')}. Ficam arrumadas no NAS daqui a uns minutos.`, falta.length && `${plural(falta.length, 'fotografia não seguiu', 'fotografias não seguiram')}. Confirma que estás na rede de casa e que o browser pode usar a rede local.`, nao.length && `Não serve: ${nao.join(', ')}. Tem de ser JPG, PNG ou WebP.`].filter(Boolean).join(' ');
+  aviso = [ok && `${plural(ok, 'fotografia enviada', 'fotografias enviadas')}. Ficam arrumadas no NAS daqui a uns minutos.`, falta.length && `${plural(falta.length, 'fotografia não seguiu', 'fotografias não seguiram')}. Confirma que estás na rede de casa ou com o Tailscale ligado, e que o browser pode usar a rede local.`, nao.length && `Não serve: ${nao.join(', ')}. Tem de ser JPG, PNG ou WebP.`].filter(Boolean).join(' ');
   pinta(); ve().catch(() => {});
 }
 function pergunta(depois) {
-  M.folha('Fotografias para o NAS', `<form class="form"><p>Escreve o endereço do teu NAS, o mesmo que usas para abrir a página dele em casa. Fica guardado só neste aparelho.</p><label>Endereço<input name="u" value="${esc(onde())}" placeholder="192.168.1.50" autocapitalize="off" autocomplete="off" spellcheck="false" autofocus></label><p role="alert" hidden>Não parece um endereço da rede de casa. Experimenta com os números, como 192.168.1.50.</p><div class="acoes"><button class="bt cheio">Guardar</button>${onde() ? '<button type="button" class="lig" data-tira>Esquecer o endereço</button>' : ''}</div></form>`, (el, fecha) => {
+  M.folha('Fotografias para o NAS', `<form class="form"><p>Escreve o endereço do teu NAS, o mesmo que usas para abrir a página dele. Se usas o Tailscale, põe o endereço de lá, e funciona também fora de casa. Fica guardado só neste aparelho.</p><label>Endereço<input name="u" value="${esc(onde())}" placeholder="192.168.1.50" autocapitalize="off" autocomplete="off" spellcheck="false" autofocus></label><p role="alert" hidden>Não parece um endereço da rede de casa nem do Tailscale. Experimenta com os números, como 192.168.1.50.</p><div class="acoes"><button class="bt cheio">Guardar</button>${onde() ? '<button type="button" class="lig" data-tira>Esquecer o endereço</button>' : ''}</div></form>`, (el, fecha) => {
     $('form', el).onsubmit = e => { e.preventDefault(); const u = endereco(M.campos(e.target).u); if (!u) { $('[role=alert]', el).hidden = false; return; } L.grava(KF, u); aviso = ''; fecha(); pinta(); depois?.(); };
     if ($('[data-tira]', el)) $('[data-tira]', el).onclick = () => { L.grava(KF, ''); aviso = ''; falta = []; fecha(); pinta(); };
   });

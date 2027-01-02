@@ -334,7 +334,7 @@ M.porDentro = (u, m = 'instrumentos') => {
 /* ---------- a porta de entrada ---------- */
 M.vistaEstante = (el, m, id) => {
   const [k, ...r] = (id || '').split('~'), dec = t => { try { return decodeURIComponent(t || ''); } catch { return ''; } }, arg = dec(r.join('~'));
-  if (k === 'chegou') { el.innerHTML = '<p class="nota">A guardar…</p>'; E.chegados().then(n => { if (n.length) M.avisa(n.length === 1 ? 'Está na estante.' : `${n.length} ficheiros na estante.`); M.ir(vai(m, n.length === 1 ? n[0] : '')); if (n.length) E.nuvem().then(x => x?.sobe && E.leva(n)).catch(() => {}); }); return; }
+  if (k === 'chegou') { const estante = () => { el.innerHTML = '<p class="nota">A guardar…</p>'; E.chegados().then(n => { if (n.length) M.avisa(n.length === 1 ? 'Está na estante.' : `${n.length} ficheiros na estante.`); M.ir(vai(m, n.length === 1 ? n[0] : '')); if (n.length) E.nuvem().then(x => x?.sobe && E.leva(n)).catch(() => {}); }); }; M.fotosRoupa ? M.fotosRoupa.chegou(el, E, estante).then(t => t || estante()) : estante(); return; }
   if (k === 'de') { if (m !== 'coro') est[m].i = NI[arg] ? arg : ''; est[m].q = ''; est[m].y = 0; history.replaceState(null, '', vai(m)); return estante(el, m); }
   if (k === 'q' || k === 'imslp' && arg && !CLAUDE) { if (m !== 'coro' && NI[r[1]]) est[m].i = r[1]; est[m].q = dec(r[0]); est[m].y = 0; est[m].f = k === 'q' ? '' : k; history.replaceState(null, '', vai(m)); return estante(el, m); }
   if (k === 'io' && !CLAUDE) return obraImslp(el, m, arg);

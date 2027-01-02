@@ -145,6 +145,8 @@ const directo = l => {
     mic.getAudioTracks()[0].onended = () => vivo(c) && acaba('O microfone desligou-se'); liga();
   };
   c.escreve = t => { if (!pronto) return false; vigia(c); cala(); diz('eu', t, true); fechaLinha(); estado('pensa'); manda({realtimeInput: {text: t}}); return true; };
+  /* um recado da página, que não é a pessoa a falar: não corta o que ele está a dizer */
+  c.sopra = t => { if (pronto && !sair) { vigia(c); manda({realtimeInput: {text: `[Recado do Mundos, não é a pessoa] ${t}`}}); } };
   /* despede-se primeiro: desliga quando acabar de falar */
   c.acaba = () => { sair = true; setTimeout(() => { if (vivo(c) && !c.saidas.size) acaba(); }, 5000); };
   c.toque = () => acaba();
@@ -202,10 +204,12 @@ const escolhe = () => {
     $('[data-d]', el).onclick = async () => { if (!gemini() && !await L.liga('gemini', 'ia')) return; L.poeUso('voz', 'directo'); if (g) { fechaF(); comeca('directo'); } else M.avisa('Gemini ligado. Toca no ponto para falares.'); };
     $('[data-t]', el).onclick = () => { if (!p) return M.claude.escolhe(); L.poeUso('voz', 'turnos'); fechaF(); comeca('turnos'); }; });
 };
+/* começa a conversa já com um pedido; se o directo ainda estiver a ligar, o pedido espera por ele */
+const pede = async t => { if (!cv) { const m = modo(); if (!m) return escolhe(); await comeca(m); } const c = cv; for (let i = 0; i < 40 && c && vivo(c); i++) { if (c.escreve(t)) return; await new Promise(r => setTimeout(r, 250)); } };
 ponto.onclick = () => { if (cv) return cv.toque(); const m = modo(); m ? comeca(m) : escolhe(); };
 painel.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if ('x' in b.dataset) { fecha(); ponto.focus(); } else if (b.dataset.des) desfaz(feitos[b.dataset.des]); else if ('modo' in b.dataset) { fecha(); escolhe(); } });
 painel.addEventListener('submit', async e => { e.preventDefault(); const i = e.target.t, t = i.value.trim(); if (!t) return; if (!cv) { const m = modo(); if (!m) return; await comeca(m); $('input', painel).value = t; return; } if (cv.escreve(t)) i.value = ''; });
 painel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); fecha(); ponto.focus(); } });
 addEventListener('pagehide', () => cv && acaba());
-M.directo = {ferramentas: FER, corre, aberta: () => !!cv};
+M.directo = {ferramentas: FER, corre, aberta: () => !!cv, fala: pede, sopra: t => cv?.sopra?.(t)};
 })();

@@ -162,6 +162,13 @@ e leva-se em CSV; trazer a mesma folha outra vez actualiza as peças, sem as rep
 que se junta na ficha ou vem na coluna `miniatura` da folha, como `data:image/jpeg;base64,…`. As peças ficam nos dados da pessoa, nunca
 neste repositório.
 
+No site, o *Guarda-roupa* tem um **+** e um botão da câmara (`js/fotos-roupa.js`) que mandam fotografias para um programa no NAS de casa
+(`POST http://<NAS>:30815/foto`, com o cabeçalho `X-Mundos`), que lhes dá o nome e as arruma. O endereço do NAS fica só no aparelho.
+Como o site é https e o NAS não, precisa de um browser com acesso à rede local (Chrome 142 ou mais recente), que pede licença da
+primeira vez; nos outros há uma ligação para a página do próprio NAS. Com o endereço posto, as imagens que chegam pelo «Partilhar»
+do telemóvel também podem ir para lá. As dúvidas que o Gemini tiver sobre cada peça aparecem no mesmo cartão (`GET /estado`) e respondem-se
+a escrever ou a falar com o ponto, que ganha três ferramentas para isso; a resposta vai para o NAS (`POST /resposta`), que corrige a ficha.
+
 Botões para a Vinted e a OLX, listas do que queres comprar e vender, e o teu guarda-roupa. Com pelo menos
 três peças registadas, a cidade escolhida e um assistente ligado, o Mundos propõe um conjunto por dia, também
 na página inicial. No site, a previsão vem dos serviços do cartão do tempo, que recebem só a cidade; o assistente

@@ -166,7 +166,8 @@ No site, o *Guarda-roupa* tem um **+** e um botão da câmara (`js/fotos-roupa.j
 (`POST http://<NAS>:30815/foto`, com o cabeçalho `X-Mundos`), que lhes dá o nome e as arruma. O endereço do NAS fica só no aparelho.
 Como o site é https e o NAS não, precisa de um browser com acesso à rede local (Chrome 142 ou mais recente), que pede licença da
 primeira vez; nos outros há uma ligação para a página do próprio NAS. Com o endereço posto, as imagens que chegam pelo «Partilhar»
-do telemóvel também podem ir para lá.
+do telemóvel também podem ir para lá. As dúvidas que o Gemini tiver sobre cada peça aparecem no mesmo cartão (`GET /estado`) e respondem-se
+a escrever ou a falar com o ponto, que ganha três ferramentas para isso; a resposta vai para o NAS (`POST /resposta`), que corrige a ficha.
 
 Botões para a Vinted e a OLX, listas do que queres comprar e vender, e o teu guarda-roupa. Com pelo menos
 três peças registadas, a cidade escolhida e um assistente ligado, o Mundos propõe um conjunto por dia, também

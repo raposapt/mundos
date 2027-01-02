@@ -23,7 +23,7 @@ M.vistas.roupa = (el, v) => v === 'hoje' ? hoje(el) : v === 'inventario' ? M.inv
 /* ---------- guarda-roupa, comprar e vender ---------- */
 function listas(el, v) {
   const p = PARTES[v], tenho = v === 'armario';
-  el.innerHTML = `${lojas()}
+  el.innerHTML = `${tenho && M.fotosRoupa ? '<div class="cartao" data-fotos></div>' : ''}${lojas()}
   <div class="r-corpo"><nav class="r-tipos" aria-label="Tipos de roupa"></nav>
   <div class="pilha">${v === 'vender' && M.vendas ? '<div class="cartao" data-vendas></div>' : ''}<div class="cartao" data-lista></div>
   <div class="cartao"><h2>${p.juntar}</h2><form class="form">${tenho ? `<label>Peças, uma por linha<textarea name="nome" rows="4" required placeholder="${p.ex}"></textarea></label>` : `<label>Peça<input name="nome" required maxlength="80" placeholder="${p.ex}"></label>`}<div class="par"><label>Tipo<select name="cat">${TIPOS.map(t => `<option ${t === tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${tenho ? `<label>Para que tempo<select name="clima">${CLIMAS.map(c => `<option>${c}</option>`).join('')}</select></label>` : `<label>${p.preco}<input name="preco" type="number" min="0" step="0.5" inputmode="decimal"></label>`}</div><button class="bt" style="justify-self:start">${ic('mais')} Juntar</button></form></div></div></div>`;
@@ -39,7 +39,7 @@ function listas(el, v) {
     $('.r-tipos', el).innerHTML = ['', ...TIPOS].map(t => `<button data-t="${t}" aria-pressed="${t === tipo}"><span>${t || 'Tudo'}</span>${conta(t) ? `<small>${conta(t)}</small>` : ''}</button>`).join('');
     $('[data-lista]', el).innerHTML = `<h2>${p.titulo}${tipo ? ': ' + tipo.toLowerCase() : ''}</h2>${abertos.length ? `<ul class="linhas">${abertos.map(linha).join('')}</ul>` : `<p>${tipo && por.length ? 'Não há nada deste tipo na lista.' : p.vazio}</p>`}${fechados.length ? `<details><summary>${p.fim} (${fechados.length})</summary><ul class="linhas">${fechados.map(linha).join('')}</ul></details>` : ''}`;
   };
-  pinta(); M.quando('itens/roupa', pinta); if ($('[data-vendas]', el)) M.vendas.monta($('[data-vendas]', el));
+  pinta(); M.quando('itens/roupa', pinta); if ($('[data-vendas]', el)) M.vendas.monta($('[data-vendas]', el)); if ($('[data-fotos]', el)) M.fotosRoupa.monta($('[data-fotos]', el));
   $('form', el).onsubmit = e => {
     e.preventDefault(); const f = M.campos(e.target), nomes = f.nome.split('\n').map(x => x.trim().slice(0, 80)).filter(Boolean); if (!nomes.length) return;
     if (tipo && f.cat !== tipo) tipo = '';

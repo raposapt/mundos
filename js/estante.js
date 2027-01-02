@@ -250,6 +250,8 @@ E.junta = async (ficheiros, extra = {}) => {
 };
 E.tira = async id => { M.itens('risco').forEach(x => x.f === id && M.tiraItem(x.id)); await E.largaAqui(id); try { await E.largaNuvem(id); } catch {} E.escreve(E.linhas().filter(x => !(x[2] && E.id(x[0].slice(x[0].lastIndexOf('/') + 1), x[1]) === id))); };
 /* o que chegou pelo menu «Partilhar» do telemóvel ou por «Abrir com» no computador */
+E.porChegar = async () => { try { const r = []; for (const k of await op('chegada', 'readonly', s => s.getAllKeys())) r.push(await op('chegada', 'readonly', s => s.get(k))); return r.filter(Boolean); } catch { return []; } };
+E.esquece = () => op('chegada', 'readwrite', s => s.clear()).catch(() => {});
 E.chegados = async () => { let l = []; try { const k = await op('chegada', 'readonly', s => s.getAllKeys()); for (const x of k) l.push(await op('chegada', 'readonly', s => s.get(x))); await op('chegada', 'readwrite', s => s.clear()); } catch { return []; } return l.filter(Boolean).length ? (await E.junta(l.filter(Boolean).map(x => new File([x.b], x.nome, {type: x.b.type})))).novos : []; };
 
 /* a pesquisa do Mundos também encontra as tuas partituras */

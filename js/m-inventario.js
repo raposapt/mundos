@@ -89,6 +89,8 @@ function traz(l) {
 const descarrega = (txt, nome) => M.guardaFicheiro(nome, txt, 'text/csv;charset=utf-8');
 
 /* ---------- a ficha de uma peça ---------- */
+/* o que se sabe do uso da peça, numa linha */
+const resumo = x => { const c = M.usos.porUso(x), a = x.arranjos || []; return [M.usos.estado(x) ? `Está ${M.usos.estado(x)}.` : '', c != null ? `Cada vez que a vestiste custou ${eur(Math.round(c * 100) / 100)}${M.usos.gasto(x) > x.pago ? ', com os arranjos' : ''}.` : 'O custo por cada vez aparece quando houver preço e vezes vestida.', x.lavada ? `Lavada a ${M.deIso(x.lavada).toLocaleDateString('pt-PT')}.` : '', a.length ? `Arranjos: ${a.map(y => esc(y.que || 'sem descrição') + (y.custo ? ` (${eur(y.custo)})` : '')).join(', ')}.` : ''].filter(Boolean).join(' '); };
 function ficha(id) {
   const x = M.le('itens/' + id); if (!x) return;
   const op = (l, v) => l.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join(''), t = (n, r, v, mais = '') => `<label>${r}<input name="${n}" value="${esc(v ?? '')}" ${mais}></label>`, eu = 'inputmode="decimal" autocomplete="off"', d = v => v == null ? '' : String(v).replace('.', ',');
@@ -99,7 +101,9 @@ function ficha(id) {
   <div class="par">${t('pago', 'Quanto custou (€)', d(x.pago), eu)}${t('vale', 'Quanto vale hoje (€)', d(x.vale), eu)}</div>
   <label class="op"><input type="checkbox" name="estim" ${x.estim ? 'checked' : ''}> O que custou é uma estimativa</label>
   <div class="par">${t('desde', 'Comprada em', x.desde, 'type="date"')}${t('usada', 'Última vez que vestiste', x.usada, `type="date" max="${M.iso()}"`)}</div>
-  <div class="par">${t('vezes', 'Vezes que vestiste', vezes(x), 'type="number" min="0" step="1"')}${t('foto', 'Nome da fotografia', x.foto, 'maxlength="80"')}</div>
+  <div class="par">${t('vezes', 'Vezes que vestiste', vezes(x), 'type="number" min="0" step="1"')}${t('lavarA', 'Lavar ao fim de quantas vezes (0 = nunca)', M.usos.limite(x), 'type="number" min="0" max="99" step="1"')}</div>
+  ${t('foto', 'Nome da fotografia', x.foto, 'maxlength="80"')}
+  ${x.lista === 'armario' ? `<p class="nota">${resumo(x)}</p>` : ''}
   <label class="op"><input type="checkbox" name="naoserve" ${x.naoserve ? 'checked' : ''}> Já não me serve</label>
   <label>Notas<textarea name="notas" rows="2" maxlength="500">${esc(x.notas || '')}</textarea></label><p role="alert" hidden></p><button class="bt cheio">Guardar</button></form>`, (el, fecha) => {
     let nova = eMini(x.mini) ? x.mini : ''; const al0 = $('[role=alert]', el), escolhe = $('label.bt', el);
@@ -110,7 +114,7 @@ function ficha(id) {
     $('form', el).onsubmit = e => {
       e.preventDefault(); const f = M.campos(e.target), pago = num(f.pago), v = num(f.vale), al = $('[role=alert]', el);
       if ((f.pago.trim() && pago == null) || (f.vale.trim() && v == null)) { al.hidden = false; al.textContent = 'Escreve os preços só com números, como 25 ou 12,50.'; return; }
-      const y = {...M.le('itens/' + id), nome: f.nome.trim() || x.nome, cat: f.cat, clima: f.clima, cor: f.cor.trim(), marca: f.marca.trim(), tam: f.tam.trim(), estado: f.estado, pago, vale: v, estim: f.estim && pago != null ? 1 : 0, valeEstim: v != null && v === x.vale && x.valeEstim ? 1 : 0, desde: f.desde, usada: f.usada, vezes: Math.max(0, Math.round(+f.vezes || 0)), foto: f.foto.trim(), naoserve: f.naoserve ? 1 : 0, notas: f.notas.trim(), mini: nova };
+      const y = {...M.le('itens/' + id), nome: f.nome.trim() || x.nome, cat: f.cat, clima: f.clima, cor: f.cor.trim(), marca: f.marca.trim(), tam: f.tam.trim(), estado: f.estado, pago, vale: v, estim: f.estim && pago != null ? 1 : 0, valeEstim: v != null && v === x.vale && x.valeEstim ? 1 : 0, desde: f.desde, usada: f.usada, vezes: Math.max(0, Math.round(+f.vezes || 0)), foto: f.foto.trim(), lavarA: f.lavarA.trim() === '' || +f.lavarA === M.usos.limite({...x, nome: f.nome, cat: f.cat, lavarA: undefined}) ? null : Math.max(0, Math.round(+f.lavarA || 0)), naoserve: f.naoserve ? 1 : 0, notas: f.notas.trim(), mini: nova };
       for (const k in y) if (y[k] === '' || y[k] == null || (y[k] === 0 && SIM.has(k))) delete y[k];
       M.poe('itens/' + id, y); fecha(); M.avisa('Ficha guardada.');
     };
@@ -131,13 +135,16 @@ async function ideias(l) {
 }
 
 /* ---------- a página ---------- */
-let sugeridas = null, ocupado = '';
+let sugeridas = null, ocupado = '', janela = 90;
 function vista(fora) {
   const el = document.createElement('div'); fora.replaceChildren(el);
   const barras = (g, n) => `<ul class="r-barras">${g.map(([t, c]) => `<li><span>${esc(t)}</span><b>${c}</b><i style="--w:${Math.round(c / n * 100)}%"></i></li>`).join('')}</ul>`;
+  const parada = l => { const r = M.usos.paradas(l, janela), botoes = `<div class="acoes r-janela" role="group" aria-label="Há quanto tempo">${[90, 180, 365].map(k => `<button class="bt" data-b="janela" data-n="${k}" aria-pressed="${k === janela}">${k} dias</button>`).join('')}</div>`, linha = ({x, n, usada}) => `<li>${mini(x)}<span><button class="r-nome" data-b="ficha" data-id="${esc(x.id)}"><b>${esc(x.nome)}</b></button><small>${usada ? `vestida há ${n} dias` : `sem uso registado desde que entrou aqui, há ${n} dias`}</small></span><button class="bt" data-b="vender" data-id="${esc(x.id)}">Pôr à venda</button></li>`;
+    return `${botoes}<p>${r.l.length ? `${plural(r.l.length, 'peça parada', 'peças paradas')} há ${janela} dias ou mais, ${Math.round(r.l.length / l.length * 100)}% do guarda-roupa.` : `Não há peças paradas há ${janela} dias.`}</p>${r.l.length ? `<ul class="linhas">${r.l.slice(0, 8).map(linha).join('')}</ul>${r.l.length > 8 ? `<details><summary>Ver as outras ${r.l.length - 8}</summary><ul class="linhas">${r.l.slice(8).map(linha).join('')}</ul></details>` : ''}` : ''}
+      ${r.cedo || r.epoca ? `<p class="nota">${[r.cedo ? `${plural(r.cedo, 'peça ainda não tem', 'peças ainda não têm')} uso registado, e ${r.cedo === 1 ? 'está' : 'estão'} aqui há menos de ${janela} dias: é cedo para dizer.` : '', r.epoca ? `${plural(r.epoca, 'peça não conta', 'peças não contam')} por estar${r.epoca === 1 ? '' : 'em'} fora de época.` : ''].filter(Boolean).join(' ')}</p>` : ''}`; };
   const pinta = () => {
     const l = tenho(), n = l.length, soma = f => l.reduce((s, x) => s + (f(x) ?? 0), 0), semPreco = l.filter(x => x.pago == null), semVale = l.filter(x => vale(x) == null).length, est = l.filter(x => vale(x) != null && (x.vale == null || x.valeEstim)).length, usadas90 = l.filter(x => x.usada && dias(x.usada) <= 90).length;
-    const sai = l.map(x => ({x, ...largar(x)})).filter(y => y.porque), custo = l.filter(x => x.pago > 0 && vezes(x) > 0).map(x => ({x, c: x.pago / vezes(x)})).sort((a, b) => a.c - b.c);
+    const sai = l.map(x => ({x, ...largar(x)})).filter(y => y.porque), custo = l.filter(x => M.usos.porUso(x) != null).map(x => ({x, c: M.usos.porUso(x)})).sort((a, b) => a.c - b.c);
     const querem = new Set(M.roupa.pecas('comprar').map(x => sem(x.nome))), falta = [...faltas(l), ...(sugeridas || [])].filter(x => !querem.has(sem(x.nome))), rep = grupos(l.filter(x => x.cor && x.cat !== 'Interior e dormir'), x => `${x.cat}|${cor1(x)}`).filter(x => x[1] >= 4);
     const d = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`, comIA = l.filter(x => x.pago == null || x.vale == null);
     const folha = `<div class="cartao"><h2>Folha de cálculo</h2><p>Podes preencher o inventário numa folha e trazê-la para aqui. Trazer outra vez a mesma folha actualiza as peças, sem as repetir.</p><div class="acoes"><label class="bt" tabindex="0">Trazer uma folha (CSV)<input type="file" accept=".csv,text/csv" hidden data-fi></label>${n ? `<button class="bt" data-b="leva">${ic('baixar')} Descarregar o inventário</button>` : ''}<button class="lig" data-b="modelo">Descarregar o modelo vazio</button></div></div>`;
@@ -150,10 +157,11 @@ function vista(fora) {
     <div class="pilha"><div class="cartao"><h2>Por cor</h2>${l.some(x => x.cor) ? barras(grupos(l, x => cor1(x) || 'Por dizer').slice(0, 8), n) : '<p>Ainda não há cores nas fichas. Toca numa peça no guarda-roupa para as preencher.</p>'}</div>
     <div class="cartao"><h2>Por tempo</h2>${barras(grupos(l, x => x.clima || CLIMAS[0]), n)}</div></div></div>
     <div class="cartao"><h2>Para vender ou largar</h2>${sai.length ? `<ul class="linhas">${sai.map(({x, destino, porque}) => `<li>${mini(x)}<span><button class="r-nome" data-b="ficha" data-id="${esc(x.id)}"><b>${esc(x.nome)}</b></button><small>${esc(porque)}${vale(x) != null ? ` · vale cerca de ${eur(vale(x))}` : ''}</small></span>${destino === 'vender' ? `<button class="bt" data-b="vender" data-id="${esc(x.id)}">Pôr à venda</button>` : `<button class="bt" data-b="larga" data-id="${esc(x.id)}">${destino === 'dar' ? 'Já dei' : 'Já reciclei'}</button>`}</li>`).join('')}</ul>` : '<p>Nada, por agora. Uma peça aparece aqui quando já não te serve, está gasta, ou passa um ano sem a vestires.</p>'}</div>
+    <div class="cartao"><h2>Roupa parada</h2>${parada(l)}</div>
     <div class="cartao"><h2>O que falta</h2>${falta.length ? `<ul class="linhas">${falta.map(x => `<li><span><b>${esc(x.nome)}</b><small>${esc(x.porque)}</small></span><button class="bt" data-b="comprar" data-nome="${esc(x.nome)}" data-cat="${esc(x.cat)}">Juntar a comprar</button></li>`).join('')}</ul>` : `<p>${n < 10 ? 'Com dez peças ou mais, digo-te o que falta para cada tempo.' : 'Não dei por falta de nada para o frio, a chuva e o calor.'}</p>`}
       ${rep.length ? `<p class="nota">Destas já tens muitas: ${rep.map(([k, c]) => { const [t, c1] = k.split('|'); return `${esc(t.toLowerCase())}, ${esc(c1.toLowerCase())} (${c})`; }).join('; ')}.</p>` : ''}
       <button class="bt" data-b="ideias" ${ocupado ? 'disabled' : ''}>${ocupado === 'ideias' ? 'A pensar…' : `Pedir ideias ao ${esc(M.IA)}`}</button></div>
-    ${custo.length ? `<div class="cartao"><h2>Custo por cada vez que vestiste</h2><ul class="linhas">${(custo.length > 6 ? [...custo.slice(0, 3), ...custo.slice(-3)] : custo).map(({x, c}) => `<li><span><b>${esc(x.nome)}</b><small>${eur(x.pago)}${x.estim ? ' (estimativa)' : ''}, ${plural(vezes(x), 'vez', 'vezes')}</small></span><b>${eur(Math.round(c * 100) / 100)}</b></li>`).join('')}</ul>${custo.length > 6 ? '<p class="nota">As três que mais renderam e as três que menos renderam.</p>' : ''}</div>` : ''}
+    ${custo.length ? `<div class="cartao"><h2>Custo por cada vez que vestiste</h2><ul class="linhas">${(custo.length > 6 ? [...custo.slice(0, 3), ...custo.slice(-3)] : custo).map(({x, c}) => `<li><span><b>${esc(x.nome)}</b><small>${eur(M.usos.gasto(x))}${x.estim ? ' (estimativa)' : ''}${M.usos.gasto(x) > x.pago ? ' com arranjos' : ''}, ${plural(vezes(x), 'vez', 'vezes')}</small></span><b>${eur(Math.round(c * 100) / 100)}</b></li>`).join('')}</ul>${custo.length > 6 ? '<p class="nota">As três que mais renderam e as três que menos renderam.</p>' : ''}</div>` : ''}
     ${folha}</div>`;
   };
   pinta(); M.quando('itens/roupa', pinta);
@@ -161,6 +169,7 @@ function vista(fora) {
   el.onclick = e => {
     const b = e.target.closest('[data-b]'); if (!b) return; const {b: a, id} = b.dataset, antes = id && M.le('itens/' + id);
     if (a === 'ficha') ficha(id);
+    else if (a === 'janela') { janela = +b.dataset.n; pinta(); $(`[data-n="${janela}"]`, el)?.focus({preventScroll: true}); }
     else if (a === 'vender' && antes) { M.junta('itens/' + id, {lista: 'vender', ...(antes.preco || vale(antes) == null ? {} : {preco: vale(antes)})}); M.avisa('Passou para a lista de vender.', 'Desfazer', () => M.poe('itens/' + id, antes)); }
     else if (a === 'larga' && antes) { M.tiraItem(id); M.avisa('Peça tirada do guarda-roupa.', 'Desfazer', () => M.poe('itens/' + id, antes)); }
     else if (a === 'comprar') { M.poeItem({tipo: 'roupa', lista: 'comprar', nome: b.dataset.nome, cat: b.dataset.cat, preco: 0}); M.avisa('Está na lista de comprar.'); }
@@ -176,5 +185,5 @@ function vista(fora) {
     catch (x) { M.avisa(x?.pt || 'Não consegui ler esse ficheiro.'); }
   };
 }
-M.inventario = {vista, ficha, mini, vezes, largar, vale, deCsv, paraCsv, traz};
+M.inventario = {vista, ficha, mini, eur, num, plural, dias, vezes, largar, vale, deCsv, paraCsv, traz};
 })();

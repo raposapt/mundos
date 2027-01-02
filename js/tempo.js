@@ -154,16 +154,18 @@ function ve(id) {
   return {z: x.z, t: n.t, uv: n.u, uvMax: hoje.u, hi: Math.max(hoje.hi, ...junto), lo: Math.min(hoje.lo, ...junto), parc: hoje.parc, c: hoje.c, fase, tipo: k[1], ceu: fase !== 'night' && k[3] || k[2], ar: x.a && t - x.a.em < (DENTRO ? 12 : 4) * H ? x.a : null, todas: x.h.filter(q => q.em >= inicio(t, x.z)), horas: x.h.filter(q => q.em > t), dias: x.d.filter(q => q.em > hoje.em)};
 }
 
-/* a previsão de hoje para uma cidade escrita à mão, para o conselheiro da roupa: {min, max, resumo, fonte}. Usa os mesmos serviços, pela mesma ordem */
-M.tempoHoje = async nome => {
+/* a previsão entre dois dias para uma cidade escrita à mão, para a Roupa: {min, max, resumo, fonte}. Usa os mesmos serviços, pela mesma ordem.
+   Se os dias não estiverem todos na previsão, não dá nada: meia viagem enganava */
+M.tempoEntre = async (nome, de, ate) => {
   let c = lista().find(x => chave(x.nome) === chave(nome));
   if (!c) { let j; try { j = await json(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nome.split(',')[0].trim())}&count=1&language=pt&format=json`); } catch { throw {pt: 'O serviço de tempo não respondeu. Diz tu como está o tempo.'}; }
     const x = j.results?.[0]; if (!x) throw {pt: 'Não encontrei essa cidade. Confirma o nome em baixo, ou diz tu como está o tempo.'}; c = {id: 'roupa', nome: x.name, lat: x.latitude, lon: x.longitude, z: x.timezone}; }
   for (const f of ligados()) { const k = chaves()[f]; if (SERV[f].conta && !k) continue;
-    try { const [x] = await SERV[f].le([c], k), z = x.z || c.z, d = x.d.find(y => diaEm(y.em, z) === diaEm(Date.now(), z)); if (d && isFinite(d.hi) && isFinite(d.lo)) return {min: Math.round(d.lo), max: Math.round(d.hi), resumo: cod(d.c)[2].toLowerCase(), fonte: SERV[f].url}; }
+    try { const [x] = await SERV[f].le([c], k), z = x.z || c.z, chaveD = t => diaEm(t, z).split('/').reverse().join('-'), hoje = chaveD(Date.now()), a = de || hoje, b = ate || a, n = Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1, l = x.d.filter(y => { const q = chaveD(y.em); return q >= a && q <= b && isFinite(y.hi) && isFinite(y.lo); }); if (l.length && l.length >= n) return {min: Math.round(Math.min(...l.map(d => d.lo))), max: Math.round(Math.max(...l.map(d => d.hi))), resumo: [...new Set(l.map(d => cod(d.c)[2].toLowerCase()))].slice(0, 4).join(', '), fonte: SERV[f].url}; }
     catch (e) { console.warn('tempo', f, e); } }
   throw {pt: 'O serviço de tempo não respondeu. Diz tu como está o tempo.'};
 };
+M.tempoHoje = nome => M.tempoEntre(nome);
 
 /* ---------- a tira de cidades ---------- */
 const telas = {}; /* o último desenho de cada cidade: voltar ao painel não o refaz */

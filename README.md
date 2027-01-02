@@ -169,6 +169,13 @@ primeira vez; nos outros há uma ligação para a página do próprio NAS. Com o
 do telemóvel também podem ir para lá. As dúvidas que o Gemini tiver sobre cada peça aparecem no mesmo cartão (`GET /estado`) e respondem-se
 a escrever ou a falar com o ponto, que ganha três ferramentas para isso; a resposta vai para o NAS (`POST /resposta`), que corrige a ficha.
 
+O uso regista-se de três maneiras (`js/roupa-uso.js`): *Vou vestir isto* na sugestão do dia, *O que vesti hoje* (também para ontem), e o visto ao
+lado de cada peça. Daí saem o custo por cada vez, com os arranjos, e a *Roupa parada* há 90, 180 ou 365 dias; sem uso registado, conta-se
+desde o dia em que a peça entrou, e nos 90 e 180 dias o que está fora de época não conta. A *Lavandaria* junta o que está para lavar e em
+arranjo, que não entra na sugestão do dia, e propõe lavar ao fim de umas tantas vezes, que se mudam em cada ficha. Em *Malas*, o
+assistente ou a pessoa escolhem as peças para uma viagem e riscam-se à medida que entram; no regresso, passam para lavar. O assistente recebe as
+peças, o destino, as datas e o que se escrever; a previsão só se usa se chegar a todos os dias da viagem.
+
 Botões para a Vinted e a OLX, listas do que queres comprar e vender, e o teu guarda-roupa. Com pelo menos
 três peças registadas, a cidade escolhida e um assistente ligado, o Mundos propõe um conjunto por dia, também
 na página inicial. No site, a previsão vem dos serviços do cartão do tempo, que recebem só a cidade; o assistente

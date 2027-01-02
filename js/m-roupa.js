@@ -13,12 +13,12 @@ const PARTES = {
 };
 const lojas = () => `<div class="r-lojas">${LOJAS.map(([n, u]) => `<a class="bt cheio" href="${u}" target="_blank" rel="noopener">Abrir a ${n} ${ic('fora')}</a>`).join('')}</div>`;
 const pecas = lista => M.itens('roupa').filter(x => x.lista === lista && !x.fim);
-/* para o conselheiro não contam as que já não servem nem a roupa interior */
-const vestiveis = () => pecas('armario').filter(x => !x.naoserve && x.cat !== 'Interior e dormir');
-M.roupa = {TIPOS, CLIMAS, pecas};
+/* para o conselheiro não contam as que já não servem, a roupa interior, nem o que está para lavar ou em arranjo */
+const vestiveis = () => pecas('armario').filter(x => !x.naoserve && !x.fora && x.cat !== 'Interior e dormir');
+M.roupa = {TIPOS, CLIMAS, pecas, semIA: () => semIA()};
 let tipo = '';   /* o tipo escolhido ao lado; vazio = todos */
 
-M.vistas.roupa = (el, v) => v === 'hoje' ? hoje(el) : v === 'inventario' ? M.inventario.vista(el) : listas(el, v);
+M.vistas.roupa = (el, v) => v === 'hoje' ? hoje(el) : v === 'inventario' ? M.inventario.vista(el) : v === 'cuidar' ? M.usos.cuidar(el) : v === 'malas' ? M.usos.malas(el) : listas(el, v);
 
 /* ---------- guarda-roupa, comprar e vender ---------- */
 function listas(el, v) {
@@ -28,10 +28,11 @@ function listas(el, v) {
   <div class="pilha">${v === 'vender' && M.vendas ? '<div class="cartao" data-vendas></div>' : ''}<div class="cartao" data-lista></div>
   <div class="cartao"><h2>${p.juntar}</h2><form class="form">${tenho ? `<label>Peças, uma por linha<textarea name="nome" rows="4" required placeholder="${p.ex}"></textarea></label>` : `<label>Peça<input name="nome" required maxlength="80" placeholder="${p.ex}"></label>`}<div class="par"><label>Tipo<select name="cat">${TIPOS.map(t => `<option ${t === tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${tenho ? `<label>Para que tempo<select name="clima">${CLIMAS.map(c => `<option>${c}</option>`).join('')}</select></label>` : `<label>${p.preco}<input name="preco" type="number" min="0" step="0.5" inputmode="decimal"></label>`}</div><button class="bt" style="justify-self:start">${ic('mais')} Juntar</button></form></div></div></div>`;
   const linha = x => {
-    const sub = [x.cat, tenho && x.cor, tenho && x.tam, tenho && x.naoserve ? 'já não serve' : '', x.preco && !tenho ? String(x.preco).replace('.', ',') + ' €' : '', x.fim && x.onde ? 'na ' + x.onde : '', tenho && x.usada ? 'vestida a ' + M.deIso(x.usada).toLocaleDateString('pt-PT', {day: 'numeric', month: 'numeric'}) : ''].filter(Boolean).join(' · ');
+    const sub = [x.cat, tenho && x.cor, tenho && x.tam, tenho && x.naoserve ? 'já não serve' : '', x.preco && !tenho ? String(x.preco).replace('.', ',') + ' €' : '', x.fim && x.onde ? 'na ' + x.onde : '', tenho && x.usada ? 'vestida a ' + M.deIso(x.usada).toLocaleDateString('pt-PT', {day: 'numeric', month: 'numeric'}) : '', tenho && M.usos.porUso(x) != null ? M.inventario.eur(Math.round(M.usos.porUso(x) * 100) / 100) + ' por vez' : ''].filter(Boolean).join(' · ');
     const bt = (a, t) => `<button class="bt" data-a="${a}" data-id="${esc(x.id)}">${t}</button>`;
-    const accoes = x.fim ? bt('repor', 'Repor') : tenho ? `<select class="r-clima" data-id="${esc(x.id)}" aria-label="Para que tempo é: ${esc(x.nome)}">${CLIMAS.map(c => `<option ${c === (x.clima || CLIMAS[0]) ? 'selected' : ''}>${c}</option>`).join('')}</select>${bt('vender', 'Pôr à venda')}` : v === 'comprar' ? bt('comprei', 'Já comprei') : bt('ficar', 'Ficar com ela') + bt('vendi', 'Já vendi');
-    return `<li>${M.inventario.mini(x)}<span>${tenho ? `<button class="r-nome" data-a="ficha" data-id="${esc(x.id)}" aria-label="Abrir a ficha: ${esc(x.nome)}"><b>${esc(x.nome)}</b></button>` : `<b>${esc(x.nome)}</b>`}<small>${esc(sub)}</small></span>${accoes}<button class="ic" data-a="tirar" data-id="${esc(x.id)}" aria-label="Tirar ${esc(x.nome)}">${ic('lixo')}</button></li>`;
+    const simb = (a, i, v, t, x) => `<button class="ic r-simb" data-a="${a}" data-id="${esc(x.id)}" aria-pressed="${v}" title="${t}" aria-label="${t}: ${esc(x.nome)}">${ic(i)}</button>`, onde = tenho && M.usos.estado(x);
+    const accoes = x.fim ? bt('repor', 'Repor') : tenho ? `<select class="r-clima" data-id="${esc(x.id)}" aria-label="Para que tempo é: ${esc(x.nome)}">${CLIMAS.map(c => `<option ${c === (x.clima || CLIMAS[0]) ? 'selected' : ''}>${c}</option>`).join('')}</select>${x.fora === 'arranjo' ? '' : simb('usei', 'certo', M.usos.vestiu(x, M.iso()), 'Vesti hoje', x) + simb('lavar', 'gota', x.fora === 'lavar', 'Para lavar', x)}${bt('vender', 'Pôr à venda')}` : v === 'comprar' ? bt('comprei', 'Já comprei') : bt('ficar', 'Ficar com ela') + bt('vendi', 'Já vendi');
+    return `<li>${M.inventario.mini(x)}<span>${tenho ? `<button class="r-nome" data-a="ficha" data-id="${esc(x.id)}" aria-label="Abrir a ficha: ${esc(x.nome)}"><b>${esc(x.nome)}</b></button>` : `<b>${esc(x.nome)}</b>`}<small>${onde ? `<b class="r-fora">${onde}</b> ` : ''}${esc(sub)}</small></span>${accoes}<button class="ic" data-a="tirar" data-id="${esc(x.id)}" aria-label="Tirar ${esc(x.nome)}">${ic('lixo')}</button></li>`;
   };
   const pinta = () => {
     const l = M.itens('roupa').filter(x => x.lista === v), por = l.filter(x => !x.fim), conta = t => por.filter(x => !t || x.cat === t).length;
@@ -51,6 +52,8 @@ function listas(el, v) {
   $('[data-lista]', el).onclick = e => {
     const b = e.target.closest('button'); if (!b) return; const {a, id} = b.dataset, antes = M.le('itens/' + id); if (!antes) return;
     if (a === 'ficha') return M.inventario.ficha(id);
+    if (a === 'usei' || a === 'lavar') { const U = M.usos, liga = b.getAttribute('aria-pressed') !== 'true', r = a === 'usei' ? (liga ? U.veste : U.despe)([id]) : (liga ? U.paraLavar : U.lavou)([id]);
+      M.avisa(a === 'usei' ? liga ? 'Vestida hoje.' : 'Já não conta como vestida hoje.' : liga ? 'Está para lavar.' : 'Lavada. Volta a entrar nas sugestões.', 'Desfazer', r.desfaz); $(`[data-a=${a}][data-id="${CSS.escape(id)}"]`, el)?.focus({preventScroll: true}); return; }
     const muda = (campos, aviso) => { campos ? M.junta('itens/' + id, campos) : M.tiraItem(id); M.avisa(aviso, 'Desfazer', () => M.poe('itens/' + id, antes)); };
     if (a === 'comprei') muda({lista: 'armario', fim: '', desde: M.iso(), ...(antes.pago == null && antes.preco ? {pago: antes.preco, estim: 1} : {})}, 'Comprada. Está agora no guarda-roupa.');
     else if (a === 'vendi') muda({fim: M.iso()}, 'Marcada como vendida.');
@@ -63,7 +66,8 @@ function listas(el, v) {
 
 /* ---------- o conselheiro ---------- */
 /* a sugestão fica em dias/<data>.vestir = {tempo, pecas, porque}, para só se pedir uma vez por dia em todos os aparelhos */
-const MINIMO = 3, sugestao = () => M.dia().vestir;
+/* uma sugestão por vestir deixa de servir se alguma peça foi entretanto para lavar, para arranjar ou para vender */
+const MINIMO = 3, sugestao = () => { const s = M.dia().vestir; return s && !s.vestido && s.pecas.some(id => { const x = M.le('itens/' + id); return !x || x.fora || x.lista !== 'armario' || x.naoserve; }) ? undefined : s; };
 const graus = t => [t.min != null && t.max != null ? `${t.min} a ${t.max} °C` : '', t.resumo].filter(Boolean).join(', ');
 const nomes = s => s.pecas.map(id => M.le('itens/' + id)?.nome).filter(Boolean);
 /* no site, a previsão vem dos serviços do cartão do tempo (tempo.js); dentro do Claude, onde a página não chega a eles, vem de uma pesquisa na Web,
@@ -101,7 +105,7 @@ function hoje(el) {
       : n < MINIMO ? `<div class="cartao cor"><h2>O que vestir hoje</h2><p class="grande">Regista pelo menos ${MINIMO} peças no guarda-roupa, e eu sugiro-te um conjunto por dia. ${n ? `Já tens ${n}.` : ''}</p><a class="bt cheio" href="#roupa-armario">Abrir o guarda-roupa ${ic('seta')}</a></div>`
       : semIA() ? `<div class="cartao cor"><h2>O que vestir hoje</h2><p>Tens ${n} peças no guarda-roupa. Quem escolhe o conjunto é um assistente, e ainda não ligaste nenhum. O Gemini tem um escalão gratuito.</p><button class="bt cheio" data-sv="ia">Escolher um assistente</button></div>`
       : `<div class="cartao cor"><h2>O que vestir hoje</h2><p>Tens ${n} peças no guarda-roupa. O ${M.IA} vê a previsão do tempo e escolhe um conjunto.</p><button class="bt cheio" data-pede ${cidade ? '' : 'disabled'}>Sugerir</button>${cidade ? '' : '<p class="nota">Primeiro, diz em baixo em que cidade estás.</p>'}</div>`;
-    $('[data-topo]', el).innerHTML = topo + (falha && !aPedir ? `<div class="cartao"><p role="alert">${esc(falha)}</p>${n >= MINIMO && !s ? `<form class="form" data-manual><div class="par"><label>Está<select name="t"><option value="0,9">Frio, abaixo de 10 °C</option><option value="10,19">Fresco, 10 a 19 °C</option><option value="20,27">Ameno, 20 a 27 °C</option><option value="28,36">Calor, acima de 27 °C</option></select></label><label>Céu<select name="r"><option>sem chuva</option><option>chuva</option><option>vento</option></select></label></div><button class="bt" style="justify-self:start">Sugerir com este tempo</button></form>` : ''}</div>` : '');
+    $('[data-topo]', el).innerHTML = topo + (falha && !aPedir ? `<div class="cartao"><p role="alert">${esc(falha)}</p>${n >= MINIMO && !s ? `<form class="form" data-manual><div class="par"><label>Está<select name="t"><option value="0,9">Frio, abaixo de 10 °C</option><option value="10,19">Fresco, 10 a 19 °C</option><option value="20,27">Ameno, 20 a 27 °C</option><option value="28,36">Calor, acima de 27 °C</option></select></label><label>Céu<select name="r"><option>sem chuva</option><option>chuva</option><option>vento</option></select></label></div><button class="bt" style="justify-self:start">Sugerir com este tempo</button></form>` : ''}</div>` : '') + M.usos.cartaoVesti();
   };
   el.innerHTML = `<div class="pilha" data-topo></div>
   <div class="cartao" style="margin-top:18px"><h2>Definições do conselheiro</h2><form class="form" data-cidade><div class="r-cidade"><label>Cidade<input name="cidade" maxlength="60" placeholder="Lisboa" value="${esc(M.cfg('cidade', ''))}" autocomplete="off"></label><button class="bt">Guardar</button></div></form><label class="int"><input type="checkbox" data-auto ${M.cfg('vestirAuto', true) ? 'checked' : ''}><i></i>Mostrar a sugestão todas as manhãs na página inicial</label><p class="nota">${noSite ? 'Aos serviços de tempo vai só a cidade.' : 'Na pesquisa do tempo vai só a cidade e a data.'} Para escolher o conjunto, o ${M.IA} vê o teu guarda-roupa e a agenda do dia.</p></div>
@@ -110,7 +114,8 @@ function hoje(el) {
   pinta(); M.quando('dias/', pinta); M.quando('itens/roupa', pinta); if (aPedir) aPedir.then(() => $('[data-topo]', el) && pinta());
   $('[data-topo]', el).onclick = e => { const b = e.target.closest('button'); if (!b) return;
     if ('pede' in b.dataset || 'outra' in b.dataset) pede();
-    else if ('vesti' in b.dataset) { sugestao().pecas.forEach(id => M.le('itens/' + id) && M.junta('itens/' + id, {usada: M.iso(), vezes: M.inventario.vezes(M.le('itens/' + id)) + 1})); M.mudaDia(d => { d.vestir = {...d.vestir, vestido: 1}; }); } };
+    else if ('vesti' in b.dataset) { const r = M.usos.veste(sugestao().pecas), d0 = M.iso(); M.mudaDia(d => { d.vestir = {...d.vestir, vestido: 1}; }, d0); M.avisa('Registado. Bom dia.', 'Desfazer', () => { r.desfaz(); M.mudaDia(d => { if (d.vestir) delete d.vestir.vestido; }, d0); }); }
+    else if ('oque' in b.dataset) M.usos.oQueVesti(); };
   $('[data-topo]', el).onsubmit = e => { e.preventDefault(); const f = M.campos(e.target), [min, max] = f.t.split(',').map(Number); pede({min, max, resumo: f.r, fonte: ''}); };
   $('[data-cidade]', el).onsubmit = e => { e.preventDefault(); const c = M.campos(e.target).cidade.trim(), antes = M.cfg('cidade', ''); M.poeCfg('cidade', c); falha = ''; if (c !== antes && sugestao() && !sugestao().vestido) M.mudaDia(d => { delete d.vestir; }); pinta(); M.avisa(c ? 'Cidade guardada.' : 'Cidade apagada.'); };
   $('[data-auto]', el).onchange = e => M.poeCfg('vestirAuto', e.target.checked);

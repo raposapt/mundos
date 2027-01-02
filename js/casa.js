@@ -12,7 +12,7 @@ const LISTAS = [['filmes', 'Filmes e séries'], ['leitura', 'Leitura'], ['musica
 /* ---------- de que lista é cada registo, e em que fatia vive ---------- */
 /* decide-se pelo nome do registo, porque de um apagado só resta o nome. Os dossiers não o trazem no nome: guarda-se à parte. */
 const DE = [[/^itens\/filme-/, 'filmes'], [/^itens\/((risco-anexo-)?livro|lv)-/, 'leitura'], [/^itens\/(risco-anexo-)?artigo-|^itens\/(proj|projecto|tarefa|ideia|duvida)-/, 'investigacao'],
-  [/^itens\/(roupa|venda|novi)-/, 'roupa'], [/^estado\/(menu|marmitas|compras)$/, 'cozinha'], [/^itens\/lar-/, 'lar'], [/^estado\/(estante|estudio$)|^itens\/(risco|peca|musica|instrumento)-|^itens\/nota-coro$/, 'musica']];
+  [/^itens\/(roupa|venda|novi|mala)-/, 'roupa'], [/^estado\/(menu|marmitas|compras)$/, 'cozinha'], [/^itens\/lar-/, 'lar'], [/^estado\/(estante|estudio$)|^itens\/(risco|peca|musica|instrumento)-|^itens\/nota-coro$/, 'musica']];
 const MUNDO = {cinema: 'filmes', leitura: 'leitura', instrumentos: 'musica', coro: 'musica', viagem: 'musica'}, dossiers = L.le(KD, {});
 const grupo = (p, v = M.le(p)) => {
   if (!p.startsWith('itens/dossier-')) return DE.find(x => x[0].test(p))?.[1] || 'resto';
